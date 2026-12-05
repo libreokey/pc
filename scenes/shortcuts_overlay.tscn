@@ -1,0 +1,80 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/shortcuts_overlay.gd" id="2_script"]
+
+[node name="ShortcutsOverlay" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0666667, 0.0823529, 0.78)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CardPanel" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="CardVBox" type="VBoxContainer" parent="CenterContainer/CardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderHBox" type="HBoxContainer" parent="CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ShortcutsTitleLabel" type="Label" parent="CenterContainer/CardPanel/CardVBox/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Klavye Kısayolları"
+
+[node name="CloseShortcutsButton" type="Button" parent="CenterContainer/CardPanel/CardVBox/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kapat [Esc]"
+
+[node name="ShortcutsSubtitleLabel" type="Label" parent="CenterContainer/CardPanel/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+text = "Tüm masa aksiyonlarını fare olmadan klavyeyle yönetebilirsiniz."
+
+[node name="HeaderSeparator" type="HSeparator" parent="CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+
+[node name="ShortcutsListVBox" type="VBoxContainer" parent="CenterContainer/CardPanel/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FooterSeparator" type="HSeparator" parent="CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+
+[node name="OverlayShowHintsToggle" type="CheckButton" parent="CenterContainer/CardPanel/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Butonlarda tuş etiketlerini göster"

@@ -1,0 +1,508 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/game_table.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/discard_zone.gd" id="3_discard_zone"]
+[ext_resource type="Script" path="res://scripts/rack_view.gd" id="4_rack_view"]
+[ext_resource type="PackedScene" path="res://scenes/shortcuts_overlay.tscn" id="5_shortcuts_overlay"]
+
+[node name="GameTable" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.117647, 0.141176, 0.168627, 1)
+
+[node name="RootMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="RootVBox" type="VBoxContainer" parent="RootMargin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TopBarPanel" type="PanelContainer" parent="RootMargin/RootVBox"]
+layout_mode = 2
+
+[node name="TopBarHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BackToMenuButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "← Menü"
+
+[node name="TableModeLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Klasik Okey • Tekli"
+
+[node name="TurnStatusLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "Sıra: Güney"
+
+[node name="GuardModeLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "101 Koruması:"
+
+[node name="GuardModeOption" type="OptionButton" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ShortcutHintsToggle" type="CheckButton" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Tuş İpuçları"
+
+[node name="ColorblindToggle" type="CheckButton" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Renk Körlüğü"
+
+[node name="LangToggleButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TR / EN"
+
+[node name="NewRoundButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Yeni El"
+
+[node name="FeltTablePanel" type="PanelContainer" parent="RootMargin/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="TableVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NorthStripHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="NorthInfoVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="NorthTitleHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="NorthSeatNameLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthTitleHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Kuzey"
+
+[node name="NorthPartnerBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthTitleHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="NorthPartnerBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthTitleHBox/NorthPartnerBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "ORTAK (2v2)"
+
+[node name="NorthMetaLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+text = "14 taş • Puan: 20"
+
+[node name="NorthDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("3_discard_zone")
+
+[node name="MiddleHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="WestSeatVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="WestSeatNameLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 15
+text = "Batı"
+
+[node name="WestMetaLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = "14 taş"
+
+[node name="WestDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("3_discard_zone")
+clickable_for_draw = true
+
+[node name="CenterArenaVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="CenterDeckHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="IndicatorVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="IndicatorCaptionLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox/IndicatorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+text = "Gösterge"
+
+[node name="IndicatorTileHolder" type="CenterContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox/IndicatorVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 84)
+layout_mode = 2
+
+[node name="RealOkeyInfoLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox/IndicatorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 11
+text = "Okey: Kırmızı 5"
+
+[node name="StockButton" type="Button" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 114)
+layout_mode = 2
+text = "Yığın\n48 taş [D]"
+
+[node name="SouthDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(126, 114)
+layout_mode = 2
+script = ExtResource("3_discard_zone")
+accept_drops = true
+
+[node name="TableMeldsSection" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MeldsVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MeldsHeaderHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TableMeldsHeaderLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox/MeldsHeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Açılmış 101 Perleri (İşleme için seçili taşla tıklayın)"
+
+[node name="TableMeldsThresholdLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox/MeldsHeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Eşik: ≥101 / ≥5 çift"
+
+[node name="MeldsScroll" type="ScrollContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="TableMeldsFlow" type="HFlowContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox/MeldsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="TableMeldsEmptyLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Henüz açılmış per yok."
+
+[node name="StatusBannerPanel" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StatusBannerLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/StatusBannerPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+text = "Taşları sürükleyerek düzenleyin veya klavye kısayollarını kullanın."
+
+[node name="EastSeatVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox"]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="EastSeatNameLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 15
+text = "Doğu"
+
+[node name="EastMetaLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = "14 taş"
+
+[node name="EastDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("3_discard_zone")
+
+[node name="PlayerZoneVBox" type="VBoxContainer" parent="RootMargin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ActionBarHBox" type="HBoxContainer" parent="RootMargin/RootVBox/PlayerZoneVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="DrawStockButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Taş Çek [D]"
+
+[node name="DrawDiscardButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Yandan Al [Shift+D]"
+
+[node name="DiscardButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Taş At [Space]"
+
+[node name="DeclareIndicatorButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Gösterge"
+
+[node name="FinishClassicButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Bitir"
+
+[node name="OpenSeriesButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Seri Aç"
+
+[node name="OpenPairsButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Çift Aç"
+
+[node name="LayOffButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "İşle"
+
+[node name="SortRunsButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Seri Diz [S]"
+
+[node name="SortSetsButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Per Diz [C]"
+
+[node name="HintButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "İpucu [H]"
+
+[node name="ShortcutsHelpButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kısayollar [?]"
+
+[node name="RackView" type="PanelContainer" parent="RootMargin/RootVBox/PlayerZoneVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("4_rack_view")
+
+[node name="SouthFooterHBox" type="HBoxContainer" parent="RootMargin/RootVBox/PlayerZoneVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SouthSeatLabel" type="Label" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Güney (Siz)"
+
+[node name="SouthTeamBadge" type="PanelContainer" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="SouthTeamBadgeLabel" type="Label" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox/SouthTeamBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Takım A (Güney + Kuzey)"
+
+[node name="SouthStatsLabel" type="Label" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "15 taş • Puan: 20"
+
+[node name="FocusedTileInfoLabel" type="Label" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="GuardModalBackdrop" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ModalShade" type="ColorRect" parent="GuardModalBackdrop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0666667, 0.0823529, 0.78)
+
+[node name="ModalCenter" type="CenterContainer" parent="GuardModalBackdrop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GuardModalPanel" type="PanelContainer" parent="GuardModalBackdrop/ModalCenter"]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+
+[node name="GuardVBox" type="VBoxContainer" parent="GuardModalBackdrop/ModalCenter/GuardModalPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="GuardModalTitleLabel" type="Label" parent="GuardModalBackdrop/ModalCenter/GuardModalPanel/GuardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "101 İşler Taş Uyarısı"
+
+[node name="GuardModalBodyLabel" type="Label" parent="GuardModalBackdrop/ModalCenter/GuardModalPanel/GuardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 14
+text = "Bu taşı atmak +101 ceza puanı getirir."
+
+[node name="GuardModalPenaltyLabel" type="Label" parent="GuardModalBackdrop/ModalCenter/GuardModalPanel/GuardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Beklenen ceza: +101 puan"
+
+[node name="GuardButtonsHBox" type="HBoxContainer" parent="GuardModalBackdrop/ModalCenter/GuardModalPanel/GuardVBox"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 10
+
+[node name="GuardCancelButton" type="Button" parent="GuardModalBackdrop/ModalCenter/GuardModalPanel/GuardVBox/GuardButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "İptal Et"
+
+[node name="GuardForceDiscardButton" type="Button" parent="GuardModalBackdrop/ModalCenter/GuardModalPanel/GuardVBox/GuardButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Yine de At (+101)"
+
+[node name="ShortcutsOverlay" parent="." instance=ExtResource("5_shortcuts_overlay")]
+unique_name_in_owner = true
+
+[node name="OpponentStepTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.35
+one_shot = true

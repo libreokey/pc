@@ -1,0 +1,2144 @@
+//! Pure-Rust stateful game table session controller backing [`crate::LibreOkeyBridge`].
+//!
+//! Manages live local Klasik Okey and 101 Okey rounds (Solo 4p & 2v2 Ortili, Katlamasız &
+//! Katlamalı), South's 2-row visual rack arrangement, and 101 move-guard pre-checks.
+
+use std::collections::HashSet;
+
+use libreokey_101::{
+    DiscardRiskReason, DiscardRiskReport, FoldingMode, LayOffPlacement, LayOffTarget, MeldId,
+    MeldKind, Okey101, Okey101Action, Okey101Config, Okey101Event, Okey101State, OpenKind,
+    TurnPhase as Okey101TurnPhase, check_discard_risk, list_risky_discards,
+};
+use libreokey_classic::{
+    ClassicAction, ClassicConfig, ClassicMatch, ClassicOkey, ClassicState,
+    TurnPhase as ClassicTurnPhase,
+};
+use libreokey_core::{
+    EffectiveTile, Indicator, OkeyVariant, PlayMode, Rack, RackDimensions, RackSlot, Seat,
+    SeededRng, Team, Tile, TileColor, TileFace, TileId, TileKind, VariantId,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::core_logic::BridgeErrorResponse;
+
+/// Serialized tile projection shared across rack slots, discard piles, and table melds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TileView {
+    pub id: u8,
+    pub is_false_okey: bool,
+    pub color: Option<TileColor>,
+    pub number: Option<u8>,
+    pub is_real_okey: bool,
+    pub effective: EffectiveTile,
+}
+
+impl TileView {
+    pub fn from_tile(tile: &Tile, indicator: &Indicator) -> Self {
+        let (color, number) = match tile.kind() {
+            TileKind::Numbered(face) => (Some(face.color), Some(face.number.value())),
+            TileKind::FalseOkey => (None, None),
+        };
+        Self {
+            id: tile.id().value(),
+            is_false_okey: tile.is_false_okey(),
+            color,
+            number,
+            is_real_okey: indicator.is_real_okey(tile),
+            effective: indicator.effective_tile(tile),
+        }
+    }
+}
+
+/// Serialized slot within an opened 101 table meld.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MeldSlotView {
+    pub tile: TileView,
+    pub represented_face: TileFace,
+    pub is_wildcard: bool,
+}
+
+/// Serialized run or set opened onto the 101 table.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TableMeldView {
+    pub id: u16,
+    pub owner: Seat,
+    pub kind: MeldKind,
+    pub points: u16,
+    pub slots: Vec<MeldSlotView>,
+}
+
+/// Serialized pair opened onto the 101 table.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairMeldView {
+    pub owner: Seat,
+    pub tiles: [TileView; 2],
+    pub represented_face: Option<TileFace>,
+}
+
+/// Serialized seat status around the 4-player table.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeatSnapshot {
+    pub seat: Seat,
+    pub team: Team,
+    pub is_partner_of_south: bool,
+    pub tile_count: usize,
+    pub discard_pile: Vec<TileView>,
+    pub top_discard: Option<TileView>,
+    pub has_opened: bool,
+    pub open_kind: Option<OpenKind>,
+    pub in_round_penalties: i32,
+    pub score: i32,
+}
+
+/// Aggregated team scores for 2v2 Ortili mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TeamScoresView {
+    pub team_a: i32,
+    pub team_b: i32,
+}
+
+/// Complete table snapshot serialized to JSON for the Godot 2D table UI.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TableSnapshot {
+    pub ok: bool,
+    pub variant_id: String,
+    pub play_mode: PlayMode,
+    pub folding_mode: Option<FoldingMode>,
+    pub seed: i64,
+    pub indicator: TileFace,
+    pub okey_face: TileFace,
+    pub current_turn: Seat,
+    pub turn_phase: String,
+    pub turn_number: u32,
+    pub stock_remaining: usize,
+    pub seats: Vec<SeatSnapshot>,
+    pub team_scores: Option<TeamScoresView>,
+    pub rack_dimensions: RackDimensions,
+    pub south_rack_slots: Vec<Vec<Option<TileView>>>,
+    pub risky_tile_ids: Vec<u8>,
+    pub can_declare_indicator: bool,
+    pub indicator_declared_by: Option<Seat>,
+    pub legal_finish_tile_ids: Vec<u8>,
+    pub can_draw_from_stock: bool,
+    pub can_draw_from_discard: bool,
+    pub table_melds: Vec<TableMeldView>,
+    pub table_pairs: Vec<PairMeldView>,
+    pub required_series_open_points: Option<u16>,
+    pub required_pairs_open_count: Option<usize>,
+    pub turn_drawn_from_discard: Option<u8>,
+    pub turn_used_discard_tile: bool,
+    pub outcome: Option<serde_json::Value>,
+}
+
+/// Structured response for `check_discard_guard_json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DiscardGuardResponse {
+    pub ok: bool,
+    pub variant_id: String,
+    pub tile_id: u8,
+    pub is_safe: bool,
+    pub expected_penalty: i32,
+    pub is_playable_on_table: bool,
+    pub playable_targets: Vec<LayOffTarget>,
+    pub is_real_okey_discard: bool,
+    pub would_finish_round: bool,
+    pub reasons: Vec<DiscardRiskReason>,
+}
+
+/// Structured response for `list_risky_discards_json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RiskyDiscardsResponse {
+    pub ok: bool,
+    pub variant_id: String,
+    pub risky_tiles: Vec<DiscardRiskReport>,
+}
+
+/// Structured response for `discard_tile_json`, capturing 101 guard blocks and applied penalties.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DiscardActionResponse {
+    pub ok: bool,
+    pub discarded: bool,
+    pub guard_blocked: bool,
+    pub guard_report: Option<DiscardGuardResponse>,
+    pub penalty_applied: i32,
+    pub snapshot: TableSnapshot,
+}
+
+/// Structured response for `step_opponent_turn_json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OpponentStepResponse {
+    pub ok: bool,
+    pub seat: Seat,
+    pub snapshot: TableSnapshot,
+}
+
+/// Structured hint response for the `[H]` shortcut (extensible for `pc#3` AI hints).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HintResponse {
+    pub ok: bool,
+    pub variant_id: String,
+    pub hint_key: String,
+    pub risky_count: usize,
+    pub recommended_tile_id: Option<u8>,
+    pub playable_meld_ids: Vec<u16>,
+}
+
+#[derive(Debug, Clone)]
+enum ActiveRound {
+    Classic {
+        state: Box<ClassicState>,
+        match_tracker: ClassicMatch,
+        round_recorded: bool,
+    },
+    Okey101 {
+        state: Box<Okey101State>,
+        south_rack: Rack,
+        cumulative_scores: [i32; 4],
+        cumulative_team_scores: Option<[i32; 2]>,
+        round_recorded: bool,
+    },
+}
+
+/// Stateful controller owning the active local game table round.
+#[derive(Debug, Default, Clone)]
+pub struct TableSession {
+    active: Option<ActiveRound>,
+    seed: i64,
+}
+
+impl TableSession {
+    /// Creates an empty session with no active round.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Starts a new Klasik or 101 Okey round and returns the full JSON [`TableSnapshot`].
+    pub fn start_session_json(
+        &mut self,
+        variant_id: &str,
+        play_mode: &str,
+        folding_mode: &str,
+        seed: i64,
+    ) -> String {
+        let Some(parsed_play_mode) = parse_play_mode(play_mode) else {
+            return serialize_error(format!(
+                "unsupported play_mode '{play_mode}': expected 'solo' or 'partnership'"
+            ));
+        };
+
+        let mut rng = SeededRng::from_u64(seed as u64);
+        let normalized_variant = variant_id.trim().to_ascii_lowercase();
+
+        match normalized_variant.as_str() {
+            VariantId::CLASSIC | "klasik" => {
+                let config = match parsed_play_mode {
+                    PlayMode::Solo => ClassicConfig::solo(),
+                    PlayMode::Partnership => ClassicConfig::partnership(),
+                };
+                let match_tracker = match ClassicMatch::new(config.clone(), Seat::South) {
+                    Ok(tracker) => tracker,
+                    Err(err) => return serialize_error(err.to_string()),
+                };
+                let started = match ClassicOkey.start_round(&config, Seat::South, &mut rng) {
+                    Ok(round) => round,
+                    Err(err) => return serialize_error(err.to_string()),
+                };
+                self.seed = seed;
+                self.active = Some(ActiveRound::Classic {
+                    state: Box::new(started.state),
+                    match_tracker,
+                    round_recorded: false,
+                });
+                self.get_table_snapshot_json()
+            }
+            VariantId::OKEY_101 | "101" => {
+                let Some(parsed_folding) = parse_folding_mode(folding_mode) else {
+                    return serialize_error(format!(
+                        "unsupported folding_mode '{folding_mode}': expected 'non_folding' or 'folding'"
+                    ));
+                };
+                let config = match parsed_play_mode {
+                    PlayMode::Solo => Okey101Config::solo(parsed_folding),
+                    PlayMode::Partnership => Okey101Config::partnership(parsed_folding),
+                };
+                let started = match Okey101::new().start_round(&config, Seat::South, &mut rng) {
+                    Ok(round) => round,
+                    Err(err) => return serialize_error(err.to_string()),
+                };
+                let south_rack = started.state.rack(Seat::South).clone();
+                let cumulative_team_scores = match parsed_play_mode {
+                    PlayMode::Solo => None,
+                    PlayMode::Partnership => Some([0, 0]),
+                };
+                self.seed = seed;
+                self.active = Some(ActiveRound::Okey101 {
+                    state: Box::new(started.state),
+                    south_rack,
+                    cumulative_scores: [0; 4],
+                    cumulative_team_scores,
+                    round_recorded: false,
+                });
+                self.get_table_snapshot_json()
+            }
+            _ => serialize_error(format!(
+                "unsupported variant '{variant_id}': expected 'classic' or 'okey101'"
+            )),
+        }
+    }
+
+    /// Serializes the current [`TableSnapshot`] as JSON.
+    pub fn get_table_snapshot_json(&self) -> String {
+        match self.build_snapshot() {
+            Ok(snapshot) => {
+                serde_json::to_string(&snapshot).expect("table snapshot serializes to JSON")
+            }
+            Err(err) => serialize_error(err),
+        }
+    }
+
+    /// Moves or swaps a tile on South's 2-row rack and returns the updated [`TableSnapshot`].
+    pub fn move_rack_tile_json(
+        &mut self,
+        from_row: i32,
+        from_col: i32,
+        to_row: i32,
+        to_col: i32,
+    ) -> String {
+        let Some(from) = parse_rack_slot(from_row, from_col) else {
+            return serialize_error(format!("invalid source rack slot ({from_row}, {from_col})"));
+        };
+        let Some(to) = parse_rack_slot(to_row, to_col) else {
+            return serialize_error(format!("invalid target rack slot ({to_row}, {to_col})"));
+        };
+
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        let result = match active {
+            ActiveRound::Classic { state, .. } => {
+                state.rack_mut(Seat::South).move_or_swap(from, to)
+            }
+            ActiveRound::Okey101 { south_rack, .. } => south_rack.move_or_swap(from, to),
+        };
+
+        match result {
+            Ok(()) => self.get_table_snapshot_json(),
+            Err(err) => serialize_error(err.to_string()),
+        }
+    }
+
+    /// Sorts South's rack by `"runs"` (`Seri Diz`) or `"sets"` (`Per Diz`) and returns the snapshot.
+    pub fn sort_rack_json(&mut self, mode: &str) -> String {
+        let normalized = mode.trim().to_ascii_lowercase();
+        let sort_runs = match normalized.as_str() {
+            "runs" | "seri" => true,
+            "sets" | "per" => false,
+            _ => {
+                return serialize_error(format!(
+                    "unsupported sort mode '{mode}': expected 'runs' or 'sets'"
+                ));
+            }
+        };
+
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Classic { state, .. } => {
+                let indicator = state.indicator();
+                if sort_runs {
+                    state.rack_mut(Seat::South).sort_for_runs(Some(&indicator));
+                } else {
+                    state.rack_mut(Seat::South).sort_for_sets(Some(&indicator));
+                }
+            }
+            ActiveRound::Okey101 {
+                state, south_rack, ..
+            } => {
+                let indicator = state.indicator();
+                if sort_runs {
+                    south_rack.sort_for_runs(Some(&indicator));
+                } else {
+                    south_rack.sort_for_sets(Some(&indicator));
+                }
+            }
+        }
+
+        self.get_table_snapshot_json()
+    }
+
+    /// Draws the top tile from the center stock for the active seat (South) and returns the snapshot.
+    pub fn draw_from_stock_json(&mut self) -> String {
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Classic { state, .. } => {
+                if let Err(err) =
+                    ClassicOkey.apply_action(state, Seat::South, ClassicAction::DrawFromStock)
+                {
+                    return serialize_error(err.to_string());
+                }
+            }
+            ActiveRound::Okey101 {
+                state, south_rack, ..
+            } => {
+                if let Err(err) =
+                    Okey101::new().apply_action(state, Seat::South, Okey101Action::DrawFromStock)
+                {
+                    return serialize_error(err.to_string());
+                }
+                sync_visual_rack(state.rack(Seat::South), south_rack);
+            }
+        }
+
+        self.get_table_snapshot_json()
+    }
+
+    /// Draws the top tile from the previous seat's discard pile for South and returns the snapshot.
+    pub fn draw_from_discard_json(&mut self) -> String {
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Classic { state, .. } => {
+                if let Err(err) =
+                    ClassicOkey.apply_action(state, Seat::South, ClassicAction::DrawFromDiscard)
+                {
+                    return serialize_error(err.to_string());
+                }
+            }
+            ActiveRound::Okey101 {
+                state, south_rack, ..
+            } => {
+                if let Err(err) =
+                    Okey101::new().apply_action(state, Seat::South, Okey101Action::DrawFromDiscard)
+                {
+                    return serialize_error(err.to_string());
+                }
+                sync_visual_rack(state.rack(Seat::South), south_rack);
+            }
+        }
+
+        self.get_table_snapshot_json()
+    }
+
+    /// Evaluates discard guard risk for `tile_id` on South's rack.
+    ///
+    /// In 101 mode, delegates directly to [`libreokey_101::check_discard_risk`].
+    /// In Klasik mode, reports real-Okey and winning-finish status cleanly with zero foul penalty.
+    pub fn check_discard_guard_json(&self, tile_id: i32) -> String {
+        let Some(parsed_id) = parse_tile_id(tile_id) else {
+            return serialize_error(format!("invalid tile_id {tile_id}: expected 0..=255"));
+        };
+        match self.evaluate_discard_guard(Seat::South, parsed_id) {
+            Ok(report) => {
+                serde_json::to_string(&report).expect("discard guard report serializes to JSON")
+            }
+            Err(err) => serialize_error(err),
+        }
+    }
+
+    /// Lists all risky tiles (`işler taş` or non-winning real Okeys) on South's rack.
+    pub fn list_risky_discards_json(&self) -> String {
+        let Some(active) = self.active.as_ref() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        let response = match active {
+            ActiveRound::Classic { .. } => RiskyDiscardsResponse {
+                ok: true,
+                variant_id: VariantId::CLASSIC.to_owned(),
+                risky_tiles: Vec::new(),
+            },
+            ActiveRound::Okey101 { state, .. } => RiskyDiscardsResponse {
+                ok: true,
+                variant_id: VariantId::OKEY_101.to_owned(),
+                risky_tiles: list_risky_discards(state, Seat::South),
+            },
+        };
+
+        serde_json::to_string(&response).expect("risky discards response serializes to JSON")
+    }
+
+    /// Discards `tile_id` from South's rack, respecting the 101 move guard unless `force == true`.
+    pub fn discard_tile_json(&mut self, tile_id: i32, force: bool) -> String {
+        let Some(parsed_id) = parse_tile_id(tile_id) else {
+            return serialize_error(format!("invalid tile_id {tile_id}: expected 0..=255"));
+        };
+
+        let guard_report = match self.evaluate_discard_guard(Seat::South, parsed_id) {
+            Ok(report) => report,
+            Err(err) => return serialize_error(err),
+        };
+
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Classic {
+                state,
+                match_tracker,
+                round_recorded,
+            } => {
+                if let Err(err) =
+                    ClassicOkey.apply_action(state, Seat::South, ClassicAction::Discard(parsed_id))
+                {
+                    return serialize_error(err.to_string());
+                }
+                record_classic_if_finished(state, match_tracker, round_recorded);
+                let snapshot = self.build_snapshot().expect("active session exists");
+                let response = DiscardActionResponse {
+                    ok: true,
+                    discarded: true,
+                    guard_blocked: false,
+                    guard_report: Some(guard_report),
+                    penalty_applied: 0,
+                    snapshot,
+                };
+                serde_json::to_string(&response).expect("discard response serializes to JSON")
+            }
+            ActiveRound::Okey101 {
+                state,
+                south_rack,
+                cumulative_scores,
+                cumulative_team_scores,
+                round_recorded,
+            } => {
+                // Validate legality first so invalid phase/obligation returns an error rather than a guard prompt.
+                if let Err(err) = Okey101::new().validate_action(
+                    state,
+                    Seat::South,
+                    &Okey101Action::Discard(parsed_id),
+                ) {
+                    return serialize_error(err.to_string());
+                }
+
+                if !force && !guard_report.is_safe {
+                    let snapshot = self.build_snapshot().expect("active session exists");
+                    let response = DiscardActionResponse {
+                        ok: true,
+                        discarded: false,
+                        guard_blocked: true,
+                        guard_report: Some(guard_report),
+                        penalty_applied: 0,
+                        snapshot,
+                    };
+                    return serde_json::to_string(&response)
+                        .expect("blocked discard response serializes to JSON");
+                }
+
+                let events = match Okey101::new().apply_action(
+                    state,
+                    Seat::South,
+                    Okey101Action::Discard(parsed_id),
+                ) {
+                    Ok(events) => events,
+                    Err(err) => return serialize_error(err.to_string()),
+                };
+
+                sync_visual_rack(state.rack(Seat::South), south_rack);
+                record_okey101_if_finished(
+                    state,
+                    cumulative_scores,
+                    cumulative_team_scores,
+                    round_recorded,
+                );
+
+                let penalty_applied: i32 = events
+                    .iter()
+                    .filter_map(|event| match event {
+                        Okey101Event::PenaltyApplied(record) if record.seat == Seat::South => {
+                            Some(record.points)
+                        }
+                        _ => None,
+                    })
+                    .sum();
+
+                let snapshot = self.build_snapshot().expect("active session exists");
+                let response = DiscardActionResponse {
+                    ok: true,
+                    discarded: true,
+                    guard_blocked: false,
+                    guard_report: Some(guard_report),
+                    penalty_applied,
+                    snapshot,
+                };
+                serde_json::to_string(&response).expect("discard response serializes to JSON")
+            }
+        }
+    }
+
+    /// Finishes a Klasik Okey round by discarding `tile_id` with a valid 14-tile winning hand.
+    pub fn finish_classic_round_json(&mut self, tile_id: i32) -> String {
+        let Some(parsed_id) = parse_tile_id(tile_id) else {
+            return serialize_error(format!("invalid tile_id {tile_id}: expected 0..=255"));
+        };
+
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Classic {
+                state,
+                match_tracker,
+                round_recorded,
+            } => {
+                if let Err(err) = ClassicOkey.apply_action(
+                    state,
+                    Seat::South,
+                    ClassicAction::FinishRound {
+                        discard_tile: parsed_id,
+                    },
+                ) {
+                    return serialize_error(err.to_string());
+                }
+                record_classic_if_finished(state, match_tracker, round_recorded);
+                self.get_table_snapshot_json()
+            }
+            ActiveRound::Okey101 { .. } => serialize_error(
+                "finish_classic_round_json is only available in Klasik Okey mode".to_owned(),
+            ),
+        }
+    }
+
+    /// Declares gösterge (matching indicator copy) in Klasik Okey mode.
+    pub fn declare_indicator_json(&mut self) -> String {
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Classic { state, .. } => {
+                if let Err(err) =
+                    ClassicOkey.apply_action(state, Seat::South, ClassicAction::DeclareIndicator)
+                {
+                    return serialize_error(err.to_string());
+                }
+                self.get_table_snapshot_json()
+            }
+            ActiveRound::Okey101 { .. } => serialize_error(
+                "declare_indicator_json is only available in Klasik Okey mode".to_owned(),
+            ),
+        }
+    }
+
+    /// Opens one or more runs/sets onto the 101 table from a JSON array of tile-ID arrays.
+    pub fn open_101_series_json(&mut self, melds_json: &str) -> String {
+        let raw_melds: Vec<Vec<u8>> = match serde_json::from_str(melds_json) {
+            Ok(melds) => melds,
+            Err(err) => return serialize_error(format!("invalid melds_json: {err}")),
+        };
+        let melds: Vec<Vec<TileId>> = raw_melds
+            .into_iter()
+            .map(|group| group.into_iter().map(TileId).collect())
+            .collect();
+
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Okey101 {
+                state,
+                south_rack,
+                cumulative_scores,
+                cumulative_team_scores,
+                round_recorded,
+            } => {
+                if let Err(err) = Okey101::new().apply_action(
+                    state,
+                    Seat::South,
+                    Okey101Action::OpenSeries { melds },
+                ) {
+                    return serialize_error(err.to_string());
+                }
+                sync_visual_rack(state.rack(Seat::South), south_rack);
+                record_okey101_if_finished(
+                    state,
+                    cumulative_scores,
+                    cumulative_team_scores,
+                    round_recorded,
+                );
+                self.get_table_snapshot_json()
+            }
+            ActiveRound::Classic { .. } => serialize_error(
+                "open_101_series_json is only available in 101 Okey mode".to_owned(),
+            ),
+        }
+    }
+
+    /// Opens one or more pairs (`çift`) onto the 101 table from a JSON array of `[id0, id1]` pairs.
+    pub fn open_101_pairs_json(&mut self, pairs_json: &str) -> String {
+        let raw_pairs: Vec<[u8; 2]> = match serde_json::from_str(pairs_json) {
+            Ok(pairs) => pairs,
+            Err(err) => return serialize_error(format!("invalid pairs_json: {err}")),
+        };
+        let pairs: Vec<[TileId; 2]> = raw_pairs
+            .into_iter()
+            .map(|[a, b]| [TileId(a), TileId(b)])
+            .collect();
+
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Okey101 {
+                state,
+                south_rack,
+                cumulative_scores,
+                cumulative_team_scores,
+                round_recorded,
+            } => {
+                if let Err(err) = Okey101::new().apply_action(
+                    state,
+                    Seat::South,
+                    Okey101Action::OpenPairs { pairs },
+                ) {
+                    return serialize_error(err.to_string());
+                }
+                sync_visual_rack(state.rack(Seat::South), south_rack);
+                record_okey101_if_finished(
+                    state,
+                    cumulative_scores,
+                    cumulative_team_scores,
+                    round_recorded,
+                );
+                self.get_table_snapshot_json()
+            }
+            ActiveRound::Classic { .. } => {
+                serialize_error("open_101_pairs_json is only available in 101 Okey mode".to_owned())
+            }
+        }
+    }
+
+    /// Lays off (`işleme`) a tile from South's rack onto an opened 101 table meld.
+    ///
+    /// `placement` accepts `"extend_run_low"`, `"extend_run_high"`, `"extend_set"`,
+    /// `"swap_wildcard"`, or `"auto"` (which chooses the first legal placement on `meld_id`).
+    pub fn lay_off_101_json(&mut self, tile_id: i32, meld_id: i32, placement: &str) -> String {
+        let Some(parsed_tile_id) = parse_tile_id(tile_id) else {
+            return serialize_error(format!("invalid tile_id {tile_id}: expected 0..=255"));
+        };
+        let Ok(raw_meld_id) = u16::try_from(meld_id) else {
+            return serialize_error(format!("invalid meld_id {meld_id}"));
+        };
+        let target_meld_id = MeldId(raw_meld_id);
+
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Okey101 {
+                state,
+                south_rack,
+                cumulative_scores,
+                cumulative_team_scores,
+                round_recorded,
+            } => {
+                let resolved_placement = match resolve_lay_off_placement(
+                    state,
+                    parsed_tile_id,
+                    target_meld_id,
+                    placement,
+                ) {
+                    Ok(p) => p,
+                    Err(err) => return serialize_error(err),
+                };
+
+                if let Err(err) = Okey101::new().apply_action(
+                    state,
+                    Seat::South,
+                    Okey101Action::LayOff {
+                        tile_id: parsed_tile_id,
+                        target_meld_id,
+                        placement: resolved_placement,
+                    },
+                ) {
+                    return serialize_error(err.to_string());
+                }
+                sync_visual_rack(state.rack(Seat::South), south_rack);
+                record_okey101_if_finished(
+                    state,
+                    cumulative_scores,
+                    cumulative_team_scores,
+                    round_recorded,
+                );
+                self.get_table_snapshot_json()
+            }
+            ActiveRound::Classic { .. } => {
+                serialize_error("lay_off_101_json is only available in 101 Okey mode".to_owned())
+            }
+        }
+    }
+
+    /// Executes one simple local turn (draw + safe discard) for an opponent seat (`East`, `North`,
+    /// or `West`) so South can continue playing across rounds prior to `pc#3` AI integration.
+    pub fn step_opponent_turn_json(&mut self) -> String {
+        let Some(active) = self.active.as_mut() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        let acted_seat = match active {
+            ActiveRound::Classic {
+                state,
+                match_tracker,
+                round_recorded,
+            } => {
+                if state.phase() == ClassicTurnPhase::Finished {
+                    return serialize_error("round is already finished".to_owned());
+                }
+                let seat = state.current_turn();
+                if seat == Seat::South {
+                    return serialize_error("it is currently South's turn".to_owned());
+                }
+
+                if state.phase() == ClassicTurnPhase::MustDraw {
+                    let draw_action = if state.stock_remaining() > 0 {
+                        ClassicAction::DrawFromStock
+                    } else {
+                        ClassicAction::DrawFromDiscard
+                    };
+                    if let Err(err) = ClassicOkey.apply_action(state, seat, draw_action) {
+                        return serialize_error(err.to_string());
+                    }
+                }
+
+                if state.phase() == ClassicTurnPhase::MustDiscard {
+                    let finish_tiles = state.legal_finish_tiles(seat);
+                    if let Some(&win_tile) = finish_tiles.first() {
+                        if let Err(err) = ClassicOkey.apply_action(
+                            state,
+                            seat,
+                            ClassicAction::FinishRound {
+                                discard_tile: win_tile,
+                            },
+                        ) {
+                            return serialize_error(err.to_string());
+                        }
+                    } else {
+                        let indicator = state.indicator();
+                        let discard_id = state
+                            .rack(seat)
+                            .tiles()
+                            .find(|tile| !indicator.is_real_okey(tile))
+                            .or_else(|| state.rack(seat).tiles().next())
+                            .map(|tile| tile.id());
+                        let Some(tile_id) = discard_id else {
+                            return serialize_error("opponent rack is empty".to_owned());
+                        };
+                        if let Err(err) =
+                            ClassicOkey.apply_action(state, seat, ClassicAction::Discard(tile_id))
+                        {
+                            return serialize_error(err.to_string());
+                        }
+                    }
+                }
+                record_classic_if_finished(state, match_tracker, round_recorded);
+                seat
+            }
+            ActiveRound::Okey101 {
+                state,
+                cumulative_scores,
+                cumulative_team_scores,
+                round_recorded,
+                ..
+            } => {
+                if state.phase() == Okey101TurnPhase::Finished {
+                    return serialize_error("round is already finished".to_owned());
+                }
+                let seat = state.current_turn();
+                if seat == Seat::South {
+                    return serialize_error("it is currently South's turn".to_owned());
+                }
+
+                if state.phase() == Okey101TurnPhase::MustDraw {
+                    let draw_action = if state.stock_remaining() > 0 {
+                        Okey101Action::DrawFromStock
+                    } else {
+                        Okey101Action::DrawFromDiscard
+                    };
+                    if let Err(err) = Okey101::new().apply_action(state, seat, draw_action) {
+                        return serialize_error(err.to_string());
+                    }
+                }
+
+                if state.phase() == Okey101TurnPhase::MustDiscard {
+                    let safe_tile = state
+                        .rack(seat)
+                        .tiles()
+                        .find(|tile| {
+                            check_discard_risk(state, seat, tile.id())
+                                .map(|report| report.is_safe)
+                                .unwrap_or(false)
+                        })
+                        .or_else(|| state.rack(seat).tiles().next());
+                    let Some(tile) = safe_tile else {
+                        return serialize_error("opponent rack is empty".to_owned());
+                    };
+                    if let Err(err) =
+                        Okey101::new().apply_action(state, seat, Okey101Action::Discard(tile.id()))
+                    {
+                        return serialize_error(err.to_string());
+                    }
+                }
+                record_okey101_if_finished(
+                    state,
+                    cumulative_scores,
+                    cumulative_team_scores,
+                    round_recorded,
+                );
+                seat
+            }
+        };
+
+        let snapshot = self.build_snapshot().expect("active session exists");
+        let response = OpponentStepResponse {
+            ok: true,
+            seat: acted_seat,
+            snapshot,
+        };
+        serde_json::to_string(&response).expect("opponent step response serializes to JSON")
+    }
+
+    /// Computes a deterministic tabletop / guard hint for the `[H]` shortcut.
+    ///
+    /// Designed as a clean integration seam for `pc#3`'s AI hint advisor.
+    pub fn get_hint_json(&self) -> String {
+        let Some(active) = self.active.as_ref() else {
+            return serialize_error("no active game session".to_owned());
+        };
+
+        let response = match active {
+            ActiveRound::Classic { state, .. } => {
+                if state.phase() == ClassicTurnPhase::Finished {
+                    HintResponse {
+                        ok: true,
+                        variant_id: VariantId::CLASSIC.to_owned(),
+                        hint_key: "HINT_ROUND_FINISHED".to_owned(),
+                        risky_count: 0,
+                        recommended_tile_id: None,
+                        playable_meld_ids: Vec::new(),
+                    }
+                } else if state.current_turn() != Seat::South {
+                    HintResponse {
+                        ok: true,
+                        variant_id: VariantId::CLASSIC.to_owned(),
+                        hint_key: "HINT_WAIT_OPPONENT".to_owned(),
+                        risky_count: 0,
+                        recommended_tile_id: None,
+                        playable_meld_ids: Vec::new(),
+                    }
+                } else if state.phase() == ClassicTurnPhase::MustDraw {
+                    HintResponse {
+                        ok: true,
+                        variant_id: VariantId::CLASSIC.to_owned(),
+                        hint_key: "HINT_DRAW_TURN".to_owned(),
+                        risky_count: 0,
+                        recommended_tile_id: None,
+                        playable_meld_ids: Vec::new(),
+                    }
+                } else if let Some(&finish_id) = state.legal_finish_tiles(Seat::South).first() {
+                    HintResponse {
+                        ok: true,
+                        variant_id: VariantId::CLASSIC.to_owned(),
+                        hint_key: "HINT_CLASSIC_CAN_FINISH".to_owned(),
+                        risky_count: 0,
+                        recommended_tile_id: Some(finish_id.value()),
+                        playable_meld_ids: Vec::new(),
+                    }
+                } else if state.can_declare_indicator(Seat::South) {
+                    HintResponse {
+                        ok: true,
+                        variant_id: VariantId::CLASSIC.to_owned(),
+                        hint_key: "HINT_CLASSIC_CAN_DECLARE".to_owned(),
+                        risky_count: 0,
+                        recommended_tile_id: None,
+                        playable_meld_ids: Vec::new(),
+                    }
+                } else {
+                    let indicator = state.indicator();
+                    let safe_tile = state
+                        .rack(Seat::South)
+                        .tiles()
+                        .find(|tile| !indicator.is_real_okey(tile))
+                        .map(|tile| tile.id().value());
+                    HintResponse {
+                        ok: true,
+                        variant_id: VariantId::CLASSIC.to_owned(),
+                        hint_key: "HINT_DISCARD_SAFE".to_owned(),
+                        risky_count: 0,
+                        recommended_tile_id: safe_tile,
+                        playable_meld_ids: Vec::new(),
+                    }
+                }
+            }
+            ActiveRound::Okey101 {
+                state, south_rack, ..
+            } => {
+                if state.phase() == Okey101TurnPhase::Finished {
+                    HintResponse {
+                        ok: true,
+                        variant_id: VariantId::OKEY_101.to_owned(),
+                        hint_key: "HINT_ROUND_FINISHED".to_owned(),
+                        risky_count: 0,
+                        recommended_tile_id: None,
+                        playable_meld_ids: Vec::new(),
+                    }
+                } else if state.current_turn() != Seat::South {
+                    HintResponse {
+                        ok: true,
+                        variant_id: VariantId::OKEY_101.to_owned(),
+                        hint_key: "HINT_WAIT_OPPONENT".to_owned(),
+                        risky_count: 0,
+                        recommended_tile_id: None,
+                        playable_meld_ids: Vec::new(),
+                    }
+                } else if state.phase() == Okey101TurnPhase::MustDraw {
+                    HintResponse {
+                        ok: true,
+                        variant_id: VariantId::OKEY_101.to_owned(),
+                        hint_key: "HINT_DRAW_TURN".to_owned(),
+                        risky_count: 0,
+                        recommended_tile_id: None,
+                        playable_meld_ids: Vec::new(),
+                    }
+                } else {
+                    let risky = list_risky_discards(state, Seat::South);
+                    let risky_ids: HashSet<TileId> = risky.iter().map(|r| r.tile_id).collect();
+                    let lay_off_candidate = if state.has_seat_opened(Seat::South) {
+                        risky.iter().find(|report| report.is_playable_on_table)
+                    } else {
+                        None
+                    };
+
+                    if let Some(candidate) = lay_off_candidate {
+                        let mut meld_ids: Vec<u16> = candidate
+                            .playable_targets
+                            .iter()
+                            .map(|t| t.meld_id.value())
+                            .collect();
+                        meld_ids.sort_unstable();
+                        meld_ids.dedup();
+                        HintResponse {
+                            ok: true,
+                            variant_id: VariantId::OKEY_101.to_owned(),
+                            hint_key: "HINT_101_LAY_OFF_AVAILABLE".to_owned(),
+                            risky_count: risky.len(),
+                            recommended_tile_id: Some(candidate.tile_id.value()),
+                            playable_meld_ids: meld_ids,
+                        }
+                    } else if !risky.is_empty() {
+                        let safe_tile = south_rack
+                            .tiles()
+                            .find(|tile| !risky_ids.contains(&tile.id()))
+                            .map(|tile| tile.id().value());
+                        HintResponse {
+                            ok: true,
+                            variant_id: VariantId::OKEY_101.to_owned(),
+                            hint_key: "HINT_101_AVOID_RISKY".to_owned(),
+                            risky_count: risky.len(),
+                            recommended_tile_id: safe_tile,
+                            playable_meld_ids: Vec::new(),
+                        }
+                    } else {
+                        let safe_tile = south_rack.tiles().next().map(|tile| tile.id().value());
+                        HintResponse {
+                            ok: true,
+                            variant_id: VariantId::OKEY_101.to_owned(),
+                            hint_key: "HINT_DISCARD_SAFE".to_owned(),
+                            risky_count: 0,
+                            recommended_tile_id: safe_tile,
+                            playable_meld_ids: Vec::new(),
+                        }
+                    }
+                }
+            }
+        };
+
+        serde_json::to_string(&response).expect("hint response serializes to JSON")
+    }
+
+    fn evaluate_discard_guard(
+        &self,
+        seat: Seat,
+        tile_id: TileId,
+    ) -> Result<DiscardGuardResponse, String> {
+        let Some(active) = self.active.as_ref() else {
+            return Err("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Classic { state, .. } => {
+                let rack = state.rack(seat);
+                let slot = rack
+                    .slot_of(tile_id)
+                    .ok_or_else(|| format!("tile {} is not on {seat}'s rack", tile_id.value()))?;
+                let tile = rack
+                    .get(slot)
+                    .map_err(|err| err.to_string())?
+                    .expect("slot_of returned occupied slot");
+                let indicator = state.indicator();
+                let is_real_okey_discard = indicator.is_real_okey(&tile);
+                let would_finish_round = state.legal_finish_tiles(seat).contains(&tile_id);
+
+                Ok(DiscardGuardResponse {
+                    ok: true,
+                    variant_id: VariantId::CLASSIC.to_owned(),
+                    tile_id: tile_id.value(),
+                    is_safe: true,
+                    expected_penalty: 0,
+                    is_playable_on_table: false,
+                    playable_targets: Vec::new(),
+                    is_real_okey_discard,
+                    would_finish_round,
+                    reasons: Vec::new(),
+                })
+            }
+            ActiveRound::Okey101 { state, .. } => {
+                let report =
+                    check_discard_risk(state, seat, tile_id).map_err(|err| err.to_string())?;
+                Ok(DiscardGuardResponse {
+                    ok: true,
+                    variant_id: VariantId::OKEY_101.to_owned(),
+                    tile_id: report.tile_id.value(),
+                    is_safe: report.is_safe,
+                    expected_penalty: report.expected_penalty,
+                    is_playable_on_table: report.is_playable_on_table,
+                    playable_targets: report.playable_targets,
+                    is_real_okey_discard: report.is_real_okey_discard,
+                    would_finish_round: report.would_finish_round,
+                    reasons: report.reasons,
+                })
+            }
+        }
+    }
+
+    fn build_snapshot(&self) -> Result<TableSnapshot, String> {
+        let Some(active) = self.active.as_ref() else {
+            return Err("no active game session".to_owned());
+        };
+
+        match active {
+            ActiveRound::Classic {
+                state,
+                match_tracker,
+                ..
+            } => {
+                let indicator = state.indicator();
+                let play_mode = state.config().play_mode;
+                let seats = Seat::ALL
+                    .into_iter()
+                    .map(|seat| {
+                        let discard_pile: Vec<TileView> = state
+                            .discard_pile(seat)
+                            .iter()
+                            .map(|tile| TileView::from_tile(tile, &indicator))
+                            .collect();
+                        let top_discard = discard_pile.last().cloned();
+                        SeatSnapshot {
+                            seat,
+                            team: seat.team(),
+                            is_partner_of_south: play_mode == PlayMode::Partnership
+                                && seat == Seat::North,
+                            tile_count: state.rack(seat).tile_count(),
+                            discard_pile,
+                            top_discard,
+                            has_opened: false,
+                            open_kind: None,
+                            in_round_penalties: 0,
+                            score: match_tracker.score_for_seat(seat),
+                        }
+                    })
+                    .collect();
+
+                let team_scores = match play_mode {
+                    PlayMode::Solo => None,
+                    PlayMode::Partnership => Some(TeamScoresView {
+                        team_a: match_tracker.score_for_team(Team::TeamA).unwrap_or(0),
+                        team_b: match_tracker.score_for_team(Team::TeamB).unwrap_or(0),
+                    }),
+                };
+
+                let south_rack = state.rack(Seat::South);
+                let south_rack_slots = serialize_rack_slots(south_rack, &indicator);
+                let turn_phase = match state.phase() {
+                    ClassicTurnPhase::MustDraw => "must_draw",
+                    ClassicTurnPhase::MustDiscard => "must_discard",
+                    ClassicTurnPhase::Finished => "finished",
+                }
+                .to_owned();
+
+                let can_draw_from_stock = state.current_turn() == Seat::South
+                    && state.phase() == ClassicTurnPhase::MustDraw
+                    && state.stock_remaining() > 0;
+                let can_draw_from_discard = state.current_turn() == Seat::South
+                    && state.phase() == ClassicTurnPhase::MustDraw
+                    && state.top_discard(Seat::South.prev()).is_some();
+
+                let legal_finish_tile_ids = state
+                    .legal_finish_tiles(Seat::South)
+                    .into_iter()
+                    .map(TileId::value)
+                    .collect();
+
+                let outcome = state
+                    .summary()
+                    .map(|summary| serde_json::to_value(summary).expect("summary serializes"));
+
+                Ok(TableSnapshot {
+                    ok: true,
+                    variant_id: VariantId::CLASSIC.to_owned(),
+                    play_mode,
+                    folding_mode: None,
+                    seed: self.seed,
+                    indicator: indicator.face(),
+                    okey_face: indicator.okey_face(),
+                    current_turn: state.current_turn(),
+                    turn_phase,
+                    turn_number: state.turn_number(),
+                    stock_remaining: state.stock_remaining(),
+                    seats,
+                    team_scores,
+                    rack_dimensions: south_rack.dimensions(),
+                    south_rack_slots,
+                    risky_tile_ids: Vec::new(),
+                    can_declare_indicator: state.can_declare_indicator(Seat::South),
+                    indicator_declared_by: state.indicator_declared_by(),
+                    legal_finish_tile_ids,
+                    can_draw_from_stock,
+                    can_draw_from_discard,
+                    table_melds: Vec::new(),
+                    table_pairs: Vec::new(),
+                    required_series_open_points: None,
+                    required_pairs_open_count: None,
+                    turn_drawn_from_discard: None,
+                    turn_used_discard_tile: false,
+                    outcome,
+                })
+            }
+            ActiveRound::Okey101 {
+                state,
+                south_rack,
+                cumulative_scores,
+                cumulative_team_scores,
+                round_recorded,
+            } => {
+                let indicator = state.indicator();
+                let play_mode = state.config().play_mode;
+                let seats = Seat::ALL
+                    .into_iter()
+                    .map(|seat| {
+                        let discard_pile: Vec<TileView> = state
+                            .discard_pile(seat)
+                            .iter()
+                            .map(|tile| TileView::from_tile(tile, &indicator))
+                            .collect();
+                        let top_discard = discard_pile.last().cloned();
+                        let in_round_penalties = state.total_penalty_points(seat);
+                        let score = if *round_recorded {
+                            cumulative_scores[seat.index()]
+                        } else {
+                            cumulative_scores[seat.index()] + in_round_penalties
+                        };
+                        SeatSnapshot {
+                            seat,
+                            team: seat.team(),
+                            is_partner_of_south: play_mode == PlayMode::Partnership
+                                && seat == Seat::North,
+                            tile_count: state.rack(seat).tile_count(),
+                            discard_pile,
+                            top_discard,
+                            has_opened: state.has_seat_opened(seat),
+                            open_kind: state.opening(seat).map(|rec| rec.kind),
+                            in_round_penalties,
+                            score,
+                        }
+                    })
+                    .collect();
+
+                let team_scores = match (play_mode, cumulative_team_scores) {
+                    (PlayMode::Partnership, Some([base_a, base_b])) => {
+                        if *round_recorded {
+                            Some(TeamScoresView {
+                                team_a: *base_a,
+                                team_b: *base_b,
+                            })
+                        } else {
+                            Some(TeamScoresView {
+                                team_a: *base_a + state.team_penalty_points(Team::TeamA),
+                                team_b: *base_b + state.team_penalty_points(Team::TeamB),
+                            })
+                        }
+                    }
+                    _ => None,
+                };
+
+                let south_rack_slots = serialize_rack_slots(south_rack, &indicator);
+                let risky_tile_ids = list_risky_discards(state, Seat::South)
+                    .into_iter()
+                    .map(|report| report.tile_id.value())
+                    .collect();
+
+                let turn_phase = match state.phase() {
+                    Okey101TurnPhase::MustDraw => "must_draw",
+                    Okey101TurnPhase::MustDiscard => "must_discard",
+                    Okey101TurnPhase::Finished => "finished",
+                }
+                .to_owned();
+
+                let can_draw_from_stock = state.current_turn() == Seat::South
+                    && state.phase() == Okey101TurnPhase::MustDraw
+                    && state.stock_remaining() > 0;
+                let can_draw_from_discard = state.current_turn() == Seat::South
+                    && state.phase() == Okey101TurnPhase::MustDraw
+                    && state.top_discard_for(Seat::South).is_some();
+
+                let table_melds = state
+                    .table_melds()
+                    .iter()
+                    .map(|meld| TableMeldView {
+                        id: meld.id.value(),
+                        owner: meld.owner,
+                        kind: meld.kind,
+                        points: meld.point_value(),
+                        slots: meld
+                            .slots
+                            .iter()
+                            .map(|slot| MeldSlotView {
+                                tile: TileView::from_tile(&slot.tile, &indicator),
+                                represented_face: slot.represented_face,
+                                is_wildcard: slot.is_wildcard,
+                            })
+                            .collect(),
+                    })
+                    .collect();
+
+                let table_pairs = state
+                    .table_pairs()
+                    .iter()
+                    .map(|pair| PairMeldView {
+                        owner: pair.owner,
+                        tiles: [
+                            TileView::from_tile(&pair.tiles[0], &indicator),
+                            TileView::from_tile(&pair.tiles[1], &indicator),
+                        ],
+                        represented_face: pair.represented_face,
+                    })
+                    .collect();
+
+                let outcome = state
+                    .summary()
+                    .map(|summary| serde_json::to_value(summary).expect("summary serializes"));
+
+                Ok(TableSnapshot {
+                    ok: true,
+                    variant_id: VariantId::OKEY_101.to_owned(),
+                    play_mode,
+                    folding_mode: Some(state.config().folding),
+                    seed: self.seed,
+                    indicator: indicator.face(),
+                    okey_face: indicator.okey_face(),
+                    current_turn: state.current_turn(),
+                    turn_phase,
+                    turn_number: state.turn_number(),
+                    stock_remaining: state.stock_remaining(),
+                    seats,
+                    team_scores,
+                    rack_dimensions: south_rack.dimensions(),
+                    south_rack_slots,
+                    risky_tile_ids,
+                    can_declare_indicator: false,
+                    indicator_declared_by: None,
+                    legal_finish_tile_ids: Vec::new(),
+                    can_draw_from_stock,
+                    can_draw_from_discard,
+                    table_melds,
+                    table_pairs,
+                    required_series_open_points: Some(state.required_series_open_points()),
+                    required_pairs_open_count: Some(state.required_pairs_open_count()),
+                    turn_drawn_from_discard: state.turn_drawn_from_discard().map(TileId::value),
+                    turn_used_discard_tile: state.turn_used_discard_tile(),
+                    outcome,
+                })
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn from_okey101_state(state: Okey101State, seed: i64) -> Self {
+        let south_rack = state.rack(Seat::South).clone();
+        let cumulative_team_scores = match state.config().play_mode {
+            PlayMode::Solo => None,
+            PlayMode::Partnership => Some([0, 0]),
+        };
+        Self {
+            active: Some(ActiveRound::Okey101 {
+                state: Box::new(state),
+                south_rack,
+                cumulative_scores: [0; 4],
+                cumulative_team_scores,
+                round_recorded: false,
+            }),
+            seed,
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn from_classic_state(state: ClassicState, seed: i64) -> Self {
+        let match_tracker =
+            ClassicMatch::new(state.config().clone(), state.starting_seat()).expect("valid config");
+        Self {
+            active: Some(ActiveRound::Classic {
+                state: Box::new(state),
+                match_tracker,
+                round_recorded: false,
+            }),
+            seed,
+        }
+    }
+}
+
+fn serialize_rack_slots(rack: &Rack, indicator: &Indicator) -> Vec<Vec<Option<TileView>>> {
+    let dims = rack.dimensions();
+    let mut rows = Vec::with_capacity(usize::from(dims.rows));
+    for r in 0..dims.rows {
+        let row_slice = rack.row(r).expect("row index within rack dimensions");
+        let row_views = row_slice
+            .iter()
+            .map(|slot| {
+                slot.as_ref()
+                    .map(|tile| TileView::from_tile(tile, indicator))
+            })
+            .collect();
+        rows.push(row_views);
+    }
+    rows
+}
+
+fn sync_visual_rack(authoritative: &Rack, visual: &mut Rack) {
+    let auth_ids: HashSet<TileId> = authoritative.tiles().map(|tile| tile.id()).collect();
+    let dims = visual.dimensions();
+    for r in 0..dims.rows {
+        for c in 0..dims.cols {
+            let slot = RackSlot::new(r, c);
+            if let Ok(Some(tile)) = visual.get(slot)
+                && !auth_ids.contains(&tile.id())
+            {
+                let _ = visual.remove_at(slot);
+            }
+        }
+    }
+    for tile in authoritative.tiles() {
+        if !visual.contains(tile.id()) {
+            let _ = visual.push_first_empty(tile);
+        }
+    }
+}
+
+fn record_classic_if_finished(
+    state: &ClassicState,
+    match_tracker: &mut ClassicMatch,
+    round_recorded: &mut bool,
+) {
+    if !*round_recorded && let Some(summary) = state.summary() {
+        let _ = match_tracker.record_round(summary.clone());
+        *round_recorded = true;
+    }
+}
+
+fn record_okey101_if_finished(
+    state: &Okey101State,
+    cumulative_scores: &mut [i32; 4],
+    cumulative_team_scores: &mut Option<[i32; 2]>,
+    round_recorded: &mut bool,
+) {
+    if !*round_recorded && let Some(summary) = state.summary() {
+        for seat in Seat::ALL {
+            cumulative_scores[seat.index()] += summary.deltas.for_seat(seat);
+        }
+        if let Some([team_a, team_b]) = cumulative_team_scores.as_mut() {
+            *team_a += summary.deltas.for_team(Team::TeamA).unwrap_or(0);
+            *team_b += summary.deltas.for_team(Team::TeamB).unwrap_or(0);
+        }
+        *round_recorded = true;
+    }
+}
+
+fn resolve_lay_off_placement(
+    state: &Okey101State,
+    tile_id: TileId,
+    meld_id: MeldId,
+    raw_placement: &str,
+) -> Result<LayOffPlacement, String> {
+    match raw_placement.trim().to_ascii_lowercase().as_str() {
+        "extend_run_low" => Ok(LayOffPlacement::ExtendRunLow),
+        "extend_run_high" => Ok(LayOffPlacement::ExtendRunHigh),
+        "extend_set" => Ok(LayOffPlacement::ExtendSet),
+        "swap_wildcard" => Ok(LayOffPlacement::SwapWildcard),
+        "auto" | "" => {
+            let rack = state.rack(Seat::South);
+            let slot = rack
+                .slot_of(tile_id)
+                .ok_or_else(|| format!("tile {} is not on South's rack", tile_id.value()))?;
+            let tile = rack
+                .get(slot)
+                .map_err(|err| err.to_string())?
+                .expect("slot_of returned occupied slot");
+            let meld = state
+                .table_meld(meld_id)
+                .ok_or_else(|| format!("table meld {} not found", meld_id.value()))?;
+            let indicator = state.indicator();
+            let options = meld.possible_lay_offs(tile, &indicator);
+            options.into_iter().next().ok_or_else(|| {
+                format!(
+                    "tile {} cannot be laid off onto meld {}",
+                    tile_id.value(),
+                    meld_id.value()
+                )
+            })
+        }
+        other => Err(format!(
+            "unsupported lay-off placement '{other}': expected extend_run_low, extend_run_high, extend_set, swap_wildcard, or auto"
+        )),
+    }
+}
+
+fn parse_play_mode(raw: &str) -> Option<PlayMode> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "solo" | "tekli" | "4p" | "" => Some(PlayMode::Solo),
+        "partnership" | "ortili" | "2v2" => Some(PlayMode::Partnership),
+        _ => None,
+    }
+}
+
+fn parse_folding_mode(raw: &str) -> Option<FoldingMode> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "non_folding" | "nonfolding" | "katlamasiz" | "katlamasız" | "" => {
+            Some(FoldingMode::NonFolding)
+        }
+        "folding" | "katlamali" | "katlamalı" => Some(FoldingMode::Folding),
+        _ => None,
+    }
+}
+
+fn parse_tile_id(raw: i32) -> Option<TileId> {
+    u8::try_from(raw).ok().map(TileId)
+}
+
+fn parse_rack_slot(row: i32, col: i32) -> Option<RackSlot> {
+    let r = u8::try_from(row).ok()?;
+    let c = u8::try_from(col).ok()?;
+    Some(RackSlot::new(r, c))
+}
+
+fn serialize_error(message: String) -> String {
+    serde_json::to_string(&BridgeErrorResponse {
+        ok: false,
+        error: message,
+    })
+    .expect("error response serializes to JSON")
+}
+
+#[cfg(test)]
+mod tests {
+    use libreokey_core::{Deck, InitialDeal, TileNumber};
+
+    use super::*;
+
+    fn numbered(id: u8, color: TileColor, num: u8) -> Tile {
+        Tile::numbered(TileId(id), color, TileNumber::new(num).expect("valid num"))
+    }
+
+    fn build_scripted_101_session(
+        folding: FoldingMode,
+        play_mode: PlayMode,
+        south_tiles: Vec<Tile>,
+        indicator_tile: Tile,
+        stock_tiles: Vec<Tile>,
+    ) -> TableSession {
+        let mut used_ids: HashSet<u8> = HashSet::new();
+        used_ids.insert(indicator_tile.id().value());
+        for tile in &south_tiles {
+            used_ids.insert(tile.id().value());
+        }
+        for tile in &stock_tiles {
+            used_ids.insert(tile.id().value());
+        }
+
+        // Fill remaining seats with distinct placeholder tiles not colliding with used_ids.
+        let mut filler_pool: Vec<Tile> = Deck::standard_106()
+            .tiles()
+            .iter()
+            .copied()
+            .filter(|t| !used_ids.contains(&t.id().value()))
+            .collect();
+
+        let east_hand: Vec<Tile> = filler_pool.drain(0..21).collect();
+        let north_hand: Vec<Tile> = filler_pool.drain(0..21).collect();
+        let west_hand: Vec<Tile> = filler_pool.drain(0..21).collect();
+
+        let deal = InitialDeal {
+            indicator: Indicator::new(indicator_tile).expect("valid indicator"),
+            starting_seat: Seat::South,
+            hands: [south_tiles, east_hand, north_hand, west_hand],
+        };
+        let stock = Deck::from_tiles(stock_tiles).expect("valid stock");
+        let config = Okey101Config {
+            play_mode,
+            folding,
+            ..Okey101Config::default()
+        };
+        let started = Okey101::new()
+            .start_round_from_deal(&config, deal, stock)
+            .expect("scripted 101 deal valid");
+        TableSession::from_okey101_state(started.state, 999)
+    }
+
+    #[test]
+    fn classic_solo_and_partnership_sessions_expose_partner_badges_and_rack_ops() {
+        let mut session = TableSession::new();
+        let snap: TableSnapshot =
+            serde_json::from_str(&session.start_session_json("classic", "partnership", "", 2026))
+                .expect("valid snapshot");
+
+        assert!(snap.ok);
+        assert_eq!(snap.variant_id, "classic");
+        assert_eq!(snap.play_mode, PlayMode::Partnership);
+        assert_eq!(snap.folding_mode, None);
+        assert_eq!(snap.rack_dimensions, RackDimensions::CLASSIC);
+        assert_eq!(snap.south_rack_slots.len(), 2);
+        assert_eq!(snap.south_rack_slots[0].len(), 14);
+        assert_eq!(snap.current_turn, Seat::South);
+        assert_eq!(snap.turn_phase, "must_discard");
+        assert!(snap.team_scores.is_some());
+        // North is South's partner in 2v2 Ortili
+        assert!(!snap.seats[0].is_partner_of_south);
+        assert!(!snap.seats[1].is_partner_of_south);
+        assert!(snap.seats[2].is_partner_of_south);
+        assert!(!snap.seats[3].is_partner_of_south);
+        assert_eq!(snap.seats[0].tile_count, 15);
+        assert_eq!(snap.seats[1].tile_count, 14);
+
+        // Move tile from (0, 0) to empty slot (1, 13)
+        let moved_tile_id = snap.south_rack_slots[0][0].as_ref().unwrap().id;
+        let moved: TableSnapshot =
+            serde_json::from_str(&session.move_rack_tile_json(0, 0, 1, 13)).expect("valid JSON");
+        assert!(moved.ok);
+        assert!(moved.south_rack_slots[0][0].is_none());
+        assert_eq!(
+            moved.south_rack_slots[1][13].as_ref().unwrap().id,
+            moved_tile_id
+        );
+
+        // Sort runs & sets
+        let sorted_runs: TableSnapshot =
+            serde_json::from_str(&session.sort_rack_json("runs")).expect("valid JSON");
+        assert!(sorted_runs.ok);
+        assert_eq!(sorted_runs.seats[0].tile_count, 15);
+
+        let sorted_sets: TableSnapshot =
+            serde_json::from_str(&session.sort_rack_json("sets")).expect("valid JSON");
+        assert!(sorted_sets.ok);
+        assert_eq!(sorted_sets.seats[0].tile_count, 15);
+
+        // Discard first tile and step East, North, West back to South
+        let first_id = sorted_sets.south_rack_slots[0][0].as_ref().unwrap().id;
+        let discard_resp: DiscardActionResponse =
+            serde_json::from_str(&session.discard_tile_json(i32::from(first_id), false))
+                .expect("valid discard JSON");
+        assert!(discard_resp.ok);
+        assert!(discard_resp.discarded);
+        assert!(!discard_resp.guard_blocked);
+        assert_eq!(discard_resp.snapshot.current_turn, Seat::East);
+
+        for expected_seat in [Seat::East, Seat::North, Seat::West] {
+            let step: OpponentStepResponse =
+                serde_json::from_str(&session.step_opponent_turn_json()).expect("valid step JSON");
+            assert!(step.ok);
+            assert_eq!(step.seat, expected_seat);
+        }
+
+        let after_orbit: TableSnapshot =
+            serde_json::from_str(&session.get_table_snapshot_json()).expect("valid snapshot");
+        assert_eq!(after_orbit.current_turn, Seat::South);
+        assert_eq!(after_orbit.turn_phase, "must_draw");
+        assert!(after_orbit.can_draw_from_stock);
+        assert!(after_orbit.can_draw_from_discard);
+
+        // Draw from West's discard
+        let drawn: TableSnapshot =
+            serde_json::from_str(&session.draw_from_discard_json()).expect("valid JSON");
+        assert!(drawn.ok);
+        assert_eq!(drawn.turn_phase, "must_discard");
+        assert_eq!(drawn.seats[0].tile_count, 15);
+    }
+
+    #[test]
+    fn classic_declare_indicator_and_finish_round_work() {
+        // Indicator Red 4 -> Real Okey is Red 5. Give South matching indicator copy + valid 14-tile hand + discard tile.
+        let indicator = numbered(100, TileColor::Red, 4);
+        let south_hand = vec![
+            // Matching indicator Red 4 + run Red 4-5-6 (Wait: Red 5 is real okey, use Blue 4-5-6 & Red 4 matching indicator in set of 4s)
+            numbered(1, TileColor::Red, 4), // matching indicator!
+            numbered(2, TileColor::Blue, 4),
+            numbered(3, TileColor::Yellow, 4),
+            // Run: Blue 1-2-3
+            numbered(4, TileColor::Blue, 1),
+            numbered(5, TileColor::Blue, 2),
+            numbered(6, TileColor::Blue, 3),
+            // Run: Black 7-8-9-10
+            numbered(7, TileColor::Black, 7),
+            numbered(8, TileColor::Black, 8),
+            numbered(9, TileColor::Black, 9),
+            numbered(10, TileColor::Black, 10),
+            // Set: 11s (Red, Blue, Yellow, Black)
+            numbered(11, TileColor::Red, 11),
+            numbered(12, TileColor::Blue, 11),
+            numbered(13, TileColor::Yellow, 11),
+            numbered(14, TileColor::Black, 11),
+            // 15th tile to discard for finish
+            numbered(15, TileColor::Yellow, 13),
+        ];
+
+        let mut used: HashSet<u8> = south_hand.iter().map(|t| t.id().value()).collect();
+        used.insert(indicator.id().value());
+        let mut pool: Vec<Tile> = Deck::standard_106()
+            .tiles()
+            .iter()
+            .copied()
+            .filter(|t| !used.contains(&t.id().value()))
+            .collect();
+        let east = pool.drain(0..14).collect();
+        let north = pool.drain(0..14).collect();
+        let west = pool.drain(0..14).collect();
+        let deal = InitialDeal {
+            indicator: Indicator::new(indicator).unwrap(),
+            starting_seat: Seat::South,
+            hands: [south_hand, east, north, west],
+        };
+        let state =
+            ClassicState::from_deal(ClassicConfig::solo(), deal, Deck::from_tiles(pool).unwrap())
+                .unwrap();
+        let mut session = TableSession::from_classic_state(state, 42);
+
+        let snap: TableSnapshot = serde_json::from_str(&session.get_table_snapshot_json()).unwrap();
+        assert!(snap.can_declare_indicator);
+        assert!(snap.legal_finish_tile_ids.contains(&15));
+
+        let declared: TableSnapshot =
+            serde_json::from_str(&session.declare_indicator_json()).unwrap();
+        assert_eq!(declared.indicator_declared_by, Some(Seat::South));
+        assert!(!declared.can_declare_indicator);
+
+        let finished: TableSnapshot =
+            serde_json::from_str(&session.finish_classic_round_json(15)).unwrap();
+        assert_eq!(finished.turn_phase, "finished");
+        assert!(finished.outcome.is_some());
+        // South kept 20, opponents lost 2 (win) + 1 (indicator) = 17
+        assert_eq!(finished.seats[0].score, 20);
+        assert_eq!(finished.seats[1].score, 17);
+    }
+
+    #[test]
+    fn okey101_discard_guard_blocks_isler_tas_and_allows_forced_discard_with_penalty() {
+        // Indicator Yellow 1 -> Real Okey is Yellow 2.
+        let indicator = numbered(100, TileColor::Yellow, 1);
+
+        // Construct South's hand (22 tiles):
+        // Meld 1: Red 10, 11, 12, 13 (46 pts)
+        // Meld 2: Blue 10, 11, 12, 13 (46 pts)
+        // Meld 3: Black 5, 6, 7 (18 pts) -> Total 110 pts (>= 101!)
+        // Playable tile (işler taş): Red 9 (id 20) extends Meld 1 low!
+        // Real Okey tile: Yellow 2 (id 21) -> risky to discard without winning!
+        // Safe tile: Black 1 (id 22)
+        // Fillers up to 22 tiles:
+        let south_hand = vec![
+            numbered(1, TileColor::Red, 10),
+            numbered(2, TileColor::Red, 11),
+            numbered(3, TileColor::Red, 12),
+            numbered(4, TileColor::Red, 13),
+            numbered(5, TileColor::Blue, 10),
+            numbered(6, TileColor::Blue, 11),
+            numbered(7, TileColor::Blue, 12),
+            numbered(8, TileColor::Blue, 13),
+            numbered(9, TileColor::Black, 5),
+            numbered(10, TileColor::Black, 6),
+            numbered(11, TileColor::Black, 7),
+            numbered(20, TileColor::Red, 9), // işler taş for Meld #1
+            numbered(21, TileColor::Yellow, 2), // real Okey
+            numbered(22, TileColor::Black, 1), // safe tile
+            numbered(23, TileColor::Black, 2),
+            numbered(24, TileColor::Black, 13),
+            numbered(25, TileColor::Yellow, 5),
+            numbered(26, TileColor::Yellow, 8),
+            numbered(27, TileColor::Yellow, 11),
+            numbered(28, TileColor::Red, 1),
+            numbered(29, TileColor::Red, 3),
+            numbered(30, TileColor::Blue, 1),
+        ];
+
+        let stock = vec![
+            numbered(80, TileColor::Blue, 4),
+            numbered(81, TileColor::Blue, 5),
+            numbered(82, TileColor::Black, 10),
+            numbered(83, TileColor::Red, 5),
+        ];
+
+        let mut session = build_scripted_101_session(
+            FoldingMode::Folding,
+            PlayMode::Partnership,
+            south_hand,
+            indicator,
+            stock,
+        );
+
+        let initial: TableSnapshot =
+            serde_json::from_str(&session.get_table_snapshot_json()).unwrap();
+        assert_eq!(initial.variant_id, "okey101");
+        assert_eq!(initial.folding_mode, Some(FoldingMode::Folding));
+        assert_eq!(initial.rack_dimensions, RackDimensions::OKEY_101);
+        assert_eq!(initial.required_series_open_points, Some(101));
+        assert!(initial.seats[2].is_partner_of_south);
+
+        // Open series (110 pts)
+        let opened: TableSnapshot =
+            serde_json::from_str(&session.open_101_series_json("[[1,2,3,4],[5,6,7,8],[9,10,11]]"))
+                .unwrap();
+        assert!(opened.ok);
+        assert!(opened.seats[0].has_opened);
+        assert_eq!(opened.table_melds.len(), 3);
+        // In Katlamalı mode, next threshold rises to 111
+        assert_eq!(opened.required_series_open_points, Some(111));
+        // Both Red 9 (id 20) and Yellow 2 real Okey (id 21) are flagged risky!
+        assert!(opened.risky_tile_ids.contains(&20));
+        assert!(opened.risky_tile_ids.contains(&21));
+        assert!(!opened.risky_tile_ids.contains(&22));
+
+        // Check guard report for Red 9 (işler taş)
+        let guard_red9: DiscardGuardResponse =
+            serde_json::from_str(&session.check_discard_guard_json(20)).unwrap();
+        assert!(guard_red9.ok);
+        assert!(!guard_red9.is_safe);
+        assert_eq!(guard_red9.expected_penalty, 101);
+        assert!(guard_red9.is_playable_on_table);
+        assert_eq!(guard_red9.playable_targets.len(), 1);
+        assert_eq!(guard_red9.playable_targets[0].meld_id, MeldId(1));
+
+        // Check list_risky_discards_json
+        let risky_list: RiskyDiscardsResponse =
+            serde_json::from_str(&session.list_risky_discards_json()).unwrap();
+        assert!(risky_list.ok);
+        assert!(
+            risky_list
+                .risky_tiles
+                .iter()
+                .any(|r| r.tile_id == TileId(20))
+        );
+        assert!(
+            risky_list
+                .risky_tiles
+                .iter()
+                .any(|r| r.tile_id == TileId(21))
+        );
+
+        // Non-forced discard of Red 9 is BLOCKED by the guard without mutating state
+        let blocked: DiscardActionResponse =
+            serde_json::from_str(&session.discard_tile_json(20, false)).unwrap();
+        assert!(blocked.ok);
+        assert!(!blocked.discarded);
+        assert!(blocked.guard_blocked);
+        assert_eq!(blocked.penalty_applied, 0);
+        assert_eq!(blocked.snapshot.current_turn, Seat::South);
+        assert_eq!(blocked.snapshot.seats[0].in_round_penalties, 0);
+
+        // Forced discard of Red 9 (simulating "Discard Anyway" or guard off) applies +101 penalty
+        let forced: DiscardActionResponse =
+            serde_json::from_str(&session.discard_tile_json(20, true)).unwrap();
+        assert!(forced.ok);
+        assert!(forced.discarded);
+        assert!(!forced.guard_blocked);
+        assert_eq!(forced.penalty_applied, 101);
+        assert_eq!(forced.snapshot.seats[0].in_round_penalties, 101);
+        assert_eq!(forced.snapshot.current_turn, Seat::East);
+    }
+
+    #[test]
+    fn okey101_winning_real_okey_discard_passes_guard_safely() {
+        // Indicator Yellow 1 -> Real Okey is Yellow 2 (id 21).
+        // South has 3 melds totaling 110 pts + ONLY 1 remaining tile (Yellow 2, real Okey)!
+        // Wait: 101 hand starts with 22 tiles; open 21 tiles leaving just the real Okey!
+        let indicator = numbered(100, TileColor::Yellow, 1);
+        let south_hand = vec![
+            // Meld 1: Red 1..=7 (7 tiles, 28 pts)
+            numbered(1, TileColor::Red, 1),
+            numbered(2, TileColor::Red, 2),
+            numbered(3, TileColor::Red, 3),
+            numbered(4, TileColor::Red, 4),
+            numbered(5, TileColor::Red, 5),
+            numbered(6, TileColor::Red, 6),
+            numbered(7, TileColor::Red, 7),
+            // Meld 2: Blue 1..=7 (7 tiles, 28 pts)
+            numbered(8, TileColor::Blue, 1),
+            numbered(9, TileColor::Blue, 2),
+            numbered(10, TileColor::Blue, 3),
+            numbered(11, TileColor::Blue, 4),
+            numbered(12, TileColor::Blue, 5),
+            numbered(13, TileColor::Blue, 6),
+            numbered(14, TileColor::Blue, 7),
+            // Meld 3: Black 7..=13 (7 tiles, 70 pts) -> Total = 126 pts, 21 tiles!
+            numbered(15, TileColor::Black, 7),
+            numbered(16, TileColor::Black, 8),
+            numbered(17, TileColor::Black, 9),
+            numbered(18, TileColor::Black, 10),
+            numbered(19, TileColor::Black, 11),
+            numbered(20, TileColor::Black, 12),
+            numbered(22, TileColor::Black, 13),
+            // 22nd tile: Real Okey Yellow 2 (id 21)
+            numbered(21, TileColor::Yellow, 2),
+        ];
+
+        let mut session = build_scripted_101_session(
+            FoldingMode::NonFolding,
+            PlayMode::Solo,
+            south_hand,
+            indicator,
+            vec![numbered(80, TileColor::Red, 10)],
+        );
+
+        let opened: TableSnapshot =
+            serde_json::from_str(&session.open_101_series_json(
+                "[[1,2,3,4,5,6,7],[8,9,10,11,12,13,14],[15,16,17,18,19,20,22]]",
+            ))
+            .unwrap();
+        assert!(opened.ok);
+        assert_eq!(opened.seats[0].tile_count, 1);
+
+        // Guard reports winning Okey discard as SAFE with 0 penalty!
+        let guard: DiscardGuardResponse =
+            serde_json::from_str(&session.check_discard_guard_json(21)).unwrap();
+        assert!(guard.ok);
+        assert!(guard.is_real_okey_discard);
+        assert!(guard.would_finish_round);
+        assert!(guard.is_safe);
+        assert_eq!(guard.expected_penalty, 0);
+
+        // Non-forced discard succeeds immediately and finishes round!
+        let win_resp: DiscardActionResponse =
+            serde_json::from_str(&session.discard_tile_json(21, false)).unwrap();
+        assert!(win_resp.ok);
+        assert!(win_resp.discarded);
+        assert!(!win_resp.guard_blocked);
+        assert_eq!(win_resp.penalty_applied, 0);
+        assert_eq!(win_resp.snapshot.turn_phase, "finished");
+        assert!(win_resp.snapshot.outcome.is_some());
+    }
+
+    #[test]
+    fn okey101_lay_off_and_wildcard_swap_sync_south_rack() {
+        let indicator = numbered(100, TileColor::Yellow, 1); // Real Okey = Yellow 2
+        let south_hand = vec![
+            // Meld 1: Red 10, Yellow 2 (wildcard -> Red 11), Red 12, Red 13 (46 pts)
+            numbered(1, TileColor::Red, 10),
+            numbered(2, TileColor::Yellow, 2), // real Okey wildcard
+            numbered(3, TileColor::Red, 12),
+            numbered(4, TileColor::Red, 13),
+            // Meld 2: Blue 10, 11, 12, 13 (46 pts)
+            numbered(5, TileColor::Blue, 10),
+            numbered(6, TileColor::Blue, 11),
+            numbered(7, TileColor::Blue, 12),
+            numbered(8, TileColor::Blue, 13),
+            // Meld 3: Black 5, 6, 7 (18 pts) -> 110 pts total
+            numbered(9, TileColor::Black, 5),
+            numbered(10, TileColor::Black, 6),
+            numbered(11, TileColor::Black, 7),
+            // Concrete Red 11 to swap out the real Okey wildcard!
+            numbered(20, TileColor::Red, 11),
+            // Concrete Red 9 to extend Meld 1 low!
+            numbered(21, TileColor::Red, 9),
+            numbered(22, TileColor::Black, 1),
+            numbered(23, TileColor::Black, 2),
+            numbered(24, TileColor::Black, 3),
+            numbered(25, TileColor::Yellow, 5),
+            numbered(26, TileColor::Yellow, 6),
+            numbered(27, TileColor::Yellow, 7),
+            numbered(28, TileColor::Yellow, 8),
+            numbered(29, TileColor::Blue, 1),
+            numbered(30, TileColor::Blue, 2),
+        ];
+
+        let mut session = build_scripted_101_session(
+            FoldingMode::NonFolding,
+            PlayMode::Solo,
+            south_hand,
+            indicator,
+            vec![numbered(80, TileColor::Blue, 9)],
+        );
+
+        let _ = session.open_101_series_json("[[1,2,3,4],[5,6,7,8],[9,10,11]]");
+
+        // Hint should point to lay-off available!
+        let hint: HintResponse = serde_json::from_str(&session.get_hint_json()).unwrap();
+        assert!(hint.ok);
+        assert_eq!(hint.hint_key, "HINT_101_LAY_OFF_AVAILABLE");
+        assert!(hint.playable_meld_ids.contains(&1));
+
+        // Lay off Red 9 onto Meld #1 using "auto"
+        let extended: TableSnapshot =
+            serde_json::from_str(&session.lay_off_101_json(21, 1, "auto")).unwrap();
+        assert!(extended.ok);
+        assert_eq!(extended.table_melds[0].slots.len(), 5);
+        assert_eq!(extended.seats[0].tile_count, 10);
+
+        // Swap out real Okey (id 2) using concrete Red 11 (id 20)
+        let swapped: TableSnapshot =
+            serde_json::from_str(&session.lay_off_101_json(20, 1, "swap_wildcard")).unwrap();
+        assert!(swapped.ok);
+        // Retrieved wildcard (id 2) must be back on South's visual rack!
+        let rack_ids: Vec<u8> = swapped
+            .south_rack_slots
+            .iter()
+            .flatten()
+            .flatten()
+            .map(|t| t.id)
+            .collect();
+        assert!(rack_ids.contains(&2));
+        assert!(!rack_ids.contains(&20));
+    }
+
+    #[test]
+    fn okey101_open_pairs_works() {
+        let indicator = numbered(100, TileColor::Yellow, 1);
+        let south_hand = vec![
+            numbered(1, TileColor::Red, 5),
+            numbered(51, TileColor::Red, 5),
+            numbered(2, TileColor::Blue, 6),
+            numbered(52, TileColor::Blue, 6),
+            numbered(3, TileColor::Black, 7),
+            numbered(53, TileColor::Black, 7),
+            numbered(4, TileColor::Yellow, 8),
+            numbered(54, TileColor::Yellow, 8),
+            numbered(5, TileColor::Red, 9),
+            numbered(55, TileColor::Red, 9),
+            numbered(6, TileColor::Blue, 1),
+            numbered(7, TileColor::Blue, 2),
+            numbered(8, TileColor::Blue, 3),
+            numbered(9, TileColor::Black, 1),
+            numbered(10, TileColor::Black, 2),
+            numbered(11, TileColor::Black, 3),
+            numbered(12, TileColor::Yellow, 4),
+            numbered(13, TileColor::Yellow, 5),
+            numbered(14, TileColor::Red, 1),
+            numbered(15, TileColor::Red, 2),
+            numbered(16, TileColor::Red, 3),
+            numbered(17, TileColor::Red, 13),
+        ];
+
+        let mut session = build_scripted_101_session(
+            FoldingMode::NonFolding,
+            PlayMode::Solo,
+            south_hand,
+            indicator,
+            vec![numbered(80, TileColor::Blue, 10)],
+        );
+
+        let opened: TableSnapshot = serde_json::from_str(
+            &session.open_101_pairs_json("[[1,51],[2,52],[3,53],[4,54],[5,55]]"),
+        )
+        .unwrap();
+        assert!(opened.ok);
+        assert!(opened.seats[0].has_opened);
+        assert_eq!(opened.table_pairs.len(), 5);
+        assert_eq!(opened.seats[0].tile_count, 12);
+    }
+
+    #[test]
+    fn okey101_non_winning_real_okey_discard_is_guarded_and_forceable() {
+        let indicator = numbered(100, TileColor::Red, 6); // Real Okey = Red 7 (id 21)
+        let mut south_hand: Vec<Tile> = (1..=13).map(|n| numbered(n, TileColor::Blue, n)).collect();
+        south_hand.extend([
+            numbered(21, TileColor::Red, 7), // real Okey
+            numbered(22, TileColor::Black, 1),
+            numbered(23, TileColor::Black, 2),
+            numbered(24, TileColor::Black, 3),
+            numbered(25, TileColor::Yellow, 1),
+            numbered(26, TileColor::Yellow, 2),
+            numbered(27, TileColor::Yellow, 3),
+            numbered(28, TileColor::Red, 1),
+            numbered(29, TileColor::Red, 2),
+        ]);
+        let mut session = build_scripted_101_session(
+            FoldingMode::NonFolding,
+            PlayMode::Solo,
+            south_hand,
+            indicator,
+            vec![numbered(80, TileColor::Black, 10)],
+        );
+
+        let guard: DiscardGuardResponse =
+            serde_json::from_str(&session.check_discard_guard_json(21)).unwrap();
+        assert!(guard.ok);
+        assert!(!guard.is_safe);
+        assert!(guard.is_real_okey_discard);
+        assert!(!guard.would_finish_round);
+        assert_eq!(guard.expected_penalty, 101);
+        assert_eq!(guard.reasons, vec![DiscardRiskReason::DiscardingRealOkey]);
+
+        let blocked: DiscardActionResponse =
+            serde_json::from_str(&session.discard_tile_json(21, false)).unwrap();
+        assert!(blocked.ok);
+        assert!(blocked.guard_blocked);
+        assert!(!blocked.discarded);
+        assert_eq!(blocked.snapshot.seats[0].tile_count, 22);
+
+        let forced: DiscardActionResponse =
+            serde_json::from_str(&session.discard_tile_json(21, true)).unwrap();
+        assert!(forced.ok);
+        assert!(forced.discarded);
+        assert!(!forced.guard_blocked);
+        assert_eq!(forced.penalty_applied, 101);
+        assert_eq!(forced.snapshot.seats[0].in_round_penalties, 101);
+    }
+
+    #[test]
+    fn classic_guard_reports_real_okey_cleanly_and_invalid_inputs_return_errors() {
+        let mut session = TableSession::new();
+        let no_session: BridgeErrorResponse =
+            serde_json::from_str(&session.get_table_snapshot_json()).unwrap();
+        assert!(!no_session.ok);
+
+        let bad_variant: BridgeErrorResponse =
+            serde_json::from_str(&session.start_session_json("invalid", "solo", "", 1)).unwrap();
+        assert!(!bad_variant.ok);
+
+        let snap: TableSnapshot =
+            serde_json::from_str(&session.start_session_json("classic", "solo", "", 2026)).unwrap();
+        assert!(snap.ok);
+        let first_tile = snap.south_rack_slots[0][0].as_ref().unwrap();
+        let guard: DiscardGuardResponse =
+            serde_json::from_str(&session.check_discard_guard_json(i32::from(first_tile.id)))
+                .unwrap();
+        assert!(guard.ok);
+        assert!(guard.is_safe);
+        assert_eq!(guard.expected_penalty, 0);
+        assert_eq!(guard.is_real_okey_discard, first_tile.is_real_okey);
+
+        let risky: RiskyDiscardsResponse =
+            serde_json::from_str(&session.list_risky_discards_json()).unwrap();
+        assert!(risky.ok);
+        assert!(risky.risky_tiles.is_empty());
+
+        let bad_sort: BridgeErrorResponse =
+            serde_json::from_str(&session.sort_rack_json("invalid")).unwrap();
+        assert!(!bad_sort.ok);
+    }
+}

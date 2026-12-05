@@ -31,13 +31,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 24
+theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_bottom = 20
 
 [node name="RootVBox" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 
 [node name="HeaderPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
 layout_mode = 2
@@ -94,6 +94,71 @@ text = "EN"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Renk Körlüğü Modu"
+
+[node name="LauncherPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+
+[node name="LauncherHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/LauncherPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="LauncherInfoVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="LauncherHeading" type="Label" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "2D Oyun Masası Başlat"
+
+[node name="LauncherControlsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LaunchClassicButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Klasik Okey"
+
+[node name="Launch101NonFoldingButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "101 Katlamasız"
+
+[node name="Launch101FoldingButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "101 Katlamalı"
+
+[node name="ModeSeparator" type="VSeparator" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+layout_mode = 2
+
+[node name="LaunchModeSoloButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Tekli (4p)"
+
+[node name="LaunchModePartnershipButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "2v2 Ortili"
+
+[node name="LaunchTableButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 56)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 16
+text = "Masaya Otur →"
 
 [node name="ContentHBox" type="HBoxContainer" parent="MarginContainer/RootVBox"]
 layout_mode = 2

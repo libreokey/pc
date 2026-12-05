@@ -1,0 +1,1165 @@
+extends Control
+## 2D Okey Game Table controller for Klasik Okey, 101 Okey (Katlamasız/Katlamalı),
+## and 2v2 Ortili partnership tables with full keyboard navigation, visible shortcut badges,
+## drag-and-drop Istaka & discard zone, and configurable 101 `işler taş` move guard.
+
+const BRIDGE_CLASS_NAME := &"LibreOkeyBridge"
+const MAIN_SCENE_PATH := "res://scenes/main.tscn"
+
+const COLOR_LABEL_KEYS: Dictionary = {
+	"red": "TILE_COLOR_RED",
+	"yellow": "TILE_COLOR_YELLOW",
+	"blue": "TILE_COLOR_BLUE",
+	"black": "TILE_COLOR_BLACK",
+}
+
+const SEAT_LABEL_KEYS: Dictionary = {
+	"south": "SEAT_SOUTH",
+	"east": "SEAT_EAST",
+	"north": "SEAT_NORTH",
+	"west": "SEAT_WEST",
+}
+
+@onready var _back_to_menu_button: Button = %BackToMenuButton
+@onready var _table_mode_label: Label = %TableModeLabel
+@onready var _turn_status_label: Label = %TurnStatusLabel
+@onready var _guard_mode_label: Label = %GuardModeLabel
+@onready var _guard_mode_option: OptionButton = %GuardModeOption
+@onready var _shortcut_hints_toggle: CheckButton = %ShortcutHintsToggle
+@onready var _colorblind_toggle: CheckButton = %ColorblindToggle
+@onready var _lang_toggle_button: Button = %LangToggleButton
+@onready var _new_round_button: Button = %NewRoundButton
+
+@onready var _felt_table_panel: PanelContainer = %FeltTablePanel
+@onready var _north_seat_name_label: Label = %NorthSeatNameLabel
+@onready var _north_partner_badge: PanelContainer = %NorthPartnerBadge
+@onready var _north_partner_badge_label: Label = %NorthPartnerBadgeLabel
+@onready var _north_meta_label: Label = %NorthMetaLabel
+@onready var _north_discard_zone: DiscardZone = %NorthDiscardZone
+
+@onready var _west_seat_name_label: Label = %WestSeatNameLabel
+@onready var _west_meta_label: Label = %WestMetaLabel
+@onready var _west_discard_zone: DiscardZone = %WestDiscardZone
+
+@onready var _east_seat_name_label: Label = %EastSeatNameLabel
+@onready var _east_meta_label: Label = %EastMetaLabel
+@onready var _east_discard_zone: DiscardZone = %EastDiscardZone
+
+@onready var _indicator_caption_label: Label = %IndicatorCaptionLabel
+@onready var _indicator_tile_holder: CenterContainer = %IndicatorTileHolder
+@onready var _real_okey_info_label: Label = %RealOkeyInfoLabel
+@onready var _stock_button: Button = %StockButton
+@onready var _south_discard_zone: DiscardZone = %SouthDiscardZone
+
+@onready var _table_melds_section: PanelContainer = %TableMeldsSection
+@onready var _table_melds_header_label: Label = %TableMeldsHeaderLabel
+@onready var _table_melds_threshold_label: Label = %TableMeldsThresholdLabel
+@onready var _table_melds_flow: HFlowContainer = %TableMeldsFlow
+@onready var _table_melds_empty_label: Label = %TableMeldsEmptyLabel
+
+@onready var _status_banner_panel: PanelContainer = %StatusBannerPanel
+@onready var _status_banner_label: Label = %StatusBannerLabel
+
+@onready var _draw_stock_button: Button = %DrawStockButton
+@onready var _draw_discard_button: Button = %DrawDiscardButton
+@onready var _discard_button: Button = %DiscardButton
+@onready var _declare_indicator_button: Button = %DeclareIndicatorButton
+@onready var _finish_classic_button: Button = %FinishClassicButton
+@onready var _open_series_button: Button = %OpenSeriesButton
+@onready var _open_pairs_button: Button = %OpenPairsButton
+@onready var _lay_off_button: Button = %LayOffButton
+@onready var _sort_runs_button: Button = %SortRunsButton
+@onready var _sort_sets_button: Button = %SortSetsButton
+@onready var _hint_button: Button = %HintButton
+@onready var _shortcuts_help_button: Button = %ShortcutsHelpButton
+
+@onready var _rack_view: RackView = %RackView
+@onready var _south_seat_label: Label = %SouthSeatLabel
+@onready var _south_team_badge: PanelContainer = %SouthTeamBadge
+@onready var _south_team_badge_label: Label = %SouthTeamBadgeLabel
+@onready var _south_stats_label: Label = %SouthStatsLabel
+@onready var _focused_tile_info_label: Label = %FocusedTileInfoLabel
+
+@onready var _guard_modal_backdrop: Control = %GuardModalBackdrop
+@onready var _guard_modal_title_label: Label = %GuardModalTitleLabel
+@onready var _guard_modal_body_label: Label = %GuardModalBodyLabel
+@onready var _guard_modal_penalty_label: Label = %GuardModalPenaltyLabel
+@onready var _guard_cancel_button: Button = %GuardCancelButton
+@onready var _guard_force_discard_button: Button = %GuardForceDiscardButton
+
+@onready var _shortcuts_overlay: Control = %ShortcutsOverlay
+@onready var _opponent_step_timer: Timer = %OpponentStepTimer
+
+var _bridge: RefCounted = null
+var _snapshot: Dictionary = {}
+var _variant_id: String = "classic"
+var _play_mode: String = "solo"
+var _folding_mode: String = "non_folding"
+var _seed: int = 2026
+
+var _pending_guard_tile_id: int = -1
+var _highlighted_meld_ids: Dictionary = {}
+var _focused_guard_report: Dictionary = {}
+var _recommended_tile_id: int = -1
+var _banner_tone: String = "info"
+
+
+func _ready() -> void:
+	_variant_id = ShortcutManager.pending_variant_id
+	_play_mode = ShortcutManager.pending_play_mode
+	_folding_mode = ShortcutManager.pending_folding_mode
+	_seed = ShortcutManager.pending_seed
+
+	_apply_static_styles()
+	_populate_guard_mode_options()
+	_connect_signals()
+	_initialize_bridge()
+	_sync_settings_controls()
+	_refresh_localized_labels()
+	_start_new_session()
+
+
+func _apply_static_styles() -> void:
+	_felt_table_panel.add_theme_stylebox_override("panel", ThemeManager.create_table_stylebox())
+	_north_partner_badge.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_PARTNER_BADGE, ThemeManager.COLOR_STATUS_OK)
+	)
+	_south_team_badge.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_PARTNER_BADGE, ThemeManager.COLOR_STATUS_OK)
+	)
+	_status_banner_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_PANEL, ThemeManager.COLOR_UI_BORDER)
+	)
+	_table_melds_section.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_discard_zone_stylebox(false)
+	)
+	_north_meta_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_west_meta_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_east_meta_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_real_okey_info_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+	_table_melds_threshold_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+	_table_melds_empty_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_guard_modal_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+	_guard_modal_penalty_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_DANGER)
+
+
+func _connect_signals() -> void:
+	_back_to_menu_button.pressed.connect(_on_back_to_menu_pressed)
+	_new_round_button.pressed.connect(_on_new_round_pressed)
+	_lang_toggle_button.pressed.connect(func() -> void:
+		I18nManager.toggle_locale()
+		_lang_toggle_button.release_focus()
+	)
+	_colorblind_toggle.toggled.connect(func(enabled: bool) -> void:
+		ThemeManager.set_colorblind_mode(enabled)
+		_colorblind_toggle.release_focus()
+	)
+	_shortcut_hints_toggle.toggled.connect(func(enabled: bool) -> void:
+		ShortcutManager.set_shortcut_hints_enabled(enabled)
+		_shortcut_hints_toggle.release_focus()
+	)
+	_guard_mode_option.item_selected.connect(func(idx: int) -> void:
+		ShortcutManager.set_guard_mode(ShortcutManager.guard_mode_from_index(idx))
+		_guard_mode_option.release_focus()
+	)
+
+	_stock_button.pressed.connect(_on_draw_stock_pressed)
+	_west_discard_zone.discard_draw_clicked.connect(_on_draw_discard_pressed)
+	_south_discard_zone.tile_dropped.connect(_on_tile_dropped_to_discard)
+
+	_draw_stock_button.pressed.connect(_on_draw_stock_pressed)
+	_draw_discard_button.pressed.connect(_on_draw_discard_pressed)
+	_discard_button.pressed.connect(_on_discard_focused_pressed)
+	_declare_indicator_button.pressed.connect(_on_declare_indicator_pressed)
+	_finish_classic_button.pressed.connect(_on_finish_classic_pressed)
+	_open_series_button.pressed.connect(_on_open_series_pressed)
+	_open_pairs_button.pressed.connect(_on_open_pairs_pressed)
+	_lay_off_button.pressed.connect(_on_lay_off_focused_pressed)
+	_sort_runs_button.pressed.connect(_on_sort_runs_pressed)
+	_sort_sets_button.pressed.connect(_on_sort_sets_pressed)
+	_hint_button.pressed.connect(_on_hint_pressed)
+	_shortcuts_help_button.pressed.connect(_on_shortcuts_help_pressed)
+
+	_rack_view.tile_move_requested.connect(_on_rack_tile_move_requested)
+	_rack_view.tile_activated.connect(_on_rack_tile_activated)
+	_rack_view.focus_changed.connect(_on_rack_focus_changed)
+
+	_guard_cancel_button.pressed.connect(_on_guard_cancel_pressed)
+	_guard_force_discard_button.pressed.connect(_on_guard_force_discard_pressed)
+	_opponent_step_timer.timeout.connect(_on_opponent_step_timeout)
+
+	ThemeManager.theme_changed.connect(func(_enabled: bool) -> void:
+		_sync_settings_controls()
+		_rack_view.refresh_theme()
+		_render_snapshot()
+	)
+	I18nManager.locale_changed.connect(func(_locale: String) -> void:
+		_populate_guard_mode_options()
+		_sync_settings_controls()
+		_refresh_localized_labels()
+		_render_snapshot()
+	)
+	ShortcutManager.shortcut_hints_changed.connect(func(_visible: bool) -> void:
+		_sync_settings_controls()
+		_refresh_localized_labels()
+		_render_snapshot()
+	)
+	ShortcutManager.guard_mode_changed.connect(func(_mode: String) -> void:
+		_sync_settings_controls()
+		_refresh_focused_tile_info()
+	)
+
+
+func _initialize_bridge() -> void:
+	if ClassDB.class_exists(BRIDGE_CLASS_NAME):
+		var instance: Variant = ClassDB.instantiate(BRIDGE_CLASS_NAME)
+		if instance is RefCounted:
+			_bridge = instance
+
+
+func _populate_guard_mode_options() -> void:
+	_guard_mode_option.clear()
+	_guard_mode_option.add_item(tr("GUARD_MODE_WARN"), 0)
+	_guard_mode_option.add_item(tr("GUARD_MODE_BLOCK"), 1)
+	_guard_mode_option.add_item(tr("GUARD_MODE_OFF"), 2)
+	_guard_mode_option.select(ShortcutManager.guard_mode_index())
+
+
+func _sync_settings_controls() -> void:
+	_colorblind_toggle.set_pressed_no_signal(ThemeManager.is_colorblind_mode())
+	_shortcut_hints_toggle.set_pressed_no_signal(ShortcutManager.is_shortcut_hints_enabled())
+	_guard_mode_option.select(ShortcutManager.guard_mode_index())
+	var is_101 := _variant_id == "okey101"
+	_guard_mode_label.visible = is_101
+	_guard_mode_option.visible = is_101
+
+
+func _refresh_localized_labels() -> void:
+	_back_to_menu_button.text = "← %s" % tr("ACTION_BACK_TO_MENU")
+	_guard_mode_label.text = "%s:" % tr("SETTING_101_GUARD_MODE")
+	_shortcut_hints_toggle.text = tr("SETTING_SHORTCUT_HINTS_SHORT")
+	_colorblind_toggle.text = tr("SETTING_COLORBLIND_SHORT")
+	_lang_toggle_button.text = I18nManager.get_locale().to_upper()
+	_new_round_button.text = tr("ACTION_NEW_ROUND")
+
+	_north_seat_name_label.text = tr("SEAT_NORTH")
+	_west_seat_name_label.text = tr("SEAT_WEST")
+	_east_seat_name_label.text = tr("SEAT_EAST")
+	_south_seat_label.text = tr("SEAT_SOUTH_YOU")
+	_north_partner_badge_label.text = tr("BADGE_PARTNER_2V2")
+	_south_team_badge_label.text = tr("BADGE_TEAM_A")
+	_indicator_caption_label.text = tr("TILE_INDICATOR")
+	_table_melds_header_label.text = tr("TABLE_101_MELDS_HEADER")
+	_table_melds_empty_label.text = tr("TABLE_101_MELDS_EMPTY")
+
+	ShortcutManager.apply_shortcut_badge(_draw_stock_button, tr("ACTION_DRAW_STOCK"), "D")
+	ShortcutManager.apply_shortcut_badge(_draw_discard_button, tr("ACTION_DRAW_DISCARD"), "Shift+D")
+	ShortcutManager.apply_shortcut_badge(_discard_button, tr("ACTION_DISCARD"), "Space")
+	ShortcutManager.apply_shortcut_badge(_sort_runs_button, tr("ACTION_SORT_RUNS"), "S")
+	ShortcutManager.apply_shortcut_badge(_sort_sets_button, tr("ACTION_SORT_SETS"), "C")
+	ShortcutManager.apply_shortcut_badge(_hint_button, tr("ACTION_HINT"), "H")
+	ShortcutManager.apply_shortcut_badge(_shortcuts_help_button, tr("ACTION_SHORTCUTS"), "?")
+
+	_declare_indicator_button.text = tr("ACTION_DECLARE_INDICATOR")
+	_finish_classic_button.text = tr("ACTION_FINISH_ROUND")
+	_open_series_button.text = tr("ACTION_OPEN_SERIES")
+	_open_pairs_button.text = tr("ACTION_OPEN_PAIRS")
+	_lay_off_button.text = tr("ACTION_LAY_OFF")
+
+	_guard_modal_title_label.text = tr("GUARD_MODAL_TITLE")
+	_guard_cancel_button.text = tr("ACTION_CANCEL")
+	_guard_force_discard_button.text = tr("ACTION_DISCARD_ANYWAY")
+
+
+func _start_new_session() -> void:
+	_opponent_step_timer.stop()
+	_highlighted_meld_ids.clear()
+	_recommended_tile_id = -1
+	_pending_guard_tile_id = -1
+	_guard_modal_backdrop.visible = false
+
+	if _bridge == null:
+		_set_banner(tr("CORE_FALLBACK_HINT"), "warn")
+		_update_action_button_states()
+		return
+
+	var raw := String(_bridge.call("start_session_json", _variant_id, _play_mode, _folding_mode, _seed))
+	var parsed := _parse_json_dict(raw)
+	if not bool(parsed.get("ok", false)):
+		_set_banner(String(parsed.get("error", tr("TABLE_SESSION_ERROR"))), "danger")
+		return
+
+	_snapshot = parsed
+	_render_snapshot()
+	_set_banner(tr("TABLE_BANNER_READY"), "info")
+
+
+func _render_snapshot() -> void:
+	if _snapshot.is_empty():
+		return
+
+	_variant_id = String(_snapshot.get("variant_id", _variant_id))
+	_play_mode = String(_snapshot.get("play_mode", _play_mode))
+	var is_101 := _variant_id == "okey101"
+	var is_partnership := _play_mode == "partnership"
+
+	_sync_settings_controls()
+
+	# Mode header string
+	var variant_name := tr("VARIANT_101_NAME") if is_101 else tr("VARIANT_CLASSIC_NAME")
+	var mode_name := tr("PLAY_MODE_PARTNERSHIP") if is_partnership else tr("PLAY_MODE_SOLO")
+	if is_101:
+		var folding_str := String(_snapshot.get("folding_mode", "non_folding"))
+		var folding_name := tr("FOLDING_MODE_FOLDING") if folding_str == "folding" else tr("FOLDING_MODE_NON_FOLDING")
+		_table_mode_label.text = "%s • %s • %s" % [variant_name, folding_name, mode_name]
+	else:
+		_table_mode_label.text = "%s • %s" % [variant_name, mode_name]
+
+	# Turn status
+	var current_turn := String(_snapshot.get("current_turn", "south"))
+	var phase := String(_snapshot.get("turn_phase", "must_discard"))
+	var turn_num := int(_snapshot.get("turn_number", 1))
+	_turn_status_label.text = _format_turn_status(current_turn, phase, turn_num)
+	if phase == "finished":
+		_turn_status_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
+	elif current_turn == "south":
+		_turn_status_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+	else:
+		_turn_status_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+
+	# Indicator & Real Okey
+	_render_indicator_and_stock()
+
+	# Seats & discard zones
+	_render_seats(is_101, is_partnership)
+
+	# 101 Table melds
+	_table_melds_section.visible = is_101
+	if is_101:
+		_render_101_table_melds()
+
+	# South's 2-row Istaka
+	var dims: Dictionary = _snapshot.get("rack_dimensions", {"rows": 2, "cols": 14})
+	var slots_rows: Array = _snapshot.get("south_rack_slots", [])
+	var risky_ids: Array = _snapshot.get("risky_tile_ids", [])
+	var finish_ids: Array = _snapshot.get("legal_finish_tile_ids", [])
+	_rack_view.update_from_snapshot(dims, slots_rows, risky_ids, finish_ids, _recommended_tile_id)
+
+	_update_action_button_states()
+	_refresh_focused_tile_info()
+
+	if phase == "finished":
+		_render_round_outcome_banner()
+	elif current_turn != "south":
+		if _opponent_step_timer.is_stopped():
+			_opponent_step_timer.start()
+
+
+func _render_indicator_and_stock() -> void:
+	for child in _indicator_tile_holder.get_children():
+		_indicator_tile_holder.remove_child(child)
+		child.queue_free()
+
+	var ind: Dictionary = _snapshot.get("indicator", {})
+	if not ind.is_empty():
+		var ind_tile := {
+			"id": 0,
+			"is_false_okey": false,
+			"is_real_okey": false,
+			"color": ind.get("color", "red"),
+			"number": ind.get("number", 1),
+		}
+		var widget := TileWidget.new()
+		widget.configure(ind_tile, false, false)
+		widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_indicator_tile_holder.add_child(widget)
+
+	var okey: Dictionary = _snapshot.get("okey_face", {})
+	_real_okey_info_label.text = "%s: %s" % [tr("CORE_DEAL_OKEY_LABEL"), _format_face(okey)]
+
+	var stock_remaining := int(_snapshot.get("stock_remaining", 0))
+	var base_stock := "%s\n%d %s" % [tr("TABLE_STOCK_LABEL"), stock_remaining, tr("CORE_TILES_UNIT")]
+	ShortcutManager.apply_shortcut_badge(_stock_button, base_stock, "D")
+	_stock_button.disabled = not bool(_snapshot.get("can_draw_from_stock", false))
+
+
+func _render_seats(is_101: bool, is_partnership: bool) -> void:
+	var seats: Array = _snapshot.get("seats", [])
+	var seat_map: Dictionary = {}
+	for entry in seats:
+		if entry is Dictionary:
+			seat_map[String(entry.get("seat", ""))] = entry
+
+	var north: Dictionary = seat_map.get("north", {})
+	var west: Dictionary = seat_map.get("west", {})
+	var east: Dictionary = seat_map.get("east", {})
+	var south: Dictionary = seat_map.get("south", {})
+
+	_north_partner_badge.visible = bool(north.get("is_partner_of_south", false))
+	_south_team_badge.visible = is_partnership
+
+	_north_meta_label.text = _format_seat_meta(north, is_101)
+	_west_meta_label.text = _format_seat_meta(west, is_101)
+	_east_meta_label.text = _format_seat_meta(east, is_101)
+	_south_stats_label.text = _format_seat_meta(south, is_101)
+
+	if is_partnership:
+		var team_scores: Variant = _snapshot.get("team_scores", null)
+		if team_scores is Dictionary:
+			_south_team_badge_label.text = "%s: %d  |  %s: %d" % [
+				tr("TEAM_A_SHORT"),
+				int(team_scores.get("team_a", 0)),
+				tr("TEAM_B_SHORT"),
+				int(team_scores.get("team_b", 0)),
+			]
+
+	var can_draw_discard := bool(_snapshot.get("can_draw_from_discard", false))
+	var can_south_discard := (
+		String(_snapshot.get("current_turn", "")) == "south"
+		and String(_snapshot.get("turn_phase", "")) == "must_discard"
+	)
+
+	_north_discard_zone.set_zone_state(
+		tr("DISCARD_PILE_LABEL"),
+		north.get("top_discard", null),
+		(north.get("discard_pile", []) as Array).size(),
+		"—"
+	)
+	_east_discard_zone.set_zone_state(
+		tr("DISCARD_PILE_LABEL"),
+		east.get("top_discard", null),
+		(east.get("discard_pile", []) as Array).size(),
+		"—"
+	)
+	var west_title := ShortcutManager.format_button_label(tr("DISCARD_PILE_LABEL"), "Shift+D") if can_draw_discard else tr("DISCARD_PILE_LABEL")
+	_west_discard_zone.set_zone_state(
+		west_title,
+		west.get("top_discard", null),
+		(west.get("discard_pile", []) as Array).size(),
+		"—",
+		can_draw_discard,
+		false
+	)
+	_south_discard_zone.set_zone_state(
+		tr("SOUTH_DISCARD_ZONE_TITLE"),
+		south.get("top_discard", null),
+		(south.get("discard_pile", []) as Array).size(),
+		tr("SOUTH_DISCARD_DROP_HINT"),
+		false,
+		can_south_discard
+	)
+
+
+func _render_101_table_melds() -> void:
+	for child in _table_melds_flow.get_children():
+		_table_melds_flow.remove_child(child)
+		child.queue_free()
+
+	var req_pts := int(_snapshot.get("required_series_open_points", 101))
+	var req_pairs := int(_snapshot.get("required_pairs_open_count", 5))
+	_table_melds_threshold_label.text = tr("TABLE_101_THRESHOLDS") % [req_pts, req_pairs]
+
+	var melds: Array = _snapshot.get("table_melds", [])
+	var pairs: Array = _snapshot.get("table_pairs", [])
+	_table_melds_empty_label.visible = melds.is_empty() and pairs.is_empty()
+
+	var playable_for_focused: Dictionary = {}
+	if not _focused_guard_report.is_empty():
+		var targets: Array = _focused_guard_report.get("playable_targets", [])
+		for target in targets:
+			if target is Dictionary:
+				playable_for_focused[int(target.get("meld_id", -1))] = true
+
+	for meld_entry in melds:
+		if meld_entry is Dictionary:
+			var meld_id := int(meld_entry.get("id", -1))
+			var is_guard_highlighted := _highlighted_meld_ids.has(meld_id)
+			var is_playable_target := playable_for_focused.has(meld_id)
+			_table_melds_flow.add_child(
+				_build_meld_card(meld_entry, is_guard_highlighted, is_playable_target)
+			)
+
+	for pair_entry in pairs:
+		if pair_entry is Dictionary:
+			_table_melds_flow.add_child(_build_pair_card(pair_entry))
+
+
+func _build_meld_card(meld: Dictionary, guard_highlighted: bool, playable_target: bool) -> Control:
+	var meld_id := int(meld.get("id", 0))
+	var owner := String(meld.get("owner", "south"))
+	var points := int(meld.get("points", 0))
+	var slots: Array = meld.get("slots", [])
+
+	var card := PanelContainer.new()
+	var highlight := guard_highlighted or playable_target
+	var accent := ThemeManager.COLOR_STATUS_WARN if guard_highlighted else ThemeManager.COLOR_STATUS_OK
+	card.add_theme_stylebox_override("panel", ThemeManager.create_meld_card_stylebox(highlight, accent))
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if highlight else Control.CURSOR_ARROW
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	card.add_child(vbox)
+
+	var header := Label.new()
+	var owner_name := tr(String(SEAT_LABEL_KEYS.get(owner, owner)))
+	header.text = "#%d • %s (%d)" % [meld_id, owner_name, points]
+	header.add_theme_font_size_override("font_size", 11)
+	header.add_theme_color_override(
+		"font_color",
+		ThemeManager.COLOR_STATUS_WARN if guard_highlighted else ThemeManager.COLOR_TEXT_MUTED
+	)
+	vbox.add_child(header)
+
+	var tiles_row := HBoxContainer.new()
+	tiles_row.add_theme_constant_override("separation", 2)
+	vbox.add_child(tiles_row)
+
+	for slot_entry in slots:
+		if slot_entry is Dictionary:
+			var tile_dict: Dictionary = slot_entry.get("tile", {})
+			var widget := TileWidget.new()
+			widget.configure(tile_dict, true, false)
+			widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tiles_row.add_child(widget)
+
+	card.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			_on_table_meld_clicked(meld_id)
+	)
+	return card
+
+
+func _build_pair_card(pair: Dictionary) -> Control:
+	var owner := String(pair.get("owner", "south"))
+	var tiles: Array = pair.get("tiles", [])
+
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", ThemeManager.create_meld_card_stylebox(false))
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	card.add_child(vbox)
+
+	var header := Label.new()
+	header.text = "%s (%s)" % [tr("MELD_PAIR_LABEL"), tr(String(SEAT_LABEL_KEYS.get(owner, owner)))]
+	header.add_theme_font_size_override("font_size", 11)
+	header.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	vbox.add_child(header)
+
+	var tiles_row := HBoxContainer.new()
+	tiles_row.add_theme_constant_override("separation", 2)
+	vbox.add_child(tiles_row)
+
+	for tile_entry in tiles:
+		if tile_entry is Dictionary:
+			var widget := TileWidget.new()
+			widget.configure(tile_entry, true, false)
+			widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tiles_row.add_child(widget)
+
+	return card
+
+
+func _update_action_button_states() -> void:
+	var has_bridge := _bridge != null and not _snapshot.is_empty()
+	var is_101 := _variant_id == "okey101"
+	var current_turn := String(_snapshot.get("current_turn", ""))
+	var phase := String(_snapshot.get("turn_phase", ""))
+	var is_south_discard := has_bridge and current_turn == "south" and phase == "must_discard"
+	var focused_id := _rack_view.get_focused_tile_id()
+
+	_draw_stock_button.disabled = not (has_bridge and bool(_snapshot.get("can_draw_from_stock", false)))
+	_draw_discard_button.disabled = not (has_bridge and bool(_snapshot.get("can_draw_from_discard", false)))
+	_discard_button.disabled = not (is_south_discard and focused_id >= 0)
+	_sort_runs_button.disabled = not has_bridge
+	_sort_sets_button.disabled = not has_bridge
+	_hint_button.disabled = not has_bridge
+
+	# Classic-only controls
+	_declare_indicator_button.visible = not is_101
+	_finish_classic_button.visible = not is_101
+	if not is_101:
+		_declare_indicator_button.disabled = not (has_bridge and bool(_snapshot.get("can_declare_indicator", false)))
+		var finish_ids: Array = _snapshot.get("legal_finish_tile_ids", [])
+		var can_finish := is_south_discard and focused_id >= 0 and finish_ids.has(focused_id)
+		_finish_classic_button.disabled = not can_finish
+
+	# 101-only controls
+	_open_series_button.visible = is_101
+	_open_pairs_button.visible = is_101
+	_lay_off_button.visible = is_101
+	if is_101:
+		_open_series_button.disabled = not is_south_discard
+		_open_pairs_button.disabled = not is_south_discard
+		var has_layoff_target := false
+		if is_south_discard and not _focused_guard_report.is_empty():
+			var south_opened := _is_south_opened()
+			var targets: Array = _focused_guard_report.get("playable_targets", [])
+			has_layoff_target = south_opened and not targets.is_empty()
+		_lay_off_button.disabled = not has_layoff_target
+
+
+func _refresh_focused_tile_info() -> void:
+	_focused_guard_report = {}
+	var tile_data := _rack_view.get_focused_tile_data()
+	var coords := _rack_view.get_focus_coords()
+	if tile_data.is_empty():
+		_focused_tile_info_label.text = tr("FOCUSED_SLOT_EMPTY") % [coords.y + 1, coords.x + 1]
+		_focused_tile_info_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+		_update_action_button_states()
+		return
+
+	var tid := int(tile_data.get("id", -1))
+	var name_str := _format_tile_data(tile_data)
+	var suffix := ""
+	var text_color := ThemeManager.COLOR_TEXT_PRIMARY
+
+	if _bridge != null and tid >= 0:
+		var guard_raw := String(_bridge.call("check_discard_guard_json", tid))
+		var guard_data := _parse_json_dict(guard_raw)
+		if bool(guard_data.get("ok", false)):
+			_focused_guard_report = guard_data
+			if _variant_id == "okey101" and not bool(guard_data.get("is_safe", true)):
+				suffix = " • %s" % tr("FOCUSED_TILE_RISKY_TAG")
+				text_color = ThemeManager.COLOR_STATUS_WARN
+			elif bool(guard_data.get("would_finish_round", false)):
+				suffix = " • %s" % tr("FOCUSED_TILE_FINISH_TAG")
+				text_color = ThemeManager.COLOR_STATUS_OK
+
+	_focused_tile_info_label.text = "%s (%d,%d)%s" % [name_str, coords.y + 1, coords.x + 1, suffix]
+	_focused_tile_info_label.add_theme_color_override("font_color", text_color)
+	_update_action_button_states()
+	if _variant_id == "okey101":
+		_render_101_table_melds()
+
+
+# -----------------------------------------------------------------------------
+# Keyboard shortcut handling (←/→, ↑/↓, Shift+←/→, D, Shift+D, Space/Enter, S, C, H, ?)
+# -----------------------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo:
+		return
+
+	# Guard confirmation modal active: only Esc cancels; default focused Cancel handles Enter/Space.
+	if _guard_modal_backdrop.visible:
+		if key_event.keycode == KEY_ESCAPE:
+			_on_guard_cancel_pressed()
+			get_viewport().set_input_as_handled()
+		return
+
+	# Shortcuts help overlay active: Esc or ? closes it.
+	if _shortcuts_overlay.visible:
+		if key_event.keycode == KEY_ESCAPE or _is_question_mark_key(key_event):
+			_shortcuts_overlay.call("close_overlay")
+			get_viewport().set_input_as_handled()
+		return
+
+	# Don't steal navigation keys while GuardModeOption dropdown popup is open.
+	if _guard_mode_option.get_popup().visible:
+		return
+
+	if _is_question_mark_key(key_event):
+		_shortcuts_overlay.call("toggle_overlay")
+		get_viewport().set_input_as_handled()
+		return
+
+	match key_event.keycode:
+		KEY_LEFT:
+			if key_event.shift_pressed:
+				_rack_view.shift_focused_tile(-1)
+			else:
+				_rack_view.move_focus(-1)
+			get_viewport().set_input_as_handled()
+		KEY_RIGHT:
+			if key_event.shift_pressed:
+				_rack_view.shift_focused_tile(1)
+			else:
+				_rack_view.move_focus(1)
+			get_viewport().set_input_as_handled()
+		KEY_UP, KEY_DOWN:
+			_rack_view.toggle_focus_row()
+			get_viewport().set_input_as_handled()
+		KEY_D:
+			if key_event.shift_pressed:
+				_on_draw_discard_pressed()
+			else:
+				_on_draw_stock_pressed()
+			get_viewport().set_input_as_handled()
+		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+			_on_discard_focused_pressed()
+			get_viewport().set_input_as_handled()
+		KEY_S:
+			_on_sort_runs_pressed()
+			get_viewport().set_input_as_handled()
+		KEY_C:
+			_on_sort_sets_pressed()
+			get_viewport().set_input_as_handled()
+		KEY_H:
+			_on_hint_pressed()
+			get_viewport().set_input_as_handled()
+
+
+func _is_question_mark_key(key_event: InputEventKey) -> bool:
+	return (
+		key_event.unicode == 63
+		or key_event.keycode == KEY_QUESTION
+		or (key_event.keycode == KEY_SLASH and key_event.shift_pressed)
+	)
+
+
+# -----------------------------------------------------------------------------
+# Player actions & 101 Move Guard flow
+# -----------------------------------------------------------------------------
+
+func _on_back_to_menu_pressed() -> void:
+	_opponent_step_timer.stop()
+	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+
+
+func _on_new_round_pressed() -> void:
+	_new_round_button.release_focus()
+	_seed += 1
+	ShortcutManager.pending_seed = _seed
+	_start_new_session()
+
+
+func _on_rack_tile_move_requested(from_row: int, from_col: int, to_row: int, to_col: int) -> void:
+	if _bridge == null:
+		return
+	var raw := String(_bridge.call("move_rack_tile_json", from_row, from_col, to_row, to_col))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_snapshot = parsed
+		_render_snapshot()
+	else:
+		_set_banner(String(parsed.get("error", "")), "warn")
+
+
+func _on_rack_tile_activated(tile_id: int) -> void:
+	_attempt_discard(tile_id)
+
+
+func _on_rack_focus_changed(_row: int, _col: int, _tile_id: int) -> void:
+	_refresh_focused_tile_info()
+
+
+func _on_tile_dropped_to_discard(tile_id: int) -> void:
+	_attempt_discard(tile_id)
+
+
+func _on_draw_stock_pressed() -> void:
+	_draw_stock_button.release_focus()
+	_stock_button.release_focus()
+	if _bridge == null:
+		return
+	var raw := String(_bridge.call("draw_from_stock_json"))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_highlighted_meld_ids.clear()
+		_recommended_tile_id = -1
+		_snapshot = parsed
+		_render_snapshot()
+		_set_banner(tr("TABLE_BANNER_DRAWN_STOCK"), "info")
+	else:
+		_set_banner(String(parsed.get("error", "")), "warn")
+
+
+func _on_draw_discard_pressed() -> void:
+	_draw_discard_button.release_focus()
+	if _bridge == null:
+		return
+	var raw := String(_bridge.call("draw_from_discard_json"))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_highlighted_meld_ids.clear()
+		_recommended_tile_id = -1
+		_snapshot = parsed
+		_render_snapshot()
+		_set_banner(tr("TABLE_BANNER_DRAWN_DISCARD"), "info")
+	else:
+		_set_banner(String(parsed.get("error", "")), "warn")
+
+
+func _on_discard_focused_pressed() -> void:
+	_discard_button.release_focus()
+	var focused_id := _rack_view.get_focused_tile_id()
+	if focused_id < 0:
+		_set_banner(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
+		return
+	# In Classic mode, if focused tile is a legal winning finish tile, finish the round cleanly!
+	if _variant_id == "classic":
+		var finish_ids: Array = _snapshot.get("legal_finish_tile_ids", [])
+		if finish_ids.has(focused_id):
+			_on_finish_classic_pressed()
+			return
+	_attempt_discard(focused_id)
+
+
+func _attempt_discard(tile_id: int, force_override: bool = false) -> void:
+	if _bridge == null or tile_id < 0:
+		return
+
+	var guard_mode := ShortcutManager.get_guard_mode()
+	var should_force := force_override or (_variant_id == "okey101" and guard_mode == ShortcutManager.GUARD_MODE_OFF)
+
+	var raw := String(_bridge.call("discard_tile_json", tile_id, should_force))
+	var parsed := _parse_json_dict(raw)
+	if not bool(parsed.get("ok", false)):
+		_set_banner(String(parsed.get("error", "")), "warn")
+		return
+
+	if bool(parsed.get("guard_blocked", false)):
+		var report: Dictionary = parsed.get("guard_report", {})
+		_handle_101_guard_block(tile_id, report, guard_mode)
+		return
+
+	# Discard succeeded
+	_highlighted_meld_ids.clear()
+	_recommended_tile_id = -1
+	_pending_guard_tile_id = -1
+	var penalty := int(parsed.get("penalty_applied", 0))
+	_snapshot = parsed.get("snapshot", _snapshot)
+	_render_snapshot()
+
+	if penalty > 0:
+		_set_banner(tr("TABLE_BANNER_DISCARDED_WITH_PENALTY") % penalty, "danger")
+	else:
+		_set_banner(tr("TABLE_BANNER_DISCARDED"), "info")
+
+
+func _handle_101_guard_block(tile_id: int, report: Dictionary, guard_mode: String) -> void:
+	_highlighted_meld_ids.clear()
+	var target_meld_nums: PackedStringArray = []
+	var targets: Array = report.get("playable_targets", [])
+	for target in targets:
+		if target is Dictionary:
+			var mid := int(target.get("meld_id", -1))
+			if mid >= 0 and not _highlighted_meld_ids.has(mid):
+				_highlighted_meld_ids[mid] = true
+				target_meld_nums.append("#%d" % mid)
+
+	_render_101_table_melds()
+
+	var explanation := _build_guard_explanation(report, target_meld_nums)
+	var penalty_pts := int(report.get("expected_penalty", 101))
+
+	if guard_mode == ShortcutManager.GUARD_MODE_BLOCK:
+		_set_banner("%s — %s" % [tr("GUARD_BLOCKED_PREFIX"), explanation], "danger")
+		return
+
+	# Default: "warn" mode -> show confirmation modal with Cancel focused by default!
+	_pending_guard_tile_id = tile_id
+	_guard_modal_body_label.text = explanation
+	_guard_modal_penalty_label.text = tr("GUARD_MODAL_PENALTY_LINE") % penalty_pts
+	_guard_modal_backdrop.visible = true
+	_guard_cancel_button.grab_focus()
+
+
+func _build_guard_explanation(report: Dictionary, target_meld_nums: PackedStringArray) -> String:
+	var is_real_okey := bool(report.get("is_real_okey_discard", false))
+	var is_playable := bool(report.get("is_playable_on_table", false))
+	if is_real_okey:
+		return tr("GUARD_REASON_REAL_OKEY")
+	if is_playable and not target_meld_nums.is_empty():
+		return tr("GUARD_REASON_PLAYABLE_MELDS") % ", ".join(target_meld_nums)
+	return tr("GUARD_REASON_GENERIC")
+
+
+func _on_guard_cancel_pressed() -> void:
+	_guard_modal_backdrop.visible = false
+	_pending_guard_tile_id = -1
+	_set_banner(tr("GUARD_CANCELLED_BANNER"), "info")
+
+
+func _on_guard_force_discard_pressed() -> void:
+	var tile_id := _pending_guard_tile_id
+	_guard_modal_backdrop.visible = false
+	_pending_guard_tile_id = -1
+	if tile_id >= 0:
+		_attempt_discard(tile_id, true)
+
+
+func _on_declare_indicator_pressed() -> void:
+	_declare_indicator_button.release_focus()
+	if _bridge == null:
+		return
+	var raw := String(_bridge.call("declare_indicator_json"))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_snapshot = parsed
+		_render_snapshot()
+		_set_banner(tr("TABLE_BANNER_INDICATOR_DECLARED"), "ok")
+	else:
+		_set_banner(String(parsed.get("error", "")), "warn")
+
+
+func _on_finish_classic_pressed() -> void:
+	_finish_classic_button.release_focus()
+	if _bridge == null:
+		return
+	var focused_id := _rack_view.get_focused_tile_id()
+	if focused_id < 0:
+		return
+	var raw := String(_bridge.call("finish_classic_round_json", focused_id))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_snapshot = parsed
+		_render_snapshot()
+	else:
+		_set_banner(String(parsed.get("error", "")), "warn")
+
+
+func _on_open_series_pressed() -> void:
+	_open_series_button.release_focus()
+	if _bridge == null:
+		return
+	var groups := _rack_view.collect_contiguous_groups(3)
+	if groups.is_empty():
+		_set_banner(tr("TABLE_101_GROUP_SERIES_HINT"), "warn")
+		return
+	var raw := String(_bridge.call("open_101_series_json", JSON.stringify(groups)))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_highlighted_meld_ids.clear()
+		_snapshot = parsed
+		_render_snapshot()
+		_set_banner(tr("TABLE_101_OPENED_SERIES"), "ok")
+	else:
+		_set_banner(String(parsed.get("error", "")), "warn")
+
+
+func _on_open_pairs_pressed() -> void:
+	_open_pairs_button.release_focus()
+	if _bridge == null:
+		return
+	var pairs := _rack_view.collect_contiguous_pairs()
+	if pairs.is_empty():
+		_set_banner(tr("TABLE_101_GROUP_PAIRS_HINT"), "warn")
+		return
+	var raw := String(_bridge.call("open_101_pairs_json", JSON.stringify(pairs)))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_highlighted_meld_ids.clear()
+		_snapshot = parsed
+		_render_snapshot()
+		_set_banner(tr("TABLE_101_OPENED_PAIRS"), "ok")
+	else:
+		_set_banner(String(parsed.get("error", "")), "warn")
+
+
+func _on_lay_off_focused_pressed() -> void:
+	_lay_off_button.release_focus()
+	var focused_id := _rack_view.get_focused_tile_id()
+	if focused_id < 0 or _focused_guard_report.is_empty():
+		return
+	var targets: Array = _focused_guard_report.get("playable_targets", [])
+	if targets.is_empty():
+		return
+	var first_target: Dictionary = targets[0]
+	var meld_id := int(first_target.get("meld_id", -1))
+	var placement := String(first_target.get("placement", "auto"))
+	_perform_lay_off(focused_id, meld_id, placement)
+
+
+func _on_table_meld_clicked(meld_id: int) -> void:
+	var focused_id := _rack_view.get_focused_tile_id()
+	if focused_id < 0:
+		_set_banner(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
+		return
+	_perform_lay_off(focused_id, meld_id, "auto")
+
+
+func _perform_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
+	if _bridge == null or tile_id < 0 or meld_id < 0:
+		return
+	var raw := String(_bridge.call("lay_off_101_json", tile_id, meld_id, placement))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_highlighted_meld_ids.clear()
+		_recommended_tile_id = -1
+		_snapshot = parsed
+		_render_snapshot()
+		_set_banner(tr("TABLE_101_LAID_OFF") % meld_id, "ok")
+	else:
+		_set_banner(String(parsed.get("error", "")), "warn")
+
+
+func _on_sort_runs_pressed() -> void:
+	_sort_runs_button.release_focus()
+	if _bridge == null:
+		return
+	var raw := String(_bridge.call("sort_rack_json", "runs"))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_snapshot = parsed
+		_render_snapshot()
+		_set_banner(tr("TABLE_BANNER_SORTED_RUNS"), "info")
+
+
+func _on_sort_sets_pressed() -> void:
+	_sort_sets_button.release_focus()
+	if _bridge == null:
+		return
+	var raw := String(_bridge.call("sort_rack_json", "sets"))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_snapshot = parsed
+		_render_snapshot()
+		_set_banner(tr("TABLE_BANNER_SORTED_SETS"), "info")
+
+
+func _on_hint_pressed() -> void:
+	_hint_button.release_focus()
+	if _bridge == null:
+		return
+	var raw := String(_bridge.call("get_hint_json"))
+	var parsed := _parse_json_dict(raw)
+	if not bool(parsed.get("ok", false)):
+		_set_banner(String(parsed.get("error", "")), "warn")
+		return
+
+	var hint_key := String(parsed.get("hint_key", "HINT_DISCARD_SAFE"))
+	var risky_count := int(parsed.get("risky_count", 0))
+	var rec_val: Variant = parsed.get("recommended_tile_id", null)
+	_recommended_tile_id = int(rec_val) if rec_val != null else -1
+	_rack_view.set_recommended_tile(_recommended_tile_id)
+	if _recommended_tile_id >= 0:
+		_rack_view.focus_tile_by_id(_recommended_tile_id)
+
+	_highlighted_meld_ids.clear()
+	var melds: Array = parsed.get("playable_meld_ids", [])
+	for mid in melds:
+		_highlighted_meld_ids[int(mid)] = true
+	if _variant_id == "okey101":
+		_render_101_table_melds()
+
+	var text := tr(hint_key)
+	if hint_key == "HINT_101_AVOID_RISKY":
+		text = text % risky_count
+	_set_banner("%s: %s" % [tr("ACTION_HINT"), text], "ok")
+
+
+func _on_shortcuts_help_pressed() -> void:
+	_shortcuts_help_button.release_focus()
+	_shortcuts_overlay.call("toggle_overlay")
+
+
+func _on_opponent_step_timeout() -> void:
+	if _bridge == null or _snapshot.is_empty():
+		return
+	var current_turn := String(_snapshot.get("current_turn", "south"))
+	var phase := String(_snapshot.get("turn_phase", "finished"))
+	if current_turn == "south" or phase == "finished":
+		return
+
+	var raw := String(_bridge.call("step_opponent_turn_json"))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)):
+		_snapshot = parsed.get("snapshot", _snapshot)
+		_render_snapshot()
+
+
+# -----------------------------------------------------------------------------
+# Formatting helpers
+# -----------------------------------------------------------------------------
+
+func _is_south_opened() -> bool:
+	var seats: Array = _snapshot.get("seats", [])
+	for entry in seats:
+		if entry is Dictionary and String(entry.get("seat", "")) == "south":
+			return bool(entry.get("has_opened", false))
+	return false
+
+
+func _format_turn_status(seat_str: String, phase: String, turn_num: int) -> String:
+	var seat_name := tr(String(SEAT_LABEL_KEYS.get(seat_str, seat_str)))
+	var phase_text := tr("PHASE_MUST_DRAW")
+	if phase == "must_discard":
+		phase_text = tr("PHASE_MUST_DISCARD")
+	elif phase == "finished":
+		phase_text = tr("PHASE_FINISHED")
+	return tr("TURN_STATUS_FORMAT") % [turn_num, seat_name, phase_text]
+
+
+func _format_seat_meta(seat_data: Dictionary, is_101: bool) -> String:
+	var tiles := int(seat_data.get("tile_count", 0))
+	var score := int(seat_data.get("score", 0))
+	if is_101:
+		var open_tag := tr("SEAT_OPENED_TAG") if bool(seat_data.get("has_opened", false)) else tr("SEAT_UNOPENED_TAG")
+		var pen := int(seat_data.get("in_round_penalties", 0))
+		if pen > 0:
+			return "%d %s • %s • +%d" % [tiles, tr("CORE_TILES_UNIT"), open_tag, pen]
+		return "%d %s • %s" % [tiles, tr("CORE_TILES_UNIT"), open_tag]
+	return "%d %s • %s: %d" % [tiles, tr("CORE_TILES_UNIT"), tr("SCORE_LABEL"), score]
+
+
+func _format_face(face: Dictionary) -> String:
+	var color_key := String(face.get("color", ""))
+	var number := int(face.get("number", 0))
+	var color_label := tr(String(COLOR_LABEL_KEYS.get(color_key, color_key)))
+	if ThemeManager.is_colorblind_mode():
+		return "%s %s %d" % [ThemeManager.get_tile_symbol(color_key), color_label, number]
+	return "%s %d" % [color_label, number]
+
+
+func _format_tile_data(tile_data: Dictionary) -> String:
+	if bool(tile_data.get("is_false_okey", false)):
+		return tr("TILE_FALSE_OKEY")
+	var base := _format_face(tile_data)
+	if bool(tile_data.get("is_real_okey", false)):
+		return "%s (%s)" % [base, tr("TILE_REAL_OKEY")]
+	return base
+
+
+func _render_round_outcome_banner() -> void:
+	var outcome: Variant = _snapshot.get("outcome", null)
+	if not (outcome is Dictionary):
+		_set_banner(tr("ROUND_FINISHED_GENERIC"), "ok")
+		return
+	var inner: Variant = outcome.get("outcome", {})
+	if inner is Dictionary:
+		var kind := String(inner.get("outcome", ""))
+		if kind == "won" or kind == "win":
+			var winner := String(inner.get("winner", "south"))
+			var winner_name := tr(String(SEAT_LABEL_KEYS.get(winner, winner)))
+			_set_banner(tr("ROUND_FINISHED_WINNER") % winner_name, "ok")
+			return
+		if kind == "draw_stock_exhausted" or kind == "draw":
+			_set_banner(tr("ROUND_FINISHED_DRAW"), "warn")
+			return
+	_set_banner(tr("ROUND_FINISHED_GENERIC"), "ok")
+
+
+func _set_banner(message: String, tone: String = "info") -> void:
+	_banner_tone = tone
+	_status_banner_label.text = message
+	var border_color := ThemeManager.COLOR_UI_BORDER
+	var text_color := ThemeManager.COLOR_TEXT_PRIMARY
+	match tone:
+		"ok":
+			border_color = ThemeManager.COLOR_STATUS_OK
+			text_color = ThemeManager.COLOR_STATUS_OK
+		"warn":
+			border_color = ThemeManager.COLOR_STATUS_WARN
+			text_color = ThemeManager.COLOR_STATUS_WARN
+		"danger":
+			border_color = ThemeManager.COLOR_STATUS_DANGER
+			text_color = ThemeManager.COLOR_STATUS_DANGER
+	_status_banner_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_PANEL, border_color)
+	)
+	_status_banner_label.add_theme_color_override("font_color", text_color)
+
+
+func _parse_json_dict(raw: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(raw)
+	return parsed if parsed is Dictionary else {"ok": false, "error": "Invalid JSON response"}
