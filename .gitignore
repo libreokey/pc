@@ -1,0 +1,15 @@
+# Godot 4
+.godot/
+*.translation
+export_presets.cfg
+
+# Rust GDExtension
+/rust/target
+/rust/Cargo.lock
+*.so
+*.dll
+*.dylib
+
+# OS
+.DS_Store
+Thumbs.db
