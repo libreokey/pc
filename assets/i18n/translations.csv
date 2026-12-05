@@ -3,7 +3,20 @@ APP_NAME,LibreOkey,LibreOkey
 APP_SUBTITLE,Açık Kaynaklı Modern Okey İstemcisi,Modern Open-Source Okey Desktop Client
 SECTION_PALETTE,Göz Yormayan Palet ve Taş Önizlemesi,Eye-Friendly Palette & Tile Preview
 SECTION_CORE_BRIDGE,libreokey/core GDExtension Köprüsü,libreokey/core GDExtension Bridge
-SECTION_TABLE_LAUNCHER,2D Oyun Masasını Başlat,Launch 2D Game Table
+SECTION_TABLE_LAUNCHER,Tek Oyunculu (Çevrimdışı Yapay Zeka),Single Player (Offline AI)
+SECTION_OFFLINE_BADGE,Hesap Gerekmez • %100 Çevrimdışı,No Account Needed • 100% Offline
+SECTION_HOTSEAT_TITLE,Hotseat (Aynı Cihazda),Hotseat (Pass & Play)
+SECTION_HOTSEAT_DESC,"1–4 oyuncu aynı cihazda oynayın; gizlilik perdesi, opsiyonel PIN kilidi ve yapay zeka dolgu desteği.","Play locally with 1–4 players on one device; privacy curtain, optional per-player PIN lock, and AI fill."
+ACTION_OPEN_HOTSEAT,Hotseat Kurulumu,Setup Hotseat
+SECTION_TUTORIAL_TITLE,Etkileşimli Öğretici,Interactive Tutorial
+SECTION_TUTORIAL_DESC,Temel (3) ve İleri Seviye (4) senaryolarla adım adım spot ışıklı pratik yapın.,Practice step-by-step with spotlight guidance across Basic (3) and Advanced (4) scenarios.
+ACTION_OPEN_TUTORIAL,Öğreticileri Aç,Open Tutorials
+TUTORIAL_PROGRESS_BADGE,%d / %d Tamamlandı,%d / %d Completed
+AI_DIFFICULTY_LABEL,Yapay Zeka:,AI Difficulty:
+AI_DIFFICULTY_EASY,Kolay,Easy
+AI_DIFFICULTY_MEDIUM,Orta,Medium
+AI_DIFFICULTY_HARD,Zor,Hard
+AI_THINKING_BANNER,%s (%s) hamle yapıyor...,%s (%s) is taking their turn...
 SETTING_LANGUAGE,Dil,Language
 LANG_TR,Türkçe,Turkish
 LANG_EN,İngilizce,English
@@ -50,13 +63,17 @@ ACTION_DRAW_DISCARD,Yandan Al,Draw Discard
 ACTION_DISCARD,Taş At,Discard
 ACTION_SORT_RUNS,Seri Diz,Sort Runs
 ACTION_SORT_SETS,Per Diz,Sort Sets
-ACTION_HINT,İpucu,Hint
+ACTION_HINT,İpucu Al,Get Hint
 ACTION_SHORTCUTS,Kısayollar,Shortcuts
 ACTION_DECLARE_INDICATOR,Gösterge Bildir,Declare Indicator
 ACTION_FINISH_ROUND,Bitir,Finish Round
 ACTION_OPEN_SERIES,Seri Aç,Open Series
 ACTION_OPEN_PAIRS,Çift Aç,Open Pairs
 ACTION_LAY_OFF,İşle,Lay Off
+ACTION_HIDE_HAND,Elimi Gizle,Hide Hand
+ACTION_RESET,Sıfırla,Reset
+ACTION_START,Başla,Start
+ACTION_REPLAY,Tekrar Oyna,Replay
 SEAT_SOUTH,Güney,South
 SEAT_SOUTH_YOU,Güney (Siz),South (You)
 SEAT_EAST,Doğu,East
@@ -64,11 +81,14 @@ SEAT_NORTH,Kuzey,North
 SEAT_WEST,Batı,West
 BADGE_PARTNER_2V2,ORTAK (2v2),PARTNER (2v2)
 BADGE_TEAM_A,Takım A (Güney + Kuzey),Team A (South + North)
+BADGE_TEAM_B,Takım B (Doğu + Batı),Team B (East + West)
 TEAM_A_SHORT,Takım A,Team A
 TEAM_B_SHORT,Takım B,Team B
 SCORE_LABEL,Puan,Score
 SEAT_OPENED_TAG,Açık,Opened
 SEAT_UNOPENED_TAG,Kapalı,Unopened
+SEAT_KIND_HUMAN,İnsan,Human
+SEAT_KIND_AI,Yapay Zeka,AI Bot
 PHASE_MUST_DRAW,Taş Çek,Must Draw
 PHASE_MUST_DISCARD,Taş At,Must Discard
 PHASE_FINISHED,El Bitti,Finished
@@ -94,7 +114,7 @@ GUARD_CANCELLED_BANNER,Atış iptal edildi. Taşınız ıstakada güvende.,Disca
 TABLE_SESSION_ERROR,Oyun oturumu başlatılamadı.,Could not start game session.
 TABLE_BANNER_READY,Taşları sürükleyerek düzenleyin veya klavye kısayollarını kullanın ([?] ile yardım).,Drag tiles to arrange your rack or use keyboard shortcuts (press [?] for help).
 TABLE_BANNER_DRAWN_STOCK,Yığından taş çekildi. Şimdi bir taş atabilirsiniz.,Drew a tile from the stock. Now discard a tile.
-TABLE_BANNER_DRAWN_DISCARD,Batı'nın son attığı taş alındı.,Drew the top tile from West's discard pile.
+TABLE_BANNER_DRAWN_DISCARD,Yandaki oyuncunun son attığı taş alındı.,Drew the top tile from the previous seat's discard pile.
 TABLE_BANNER_SELECT_TILE_FIRST,Önce ıstakadan bir taş seçin.,Select a tile on your rack first.
 TABLE_BANNER_DISCARDED,Taş atıldı. Sıra diğer oyunculara geçiyor.,Tile discarded. Advancing to other seats.
 TABLE_BANNER_DISCARDED_WITH_PENALTY,Taş atıldı (+%d ceza puanı uygulandı).,Tile discarded (+%d penalty points applied).
@@ -115,21 +135,69 @@ SHORTCUT_DESC_MOVE_FOCUS,Istakada odağı sola / sağa taşı,Move rack focus cu
 SHORTCUT_DESC_SWITCH_ROW,Istakanın üst / alt satırına geç,Switch between top and bottom rack rows
 SHORTCUT_DESC_SHIFT_TILE,Seçili taşı sola / sağa kaydır veya yer değiştir,Shift or swap focused tile left / right
 SHORTCUT_DESC_DRAW_STOCK,Yığından taş çek,Draw tile from center stock
-SHORTCUT_DESC_DRAW_DISCARD,Batı'nın attığı taşı al,Draw top tile from West's discard pile
+SHORTCUT_DESC_DRAW_DISCARD,Yandaki atılan taşı al,Draw top tile from previous seat's discard pile
 SHORTCUT_DESC_DISCARD,Seçili taşı at (101 korumalı) veya Klasik'te bitir,Discard focused tile (101 guarded) or finish in Classic
 SHORTCUT_DESC_SORT_RUNS,Istakayı Seri Diz (renk + sıra),Sort rack for runs (color + number)
 SHORTCUT_DESC_SORT_SETS,Istakayı Per Diz (sayı + renk),Sort rack for sets (number + color)
-SHORTCUT_DESC_HINT,İpucu ve 101 koruma önerisi göster,Show tabletop hint & 101 guard tip
+SHORTCUT_DESC_HINT,Yapay zeka ipucu ve 101 koruma önerisi göster,Show AI move hint & 101 guard suggestion
 SHORTCUT_DESC_HELP,Bu kısayol penceresini aç / kapat,Toggle this keyboard shortcuts overlay
 SHORTCUT_DESC_CLOSE_MODAL,Açık uyarı veya yardım penceresini kapat,Close active modal or overlay
+HINT_BANNER_TITLE,Yapay Zeka İpucu,AI Move Hint
+HINT_CONFIDENCE_FORMAT,Güven: %%%d,Confidence: %d%%
 HINT_ROUND_FINISHED,El sona erdi — yeni el başlatabilirsiniz.,Round finished — start a new round.
 HINT_WAIT_OPPONENT,Diğer oyuncuların hamlesi bekleniyor.,Waiting for other seats to finish their turn.
-HINT_DRAW_TURN,Yığından [D] veya Batı'nın atığından [Shift+D] taş çekin.,Draw from stock [D] or from West's discard [Shift+D].
+HINT_DRAW_TURN,Yığından [D] veya yandaki atıktan [Shift+D] taş çekin.,Draw from stock [D] or from previous discard [Shift+D].
 HINT_CLASSIC_CAN_FINISH,Seçili taş ile hemen bitirebilirsiniz! [Space] veya Bitir'e basın.,You can win immediately with the highlighted tile! Press [Space] or Finish Round.
 HINT_CLASSIC_CAN_DECLARE,Elinizde gösterge eşi var — Gösterge Bildir ile avantaj kazanın.,You hold a matching indicator copy — declare it for a bonus!
+HINT_101_OPEN_SERIES,Istakanızdaki serilerle masayı açabilirsiniz.,You can open your hand with series melds.
+HINT_101_OPEN_PAIRS,Istakanızdaki çiftlerle masayı açabilirsiniz.,You can open your hand with pairs.
 HINT_101_LAY_OFF_AVAILABLE,Vurgulanan taş masadaki vurgulanan pere işleyebilir! İşle'ye veya pere tıklayın.,The highlighted tile can be laid off onto the highlighted meld! Click Lay Off or the meld.
 HINT_101_AVOID_RISKY,Istakanızda %d riskli (işler/Okey) taş var; atmak yerine vurgulanan güvenli taşı tercih edin.,You have %d risky (playable/Okey) tile(s); prefer discarding the highlighted safe tile.
 HINT_DISCARD_SAFE,Vurgulanan güvenli taşı atabilir veya [S]/[C] ile ıstakanızı düzenleyebilirsiniz.,Discard the highlighted safe tile or organize your rack with [S]/[C].
+HOTSEAT_SETUP_TITLE,Hotseat Kurulumu — Aynı Cihazda Oyna,Hotseat Setup — Pass & Play
+HOTSEAT_SETUP_SUBTITLE,Her koltuk için İnsan veya Yapay Zeka seçin; insan oyuncular gizlilik için opsiyonel 4–6 haneli PIN belirleyebilir.,Choose Human or AI for each seat; human players can optionally set a 4–6 digit PIN for turn privacy.
+HOTSEAT_PRESET_2H_2AI,2 İnsan + 2 Yapay Zeka,2 Humans + 2 AI
+HOTSEAT_PRESET_3H_1AI,3 İnsan + 1 Yapay Zeka,3 Humans + 1 AI
+HOTSEAT_PRESET_4H,4 İnsan,4 Humans
+HOTSEAT_SEAT_NAME_PLACEHOLDER,Oyuncu adı,Player name
+HOTSEAT_PIN_LABEL,Opsiyonel PIN (4–6 rakam):,Optional PIN (4–6 digits):
+HOTSEAT_PIN_PLACEHOLDER,Boş bırakılabilir,Leave empty for none
+HOTSEAT_PIN_SHOW,Göster,Show
+HOTSEAT_PIN_HIDE,Gizle,Hide
+HOTSEAT_START_BUTTON,Hotseat Masasını Başlat,Start Hotseat Table
+HOTSEAT_ERR_NO_HUMAN,En az 1 İnsan koltuğu seçilmelidir.,At least 1 Human seat must be selected.
+HOTSEAT_ERR_INVALID_PIN,%s için PIN boş bırakılmalı veya 4–6 rakamdan oluşmalıdır.,PIN for %s must be empty or 4–6 numeric digits.
+HOTSEAT_BADGE_MODE,Hotseat,Hotseat
+HOTSEAT_CURTAIN_SHIELD,GİZLİLİK PERDESİ,PRIVACY CURTAIN
+HOTSEAT_CURTAIN_PASS_TO,"Sıra %s (%s) oyuncusunda","Pass to %s (%s)"
+HOTSEAT_CURTAIN_SUBTEXT_PIN,Diğer oyuncular ekrandan uzaklaştığında elinizi görmek için PIN kodunuzu girin.,"When other players look away, enter your PIN to reveal your hand."
+HOTSEAT_CURTAIN_SUBTEXT_READY,Diğer oyuncular ekrandan uzaklaştığında aşağıdaki butona basarak elinizi görün.,"When other players look away, press the button below to reveal your hand."
+HOTSEAT_CURTAIN_PIN_PLACEHOLDER,4–6 haneli PIN kodunuz,Enter your 4–6 digit PIN
+HOTSEAT_CURTAIN_UNLOCK_BTN,Kilidi Aç — Elimi Göster,Unlock — Show My Hand
+HOTSEAT_CURTAIN_READY_BTN,Hazırım — Elimi Göster,Ready — Show My Hand
+HOTSEAT_CURTAIN_LOCKED_BANNER,Gizlilik perdesi aktif — sıradaki oyuncu elini açmalı.,Privacy curtain active — next player must unlock their hand.
+HOTSEAT_PIN_WRONG,Hatalı PIN! Lütfen tekrar deneyin.,Incorrect PIN! Please try again.
+HOTSEAT_PIN_EMPTY,Lütfen PIN kodunuzu girin.,Please enter your PIN.
+HOTSEAT_CURTAIN_LOCKED,İpucu almak için önce gizlilik perdesini açın.,Unlock the privacy curtain first to get a hint.
+TUTORIAL_MENU_TITLE,Etkileşimli Öğreticiler,Interactive Tutorials
+TUTORIAL_MENU_SUBTITLE,"Gerçek Okey kurallarıyla spot ışıklı, adım adım uygulamalı dersler. İlerleme cihazınızda saklanır.",Hands-on spotlight lessons powered by the real Okey rule engine. Progress is saved locally.
+TUTORIAL_TIER_BASIC,Temel Öğreticiler (3),Basic Tutorials (3)
+TUTORIAL_TIER_ADVANCED,İleri Seviye Öğreticiler (4),Advanced Tutorials (4)
+TUTORIAL_STEPS_UNIT,%d adım,%d steps
+TUTORIAL_STATUS_COMPLETED,✓ Tamamlandı,✓ Completed
+TUTORIAL_STATUS_NEW,Yeni,New
+TUTORIAL_RESET_PROGRESS,İlerlemeyi Sıfırla,Reset Progress
+TUTORIAL_BACK_TO_LIST,Öğreticiler,Tutorials
+TUTORIAL_STEP_PROGRESS,Adım %d / %d,Step %d / %d
+TUTORIAL_STATS_FORMAT,Hata: %d • İpucu: %d,Mistakes: %d • Hints: %d
+TUTORIAL_WRONG_MOVE_PREFIX,Tekrar dene:,Try again:
+TUTORIAL_HINT_PREFIX,Öğretici İpucu:,Tutorial Hint:
+TUTORIAL_AI_NOTE_PREFIX,Yapay Zeka Notu:,AI Note:
+TUTORIAL_COMPLETE_TITLE,Tebrikler! Öğretici Tamamlandı,Congratulations! Tutorial Completed
+TUTORIAL_COMPLETE_NEXT,Sonraki Öğretici →,Next Tutorial →
+TUTORIAL_COMPLETE_MENU,Öğretici Listesine Dön,Back to Tutorials
+TUTORIAL_PRESS_CTA_DEFAULT,Şimdi buna bas,Press this now
+TUTORIAL_CLICK_SPOTLIGHT_HINT,Vurgulanan hedefe veya aksiyona tıklayın.,Click the spotlighted target or action button.
 CORE_STATUS_CONNECTED,Bağlı (Yerel Rust Çekirdeği),Connected (Native Rust Core)
 CORE_STATUS_FALLBACK,Yüklü Değil (Önizleme Modu),Not Loaded (Fallback Preview)
 CORE_VERSION_LABEL,Çekirdek Sürümü,Core Version

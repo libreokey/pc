@@ -1,7 +1,8 @@
 class_name RackView
 extends PanelContainer
 ## Interactive 2-row wooden/matte Istaka (2x14 in Klasik, 2x15 in 101) with drag-and-drop
-## reordering/swapping, keyboard cursor navigation (`←/→`, `↑/↓`, `Shift+←/→`), and 101 risk badges.
+## reordering/swapping, keyboard cursor navigation (`←/→`, `↑/↓`, `Shift+←/→`), 101 risk badges,
+## and tutorial spotlight lookup helpers.
 
 signal tile_move_requested(from_row: int, from_col: int, to_row: int, to_col: int)
 signal tile_activated(tile_id: int)
@@ -12,6 +13,7 @@ var _cols: int = 14
 var _slots_data: Array = []
 var _risky_ids: Dictionary = {}
 var _finish_ids: Dictionary = {}
+var _spotlight_ids: Dictionary = {}
 var _recommended_tile_id: int = -1
 
 var _focus_row: int = 0
@@ -28,6 +30,7 @@ class RackSlotCell extends PanelContainer:
 	var row_idx: int = 0
 	var col_idx: int = 0
 	var is_focused: bool = false
+	var is_spotlight: bool = false
 	var _drop_hover: bool = false
 
 	func _init(p_row: int, p_col: int) -> void:
@@ -42,8 +45,16 @@ class RackSlotCell extends PanelContainer:
 		is_focused = focused
 		_apply_style()
 
+	func set_spotlight(active: bool) -> void:
+		is_spotlight = active
+		_apply_style()
+
 	func _apply_style() -> void:
-		add_theme_stylebox_override("panel", ThemeManager.create_rack_slot_stylebox(is_focused, _drop_hover))
+		var style := ThemeManager.create_rack_slot_stylebox(is_focused, _drop_hover)
+		if is_spotlight and not _drop_hover:
+			style.border_color = ThemeManager.COLOR_STATUS_WARN
+			style.set_border_width_all(3)
+		add_theme_stylebox_override("panel", style)
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -112,9 +123,54 @@ func update_from_snapshot(
 	_emit_focus()
 
 
+func clear_rack_display() -> void:
+	_slots_data = []
+	_risky_ids.clear()
+	_finish_ids.clear()
+	_spotlight_ids.clear()
+	_recommended_tile_id = -1
+	_populate_cells()
+	_emit_focus()
+
+
 func set_recommended_tile(tile_id: int) -> void:
 	_recommended_tile_id = tile_id
 	_populate_cells()
+
+
+func set_spotlight_tiles(tile_ids: Array) -> void:
+	_spotlight_ids.clear()
+	for id_val in tile_ids:
+		_spotlight_ids[int(id_val)] = true
+	_populate_cells()
+
+
+func get_tile_global_rect(tile_id: int) -> Rect2:
+	for r in range(_slots_data.size()):
+		var row_arr: Array = _slots_data[r]
+		for c in range(row_arr.size()):
+			var entry: Variant = row_arr[c]
+			if entry is Dictionary and int(entry.get("id", -1)) == tile_id:
+				if r < _slot_cells.size():
+					var cell_row: Array = _slot_cells[r]
+					if c < cell_row.size():
+						var cell: RackSlotCell = cell_row[c]
+						return cell.get_global_rect()
+	return Rect2()
+
+
+func get_tiles_union_global_rect(tile_ids: Array) -> Rect2:
+	var has_rect := false
+	var union_rect := Rect2()
+	for id_val in tile_ids:
+		var rect := get_tile_global_rect(int(id_val))
+		if rect.size.x > 0.0 and rect.size.y > 0.0:
+			if not has_rect:
+				union_rect = rect
+				has_rect = true
+			else:
+				union_rect = union_rect.merge(rect)
+	return union_rect
 
 
 func focus_tile_by_id(tile_id: int) -> bool:
@@ -272,6 +328,8 @@ func _populate_cells() -> void:
 			var entry: Variant = data_row[c] if c < data_row.size() else null
 			if entry is Dictionary:
 				var tid := int(entry.get("id", -1))
+				var is_spot := _spotlight_ids.has(tid)
+				cell.set_spotlight(is_spot)
 				var widget := TileWidget.new()
 				widget.configure(
 					entry,
@@ -282,12 +340,14 @@ func _populate_cells() -> void:
 					_risky_ids.has(tid),
 					focused,
 					_finish_ids.has(tid),
-					tid == _recommended_tile_id
+					tid == _recommended_tile_id or is_spot
 				)
 				widget.tile_clicked.connect(_on_tile_clicked)
 				widget.tile_double_clicked.connect(_on_tile_double_clicked)
 				widget.tile_dropped_onto.connect(_on_tile_drop)
 				cell.add_child(widget)
+			else:
+				cell.set_spotlight(false)
 
 
 func _refresh_focus_styles() -> void:
