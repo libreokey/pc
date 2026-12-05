@@ -1,0 +1,182 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/hotseat_setup.gd" id="2_script"]
+
+[node name="HotseatSetup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.117647, 0.141176, 0.168627, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="RootVBox" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TopBarPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+
+[node name="TopBarHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/TopBarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "← Menü"
+
+[node name="HeaderVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox/HeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Hotseat Kurulumu — Aynı Cihazda Oyna"
+
+[node name="SubtitleLabel" type="Label" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox/HeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = "Her koltuk için İnsan veya Yapay Zeka seçin."
+
+[node name="LangToggleButton" type="Button" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TR"
+
+[node name="ColorblindToggle" type="CheckButton" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Renk Körlüğü"
+
+[node name="OptionsPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+
+[node name="OptionsVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/OptionsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="VariantRowHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="VariantClassicButton" type="Button" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox/VariantRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Klasik Okey"
+
+[node name="Variant101NonFoldingButton" type="Button" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox/VariantRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "101 Katlamasız"
+
+[node name="Variant101FoldingButton" type="Button" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox/VariantRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "101 Katlamalı"
+
+[node name="ModeSep" type="VSeparator" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox/VariantRowHBox"]
+layout_mode = 2
+
+[node name="ModeSoloButton" type="Button" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox/VariantRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Tekli (4p)"
+
+[node name="ModePartnershipButton" type="Button" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox/VariantRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "2v2 Ortili"
+
+[node name="PresetsRowHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Preset2H2AiButton" type="Button" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox/PresetsRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "2 İnsan + 2 Yapay Zeka"
+
+[node name="Preset3H1AiButton" type="Button" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox/PresetsRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "3 İnsan + 1 Yapay Zeka"
+
+[node name="Preset4HButton" type="Button" parent="MarginContainer/RootVBox/OptionsPanel/OptionsVBox/PresetsRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "4 İnsan"
+
+[node name="SeatsScroll" type="ScrollContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SeatsGrid" type="GridContainer" parent="MarginContainer/RootVBox/SeatsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 2
+
+[node name="ErrorBannerPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ErrorBannerLabel" type="Label" parent="MarginContainer/RootVBox/ErrorBannerPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+
+[node name="FooterHBox" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 12
+
+[node name="StartHotseatButton" type="Button" parent="MarginContainer/RootVBox/FooterHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Hotseat Masasını Başlat →"

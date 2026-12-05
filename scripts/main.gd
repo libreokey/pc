@@ -1,10 +1,14 @@
 extends Control
-## Main landing shell showcasing LibreOkey branding, eye-friendly theme, TR+EN i18n,
-## colorblind-safe tile preview, live libreokey/core GDExtension status, and the
-## 2D Game Table launcher (Klasik / 101 Katlamasız / 101 Katlamalı × Tekli 4p / 2v2 Ortili).
+## Offline-first Main Menu Hub for LibreOkey (zero account / login gate):
+## 1) Single Player offline AI (Klasik / 101 Katlamasız / 101 Katlamalı × 4p / 2v2 × Easy/Medium/Hard)
+## 2) Hotseat local pass-and-play setup (1..=4 humans + AI fill + optional PIN privacy curtain)
+## 3) Interactive Spotlight Tutorials (3 Basic + 4 Advanced with local progress badges)
+## Plus eye-friendly palette preview & live libreokey/core GDExtension status.
 
 const BRIDGE_CLASS_NAME := &"LibreOkeyBridge"
 const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
+const HOTSEAT_SETUP_SCENE_PATH := "res://scenes/hotseat_setup.tscn"
+const TUTORIAL_MENU_SCENE_PATH := "res://scenes/tutorial_menu.tscn"
 
 const SAMPLE_TILE_NUMBERS: Dictionary = {
 	"red": 7,
@@ -20,6 +24,8 @@ const COLOR_LABEL_KEYS: Dictionary = {
 }
 
 @onready var _title_label: Label = %TitleLabel
+@onready var _offline_badge_panel: PanelContainer = %OfflineBadgePanel
+@onready var _offline_badge_label: Label = %OfflineBadgeLabel
 @onready var _subtitle_label: Label = %SubtitleLabel
 @onready var _lang_tr_button: Button = %LangTrButton
 @onready var _lang_en_button: Button = %LangEnButton
@@ -31,7 +37,21 @@ const COLOR_LABEL_KEYS: Dictionary = {
 @onready var _launch_101_folding_button: Button = %Launch101FoldingButton
 @onready var _launch_mode_solo_button: Button = %LaunchModeSoloButton
 @onready var _launch_mode_partnership_button: Button = %LaunchModePartnershipButton
+@onready var _ai_difficulty_label: Label = %AiDifficultyLabel
+@onready var _launch_ai_easy_button: Button = %LaunchAiEasyButton
+@onready var _launch_ai_medium_button: Button = %LaunchAiMediumButton
+@onready var _launch_ai_hard_button: Button = %LaunchAiHardButton
 @onready var _launch_table_button: Button = %LaunchTableButton
+
+@onready var _hotseat_hub_title: Label = %HotseatHubTitle
+@onready var _hotseat_hub_desc: Label = %HotseatHubDesc
+@onready var _open_hotseat_button: Button = %OpenHotseatButton
+
+@onready var _tutorial_hub_title: Label = %TutorialHubTitle
+@onready var _tutorial_progress_badge: PanelContainer = %TutorialProgressBadge
+@onready var _tutorial_progress_label: Label = %TutorialProgressLabel
+@onready var _tutorial_hub_desc: Label = %TutorialHubDesc
+@onready var _open_tutorial_button: Button = %OpenTutorialButton
 
 @onready var _table_panel: PanelContainer = %TablePreviewPanel
 @onready var _palette_heading: Label = %PaletteHeading
@@ -57,24 +77,41 @@ var _deal_seed: int = 2026
 var _launch_variant_id: String = "classic"
 var _launch_folding_mode: String = "non_folding"
 var _launch_play_mode: String = "solo"
+var _launch_ai_difficulty: String = "medium"
+var _known_tutorial_ids: PackedStringArray = []
 
 
 func _ready() -> void:
 	_launch_variant_id = ShortcutManager.pending_variant_id
 	_launch_folding_mode = ShortcutManager.pending_folding_mode
 	_launch_play_mode = ShortcutManager.pending_play_mode
+	_launch_ai_difficulty = ShortcutManager.pending_ai_difficulty
 	_deal_seed = ShortcutManager.pending_seed
 
 	_apply_static_styles()
 	_connect_signals()
 	_initialize_core_bridge()
+	_load_known_tutorial_ids()
 	_sync_controls_from_managers()
 	_refresh_all()
 
 
 func _apply_static_styles() -> void:
 	_table_panel.add_theme_stylebox_override("panel", ThemeManager.create_table_stylebox())
+	_offline_badge_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_PARTNER_BADGE, ThemeManager.COLOR_STATUS_OK)
+	)
+	_offline_badge_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_PRIMARY)
+	_tutorial_progress_badge.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_OK)
+	)
+	_tutorial_progress_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
 	_subtitle_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_ai_difficulty_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_hotseat_hub_desc.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_tutorial_hub_desc.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_palette_mode_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
 	_colorblind_hint_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_core_meta_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
@@ -109,7 +146,22 @@ func _connect_signals() -> void:
 		_launch_play_mode = "partnership"
 		_refresh_launcher_section()
 	)
+	_launch_ai_easy_button.pressed.connect(func() -> void:
+		_launch_ai_difficulty = ShortcutManager.AI_DIFFICULTY_EASY
+		_refresh_launcher_section()
+	)
+	_launch_ai_medium_button.pressed.connect(func() -> void:
+		_launch_ai_difficulty = ShortcutManager.AI_DIFFICULTY_MEDIUM
+		_refresh_launcher_section()
+	)
+	_launch_ai_hard_button.pressed.connect(func() -> void:
+		_launch_ai_difficulty = ShortcutManager.AI_DIFFICULTY_HARD
+		_refresh_launcher_section()
+	)
 	_launch_table_button.pressed.connect(_on_launch_table_pressed)
+
+	_open_hotseat_button.pressed.connect(_on_open_hotseat_pressed)
+	_open_tutorial_button.pressed.connect(_on_open_tutorial_pressed)
 
 	_variant_classic_button.pressed.connect(func() -> void:
 		_selected_variant = "classic"
@@ -142,6 +194,19 @@ func _initialize_core_bridge() -> void:
 			_bridge = instance
 
 
+func _load_known_tutorial_ids() -> void:
+	_known_tutorial_ids = []
+	if _bridge == null:
+		return
+	var raw := String(_bridge.call("list_tutorials_json"))
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary and bool(parsed.get("ok", false)):
+		var all_items: Array = parsed.get("all", [])
+		for entry in all_items:
+			if entry is Dictionary and entry.has("id"):
+				_known_tutorial_ids.append(String(entry["id"]))
+
+
 func _sync_controls_from_managers() -> void:
 	var locale := I18nManager.get_locale()
 	_lang_tr_button.button_pressed = locale == "tr"
@@ -152,12 +217,14 @@ func _sync_controls_from_managers() -> void:
 func _refresh_all() -> void:
 	_refresh_header()
 	_refresh_launcher_section()
+	_refresh_mode_hub_cards()
 	_refresh_palette_section()
 	_refresh_core_section()
 
 
 func _refresh_header() -> void:
 	_title_label.text = tr("APP_NAME")
+	_offline_badge_label.text = tr("SECTION_OFFLINE_BADGE")
 	_subtitle_label.text = tr("APP_SUBTITLE")
 	_lang_tr_button.text = "TR"
 	_lang_en_button.text = "EN"
@@ -171,6 +238,10 @@ func _refresh_launcher_section() -> void:
 	_launch_101_folding_button.text = tr("VARIANT_101_FOLDING")
 	_launch_mode_solo_button.text = tr("PLAY_MODE_SOLO")
 	_launch_mode_partnership_button.text = tr("PLAY_MODE_PARTNERSHIP")
+	_ai_difficulty_label.text = tr("AI_DIFFICULTY_LABEL")
+	_launch_ai_easy_button.text = tr("AI_DIFFICULTY_EASY")
+	_launch_ai_medium_button.text = tr("AI_DIFFICULTY_MEDIUM")
+	_launch_ai_hard_button.text = tr("AI_DIFFICULTY_HARD")
 	_launch_table_button.text = "%s →" % tr("ACTION_LAUNCH_TABLE")
 
 	_launch_classic_button.button_pressed = _launch_variant_id == "classic"
@@ -182,16 +253,42 @@ func _refresh_launcher_section() -> void:
 	)
 	_launch_mode_solo_button.button_pressed = _launch_play_mode == "solo"
 	_launch_mode_partnership_button.button_pressed = _launch_play_mode == "partnership"
+	_launch_ai_easy_button.button_pressed = _launch_ai_difficulty == ShortcutManager.AI_DIFFICULTY_EASY
+	_launch_ai_medium_button.button_pressed = _launch_ai_difficulty == ShortcutManager.AI_DIFFICULTY_MEDIUM
+	_launch_ai_hard_button.button_pressed = _launch_ai_difficulty == ShortcutManager.AI_DIFFICULTY_HARD
+
+
+func _refresh_mode_hub_cards() -> void:
+	_hotseat_hub_title.text = tr("SECTION_HOTSEAT_TITLE")
+	_hotseat_hub_desc.text = tr("SECTION_HOTSEAT_DESC")
+	_open_hotseat_button.text = "%s →" % tr("ACTION_OPEN_HOTSEAT")
+
+	_tutorial_hub_title.text = tr("SECTION_TUTORIAL_TITLE")
+	_tutorial_hub_desc.text = tr("SECTION_TUTORIAL_DESC")
+	_open_tutorial_button.text = "%s →" % tr("ACTION_OPEN_TUTORIAL")
+
+	var total_tutorials := _known_tutorial_ids.size() if not _known_tutorial_ids.is_empty() else 7
+	var completed_count := TutorialProgressStore.get_completed_count(_known_tutorial_ids)
+	_tutorial_progress_label.text = tr("TUTORIAL_PROGRESS_BADGE") % [completed_count, total_tutorials]
 
 
 func _on_launch_table_pressed() -> void:
-	ShortcutManager.set_pending_session(
+	ShortcutManager.set_pending_single_player(
 		_launch_variant_id,
 		_launch_play_mode,
 		_launch_folding_mode,
+		_launch_ai_difficulty,
 		_deal_seed
 	)
 	get_tree().change_scene_to_file(GAME_TABLE_SCENE_PATH)
+
+
+func _on_open_hotseat_pressed() -> void:
+	get_tree().change_scene_to_file(HOTSEAT_SETUP_SCENE_PATH)
+
+
+func _on_open_tutorial_pressed() -> void:
+	get_tree().change_scene_to_file(TUTORIAL_MENU_SCENE_PATH)
 
 
 func _refresh_palette_section() -> void:
@@ -221,7 +318,7 @@ func _build_tile_swatch_card(color_key: String, show_symbol: bool) -> Control:
 	var sample_number := int(SAMPLE_TILE_NUMBERS.get(color_key, 1))
 
 	var tile_panel := PanelContainer.new()
-	tile_panel.custom_minimum_size = Vector2(76, 108)
+	tile_panel.custom_minimum_size = Vector2(72, 100)
 	tile_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tile_panel.add_theme_stylebox_override("panel", ThemeManager.create_tile_stylebox())
 
@@ -232,7 +329,7 @@ func _build_tile_swatch_card(color_key: String, show_symbol: bool) -> Control:
 	var number_label := Label.new()
 	number_label.text = str(sample_number)
 	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	number_label.add_theme_font_size_override("font_size", 30)
+	number_label.add_theme_font_size_override("font_size", 28)
 	number_label.add_theme_color_override("font_color", tile_color)
 	tile_vbox.add_child(number_label)
 
@@ -269,7 +366,7 @@ func _build_surface_chip(label_text: String, hex_code: String, swatch_color: Col
 	hbox.add_theme_constant_override("separation", 8)
 
 	var chip := Panel.new()
-	chip.custom_minimum_size = Vector2(22, 22)
+	chip.custom_minimum_size = Vector2(20, 20)
 	chip.add_theme_stylebox_override("panel", ThemeManager.create_swatch_stylebox(swatch_color))
 	hbox.add_child(chip)
 

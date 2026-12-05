@@ -1,0 +1,156 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/tutorial_menu.gd" id="2_script"]
+
+[node name="TutorialMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.117647, 0.141176, 0.168627, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="RootVBox" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TopBarPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+
+[node name="TopBarHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/TopBarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "← Menü"
+
+[node name="HeaderVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox/HeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Etkileşimli Öğreticiler"
+
+[node name="SubtitleLabel" type="Label" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox/HeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = "Gerçek Okey kurallarıyla spot ışıklı, adım adım uygulamalı dersler."
+
+[node name="ProgressVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="OverallProgressLabel" type="Label" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox/ProgressVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 13
+text = "0 / 7 Tamamlandı"
+
+[node name="OverallProgressBar" type="ProgressBar" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox/ProgressVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 12)
+layout_mode = 2
+max_value = 7.0
+show_percentage = false
+
+[node name="LangToggleButton" type="Button" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TR"
+
+[node name="ColorblindToggle" type="CheckButton" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Renk Körlüğü"
+
+[node name="ResetProgressButton" type="Button" parent="MarginContainer/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "İlerlemeyi Sıfırla"
+
+[node name="FallbackBannerPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="FallbackBannerLabel" type="Label" parent="MarginContainer/RootVBox/FallbackBannerPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+
+[node name="CatalogScroll" type="ScrollContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="CatalogVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/CatalogScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 18
+
+[node name="BasicTierHeading" type="Label" parent="MarginContainer/RootVBox/CatalogScroll/CatalogVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Temel Öğreticiler (3)"
+
+[node name="BasicGrid" type="GridContainer" parent="MarginContainer/RootVBox/CatalogScroll/CatalogVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 3
+
+[node name="TierSeparator" type="HSeparator" parent="MarginContainer/RootVBox/CatalogScroll/CatalogVBox"]
+layout_mode = 2
+
+[node name="AdvancedTierHeading" type="Label" parent="MarginContainer/RootVBox/CatalogScroll/CatalogVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "İleri Seviye Öğreticiler (4)"
+
+[node name="AdvancedGrid" type="GridContainer" parent="MarginContainer/RootVBox/CatalogScroll/CatalogVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 2

@@ -1,6 +1,6 @@
 extends Node
 ## Manages visible keyboard shortcut hint preferences, 101 move-guard mode persistence,
-## shortcut metadata for the help overlay, and pending table launch configuration.
+## shortcut metadata for the help overlay, and pending table / hotseat / tutorial launch state.
 
 signal shortcut_hints_changed(visible: bool)
 signal guard_mode_changed(mode: String)
@@ -10,11 +10,20 @@ const SECTION_UX := "ux"
 const KEY_SHOW_SHORTCUT_HINTS := "show_shortcut_hints"
 const SECTION_GAMEPLAY := "gameplay"
 const KEY_GUARD_MODE := "okey101_guard_mode"
+const KEY_AI_DIFFICULTY := "ai_difficulty"
 
 const GUARD_MODE_WARN := "warn"
 const GUARD_MODE_BLOCK := "block"
 const GUARD_MODE_OFF := "off"
 const VALID_GUARD_MODES: PackedStringArray = [GUARD_MODE_WARN, GUARD_MODE_BLOCK, GUARD_MODE_OFF]
+
+const AI_DIFFICULTY_EASY := "easy"
+const AI_DIFFICULTY_MEDIUM := "medium"
+const AI_DIFFICULTY_HARD := "hard"
+const VALID_AI_DIFFICULTIES: PackedStringArray = [AI_DIFFICULTY_EASY, AI_DIFFICULTY_MEDIUM, AI_DIFFICULTY_HARD]
+
+const SESSION_KIND_SINGLE_PLAYER := "single_player"
+const SESSION_KIND_HOTSEAT := "hotseat"
 
 ## Canonical shortcut table rendered in the `?` Shortcuts Help Overlay.
 const SHORTCUT_ENTRIES: Array[Dictionary] = [
@@ -34,11 +43,15 @@ const SHORTCUT_ENTRIES: Array[Dictionary] = [
 var _show_shortcut_hints: bool = true
 var _okey101_guard_mode: String = GUARD_MODE_WARN
 
-## Launch configuration passed from main menu into the 2D Game Table scene.
+## Launch configuration passed from main menu / setup scenes into Game Table or Tutorial Player.
+var pending_session_kind: String = SESSION_KIND_SINGLE_PLAYER
 var pending_variant_id: String = "classic"
 var pending_play_mode: String = "solo"
 var pending_folding_mode: String = "non_folding"
+var pending_ai_difficulty: String = AI_DIFFICULTY_MEDIUM
 var pending_seed: int = 2026
+var pending_hotseat_config: Dictionary = {}
+var pending_tutorial_id: String = "classic_basics"
 
 
 func _ready() -> void:
@@ -88,6 +101,13 @@ func guard_mode_from_index(idx: int) -> String:
 	return GUARD_MODE_WARN
 
 
+func normalize_ai_difficulty(difficulty: String) -> String:
+	var normalized := difficulty.strip_edges().to_lower()
+	if VALID_AI_DIFFICULTIES.has(normalized):
+		return normalized
+	return AI_DIFFICULTY_MEDIUM
+
+
 func format_button_label(base_label: String, keycap: String) -> String:
 	if _show_shortcut_hints and not keycap.is_empty():
 		return "%s [%s]" % [base_label, keycap]
@@ -108,10 +128,38 @@ func set_pending_session(
 	folding_mode: String,
 	seed: int
 ) -> void:
+	set_pending_single_player(variant_id, play_mode, folding_mode, pending_ai_difficulty, seed)
+
+
+func set_pending_single_player(
+	variant_id: String,
+	play_mode: String,
+	folding_mode: String,
+	ai_difficulty: String,
+	seed: int
+) -> void:
+	pending_session_kind = SESSION_KIND_SINGLE_PLAYER
 	pending_variant_id = variant_id
 	pending_play_mode = play_mode
 	pending_folding_mode = folding_mode
+	pending_ai_difficulty = normalize_ai_difficulty(ai_difficulty)
 	pending_seed = seed
+	pending_hotseat_config = {}
+	_save_preferences()
+
+
+func set_pending_hotseat(config: Dictionary) -> void:
+	pending_session_kind = SESSION_KIND_HOTSEAT
+	pending_variant_id = String(config.get("variant_id", "classic"))
+	pending_play_mode = String(config.get("play_mode", "solo"))
+	pending_folding_mode = String(config.get("folding_mode", "non_folding"))
+	pending_seed = int(config.get("seed", pending_seed))
+	pending_hotseat_config = config.duplicate(true)
+
+
+func set_pending_tutorial(tutorial_id: String) -> void:
+	if not tutorial_id.strip_edges().is_empty():
+		pending_tutorial_id = tutorial_id.strip_edges()
 
 
 func _load_preferences() -> void:
@@ -123,6 +171,8 @@ func _load_preferences() -> void:
 			_okey101_guard_mode = saved_guard
 		else:
 			_okey101_guard_mode = GUARD_MODE_WARN
+		var saved_diff := String(cfg.get_value(SECTION_GAMEPLAY, KEY_AI_DIFFICULTY, AI_DIFFICULTY_MEDIUM)).to_lower()
+		pending_ai_difficulty = normalize_ai_difficulty(saved_diff)
 
 
 func _save_preferences() -> void:
@@ -130,4 +180,5 @@ func _save_preferences() -> void:
 	cfg.load(SETTINGS_PATH)
 	cfg.set_value(SECTION_UX, KEY_SHOW_SHORTCUT_HINTS, _show_shortcut_hints)
 	cfg.set_value(SECTION_GAMEPLAY, KEY_GUARD_MODE, _okey101_guard_mode)
+	cfg.set_value(SECTION_GAMEPLAY, KEY_AI_DIFFICULTY, pending_ai_difficulty)
 	cfg.save(SETTINGS_PATH)

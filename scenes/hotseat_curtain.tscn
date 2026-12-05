@@ -1,0 +1,101 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/hotseat_curtain.gd" id="2_script"]
+
+[node name="HotseatCurtain" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="OpaqueBackdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0862745, 0.105882, 0.129412, 0.99)
+
+[node name="CenterBox" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CurtainCard" type="PanelContainer" parent="CenterBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+
+[node name="CurtainVBox" type="VBoxContainer" parent="CenterBox/CurtainCard"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="ShieldBadgePanel" type="PanelContainer" parent="CenterBox/CurtainCard/CurtainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="ShieldBadgeLabel" type="Label" parent="CenterBox/CurtainCard/CurtainVBox/ShieldBadgePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "GİZLİLİK PERDESİ"
+
+[node name="PassToLabel" type="Label" parent="CenterBox/CurtainCard/CurtainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 22
+text = "Sıra Oyuncu 1 (Güney) oyuncusunda"
+
+[node name="SubtextLabel" type="Label" parent="CenterBox/CurtainCard/CurtainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+text = "Diğer oyuncular ekrandan uzaklaştığında elinizi görmek için aşağıdaki butona basın."
+
+[node name="PinContainer" type="VBoxContainer" parent="CenterBox/CurtainCard/CurtainVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PinInput" type="LineEdit" parent="CenterBox/CurtainCard/CurtainVBox/PinContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+alignment = 1
+max_length = 6
+secret = true
+secret_character = "•"
+placeholder_text = "4–6 haneli PIN kodunuz"
+
+[node name="PinErrorLabel" type="Label" parent="CenterBox/CurtainCard/CurtainVBox/PinContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="UnlockButton" type="Button" parent="CenterBox/CurtainCard/CurtainVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Hazırım — Elimi Göster"

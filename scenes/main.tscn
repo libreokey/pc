@@ -30,25 +30,25 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
 
 [node name="RootVBox" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="HeaderPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
 layout_mode = 2
 
 [node name="HeaderHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/HeaderPanel"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 alignment = 0
 
 [node name="LogoTexture" type="TextureRect" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
-custom_minimum_size = Vector2(56, 56)
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 texture = ExtResource("3_logo")
 expand_mode = 1
@@ -60,16 +60,31 @@ size_flags_horizontal = 3
 alignment = 1
 theme_override_constants/separation = 2
 
-[node name="TitleLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/BrandVBox"]
+[node name="BrandTitleRow" type="HBoxContainer" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/BrandVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/BrandVBox/BrandTitleRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "LibreOkey"
 
+[node name="OfflineBadgePanel" type="PanelContainer" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/BrandVBox/BrandTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="OfflineBadgeLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/BrandVBox/BrandTitleRow/OfflineBadgePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Hesap Gerekmez • %100 Çevrimdışı"
+
 [node name="SubtitleLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/BrandVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Açık Kaynaklı Modern Okey İstemcisi"
 
 [node name="ControlsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
@@ -95,186 +110,313 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Renk Körlüğü Modu"
 
-[node name="LauncherPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+[node name="BodyScroll" type="ScrollContainer" parent="MarginContainer/RootVBox"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="LauncherHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/LauncherPanel"]
+[node name="BodyVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 14
 
-[node name="LauncherInfoVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox"]
+[node name="LauncherPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
+layout_mode = 2
+
+[node name="LauncherHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LauncherInfoVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="LauncherHeading" type="Label" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox"]
+[node name="LauncherHeading" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "2D Oyun Masası Başlat"
+theme_override_font_sizes/font_size = 18
+text = "Tek Oyunculu (Çevrimdışı Yapay Zeka)"
 
-[node name="LauncherControlsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox"]
+[node name="LauncherControlsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="LaunchClassicButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+[node name="LaunchClassicButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
 text = "Klasik Okey"
 
-[node name="Launch101NonFoldingButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+[node name="Launch101NonFoldingButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "101 Katlamasız"
 
-[node name="Launch101FoldingButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+[node name="Launch101FoldingButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "101 Katlamalı"
 
-[node name="ModeSeparator" type="VSeparator" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+[node name="ModeSeparator" type="VSeparator" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
 layout_mode = 2
 
-[node name="LaunchModeSoloButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+[node name="LaunchModeSoloButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
 text = "Tekli (4p)"
 
-[node name="LaunchModePartnershipButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
+[node name="LaunchModePartnershipButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/LauncherControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "2v2 Ortili"
 
-[node name="LaunchTableButton" type="Button" parent="MarginContainer/RootVBox/LauncherPanel/LauncherHBox"]
+[node name="AiDifficultyHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AiDifficultyLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/AiDifficultyHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(210, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Yapay Zeka:"
+
+[node name="LaunchAiEasyButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/AiDifficultyHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Kolay"
+
+[node name="LaunchAiMediumButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/AiDifficultyHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Orta"
+
+[node name="LaunchAiHardButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox/AiDifficultyHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Zor"
+
+[node name="LaunchTableButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 60)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 16
 text = "Masaya Otur →"
 
-[node name="ContentHBox" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+[node name="ModeHubHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HotseatHubPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HotseatHubHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HotseatHubVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel/HotseatHubHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="HotseatHubTitle" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel/HotseatHubHBox/HotseatHubVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Hotseat (Aynı Cihazda)"
+
+[node name="HotseatHubDesc" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel/HotseatHubHBox/HotseatHubVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = "1–4 oyuncu aynı cihazda oynayın; gizlilik perdesi, opsiyonel PIN kilidi ve yapay zeka dolgu desteği."
+
+[node name="OpenHotseatButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel/HotseatHubHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(175, 48)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 14
+text = "Hotseat Kurulumu →"
+
+[node name="TutorialHubPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TutorialHubHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TutorialHubVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="TutorialHubTitleRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox/TutorialHubVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TutorialHubTitle" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox/TutorialHubVBox/TutorialHubTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Etkileşimli Öğretici"
+
+[node name="TutorialProgressBadge" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox/TutorialHubVBox/TutorialHubTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="TutorialProgressLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox/TutorialHubVBox/TutorialHubTitleRow/TutorialProgressBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "0 / 7 Tamamlandı"
+
+[node name="TutorialHubDesc" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox/TutorialHubVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = "Temel (3) ve İleri Seviye (4) senaryolarla adım adım spot ışıklı pratik yapın."
+
+[node name="OpenTutorialButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(175, 48)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 14
+text = "Öğreticileri Aç →"
+
+[node name="ContentHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 
-[node name="TablePreviewPanel" type="PanelContainer" parent="MarginContainer/RootVBox/ContentHBox"]
+[node name="TablePreviewPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="PaletteVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/ContentHBox/TablePreviewPanel"]
+[node name="PaletteVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
-[node name="PaletteHeading" type="Label" parent="MarginContainer/RootVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="PaletteHeading" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "Göz Yormayan Palet ve Taş Önizlemesi"
 
-[node name="PaletteModeLabel" type="Label" parent="MarginContainer/RootVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="PaletteModeLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Standart Yumuşatılmış Palet"
 
-[node name="TileSwatchRow" type="HBoxContainer" parent="MarginContainer/RootVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="TileSwatchRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 alignment = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
-[node name="ColorblindHintLabel" type="Label" parent="MarginContainer/RootVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="ColorblindHintLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 12
 text = "Yüksek kontrastlı palet ve geometrik şekil işaretleri"
 
-[node name="PaletteSeparator" type="HSeparator" parent="MarginContainer/RootVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="PaletteSeparator" type="HSeparator" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
 layout_mode = 2
 
-[node name="SurfaceSwatchRow" type="HBoxContainer" parent="MarginContainer/RootVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="SurfaceSwatchRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="CoreBridgePanel" type="PanelContainer" parent="MarginContainer/RootVBox/ContentHBox"]
+[node name="CoreBridgePanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="CoreVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel"]
+[node name="CoreVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="CoreHeading" type="Label" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreHeading" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "libreokey/core GDExtension Köprüsü"
 
-[node name="CoreStatusLabel" type="Label" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreStatusLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Bağlı"
 
-[node name="CoreMetaLabel" type="Label" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreMetaLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 
-[node name="CoreSeparator" type="HSeparator" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreSeparator" type="HSeparator" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
 layout_mode = 2
 
-[node name="VariantControlsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="VariantControlsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="VariantClassicButton" type="Button" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
+[node name="VariantClassicButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
 text = "Klasik Okey"
 
-[node name="Variant101Button" type="Button" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
+[node name="Variant101Button" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "101 Okey"
 
-[node name="RedealButton" type="Button" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
+[node name="RedealButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Yeni Örnek Dağıtım"
 
-[node name="CoreDealSummaryLabel" type="Label" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreDealSummaryLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 
-[node name="CoreHandFlow" type="HFlowContainer" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreHandFlow" type="HFlowContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 
-[node name="CoreFallbackLabel" type="Label" parent="MarginContainer/RootVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreFallbackLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12

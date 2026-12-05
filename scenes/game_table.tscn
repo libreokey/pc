@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/game_table.gd" id="2_script"]
 [ext_resource type="Script" path="res://scripts/discard_zone.gd" id="3_discard_zone"]
 [ext_resource type="Script" path="res://scripts/rack_view.gd" id="4_rack_view"]
 [ext_resource type="PackedScene" path="res://scenes/shortcuts_overlay.tscn" id="5_shortcuts_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/hotseat_curtain.tscn" id="6_hotseat_curtain"]
 
 [node name="GameTable" type="Control"]
 layout_mode = 3
@@ -65,6 +66,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "Sıra: Güney"
+
+[node name="HideHandButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Elimi Gizle"
 
 [node name="GuardModeLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
@@ -156,7 +163,7 @@ size_flags_vertical = 3
 theme_override_constants/separation = 14
 
 [node name="WestSeatVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox"]
-custom_minimum_size = Vector2(138, 0)
+custom_minimum_size = Vector2(148, 0)
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 6
@@ -165,6 +172,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 15
 text = "Batı"
 
@@ -187,7 +195,7 @@ clickable_for_draw = true
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="CenterDeckHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
 layout_mode = 2
@@ -259,7 +267,7 @@ theme_override_font_sizes/font_size = 12
 text = "Eşik: ≥101 / ≥5 çift"
 
 [node name="MeldsScroll" type="ScrollContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox"]
-custom_minimum_size = Vector2(0, 76)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -277,6 +285,40 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Henüz açılmış per yok."
 
+[node name="HintBannerPanel" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="HintBannerHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/HintBannerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HintTitleLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/HintBannerPanel/HintBannerHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Yapay Zeka İpucu:"
+
+[node name="HintSummaryLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/HintBannerPanel/HintBannerHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="HintConfidenceLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/HintBannerPanel/HintBannerHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="HintCloseButton" type="Button" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/HintBannerPanel/HintBannerHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "✕"
+
 [node name="StatusBannerPanel" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -290,7 +332,7 @@ theme_override_font_sizes/font_size = 13
 text = "Taşları sürükleyerek düzenleyin veya klavye kısayollarını kullanın."
 
 [node name="EastSeatVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox"]
-custom_minimum_size = Vector2(138, 0)
+custom_minimum_size = Vector2(148, 0)
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 6
@@ -299,6 +341,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 15
 text = "Doğu"
 
@@ -502,7 +545,10 @@ text = "Yine de At (+101)"
 [node name="ShortcutsOverlay" parent="." instance=ExtResource("5_shortcuts_overlay")]
 unique_name_in_owner = true
 
+[node name="HotseatCurtain" parent="." instance=ExtResource("6_hotseat_curtain")]
+unique_name_in_owner = true
+
 [node name="OpponentStepTimer" type="Timer" parent="."]
 unique_name_in_owner = true
-wait_time = 0.35
+wait_time = 0.45
 one_shot = true
