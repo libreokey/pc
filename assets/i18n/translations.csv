@@ -3,11 +3,19 @@ APP_NAME,LibreOkey,LibreOkey
 APP_SUBTITLE,Açık Kaynaklı Modern Okey İstemcisi,Modern Open-Source Okey Desktop Client
 SECTION_PALETTE,Göz Yormayan Palet ve Taş Önizlemesi,Eye-Friendly Palette & Tile Preview
 SECTION_CORE_BRIDGE,libreokey/core GDExtension Köprüsü,libreokey/core GDExtension Bridge
+SECTION_TABLE_LAUNCHER,2D Oyun Masasını Başlat,Launch 2D Game Table
 SETTING_LANGUAGE,Dil,Language
 LANG_TR,Türkçe,Turkish
 LANG_EN,İngilizce,English
 SETTING_COLORBLIND,Renk Körlüğü Modu,Colorblind-Safe Mode
+SETTING_COLORBLIND_SHORT,Renk Körlüğü,Colorblind
 SETTING_COLORBLIND_HINT,Yüksek kontrastlı palet ve geometrik şekil işaretleri,High-contrast palette with geometric shape markers
+SETTING_SHOW_SHORTCUT_HINTS,Butonlarda klavye tuş etiketlerini göster,Show keyboard shortcut badges on buttons
+SETTING_SHORTCUT_HINTS_SHORT,Tuş İpuçları,Key Hints
+SETTING_101_GUARD_MODE,101 İşler Taş Koruması,101 Move Guard
+GUARD_MODE_WARN,Uyarı (Önerilen),Warn (Recommended)
+GUARD_MODE_BLOCK,Engelle,Block
+GUARD_MODE_OFF,Kapalı,Off
 PALETTE_MODE_STANDARD,Standart Yumuşatılmış Palet,Standard Softened Palette
 PALETTE_MODE_COLORBLIND,Renk Körlüğü Güvenli Palet + Şekiller,Colorblind-Safe Palette + Symbols
 SURFACE_UI_BASE,Arduvaz Arayüz,Matte Slate UI
@@ -20,10 +28,108 @@ TILE_COLOR_BLACK,Siyah,Black
 TILE_FALSE_OKEY,Sahte Okey,False Okey
 TILE_INDICATOR,Gösterge,Indicator
 TILE_REAL_OKEY,Okey Taşı,Real Okey
+TILE_RISKY_TOOLTIP,"İşler taş / Okey riski (+101 ceza)","Playable tile / Okey risk (+101 penalty)"
 VARIANT_CLASSIC_NAME,Klasik Okey,Classic Okey
 VARIANT_CLASSIC_DESC,14 taşlık geleneksel Türk Okeyi (başlayan 15 taş),Traditional 14-tile Turkish Okey (15 for starter)
 VARIANT_101_NAME,101 Okey,101 Okey
 VARIANT_101_DESC,21 taşlık açmalı ve per toplamlı 101 Okey (başlayan 22 taş),21-tile melding 101 Okey (22 for starter)
+VARIANT_101_NON_FOLDING,101 Katlamasız,101 Non-Folding
+VARIANT_101_FOLDING,101 Katlamalı,101 Folding
+FOLDING_MODE_NON_FOLDING,Katlamasız,Non-Folding
+FOLDING_MODE_FOLDING,Katlamalı,Folding
+PLAY_MODE_SOLO,Tekli (4p),Solo (4p)
+PLAY_MODE_PARTNERSHIP,2v2 Ortili,2v2 Partnership
+ACTION_LAUNCH_TABLE,Masaya Otur,Play Table
+ACTION_BACK_TO_MENU,Menü,Menu
+ACTION_NEW_ROUND,Yeni El,New Round
+ACTION_CLOSE,Kapat,Close
+ACTION_CANCEL,İptal Et,Cancel
+ACTION_DISCARD_ANYWAY,Yine de At (+101),Discard Anyway (+101)
+ACTION_DRAW_STOCK,Taş Çek,Draw Stock
+ACTION_DRAW_DISCARD,Yandan Al,Draw Discard
+ACTION_DISCARD,Taş At,Discard
+ACTION_SORT_RUNS,Seri Diz,Sort Runs
+ACTION_SORT_SETS,Per Diz,Sort Sets
+ACTION_HINT,İpucu,Hint
+ACTION_SHORTCUTS,Kısayollar,Shortcuts
+ACTION_DECLARE_INDICATOR,Gösterge Bildir,Declare Indicator
+ACTION_FINISH_ROUND,Bitir,Finish Round
+ACTION_OPEN_SERIES,Seri Aç,Open Series
+ACTION_OPEN_PAIRS,Çift Aç,Open Pairs
+ACTION_LAY_OFF,İşle,Lay Off
+SEAT_SOUTH,Güney,South
+SEAT_SOUTH_YOU,Güney (Siz),South (You)
+SEAT_EAST,Doğu,East
+SEAT_NORTH,Kuzey,North
+SEAT_WEST,Batı,West
+BADGE_PARTNER_2V2,ORTAK (2v2),PARTNER (2v2)
+BADGE_TEAM_A,Takım A (Güney + Kuzey),Team A (South + North)
+TEAM_A_SHORT,Takım A,Team A
+TEAM_B_SHORT,Takım B,Team B
+SCORE_LABEL,Puan,Score
+SEAT_OPENED_TAG,Açık,Opened
+SEAT_UNOPENED_TAG,Kapalı,Unopened
+PHASE_MUST_DRAW,Taş Çek,Must Draw
+PHASE_MUST_DISCARD,Taş At,Must Discard
+PHASE_FINISHED,El Bitti,Finished
+TURN_STATUS_FORMAT,"Tur %d • Sıra: %s — %s","Turn %d • Active: %s — %s"
+TABLE_STOCK_LABEL,Yığın,Stock
+DISCARD_PILE_LABEL,Atılan,Discard
+SOUTH_DISCARD_ZONE_TITLE,Atma Alanı,Discard Zone
+SOUTH_DISCARD_DROP_HINT,Taşı buraya bırakın,Drop tile here
+TABLE_101_MELDS_HEADER,Açılmış 101 Perleri (İşleme için seçili taşla tıklayın),Opened 101 Melds (Click with focused tile to lay off)
+TABLE_101_MELDS_EMPTY,Masada henüz açılmış per yok. Istakada boşluklarla ayırıp Seri Aç veya Çift Aç kullanın.,No opened melds yet. Group tiles on the rack with gaps and use Open Series or Open Pairs.
+TABLE_101_THRESHOLDS,Eşik: ≥%d puan / ≥%d çift,Threshold: ≥%d pts / ≥%d pairs
+MELD_PAIR_LABEL,Çift,Pair
+FOCUSED_SLOT_EMPTY,"Boş slot (Satır %d, Sütun %d)","Empty slot (Row %d, Col %d)"
+FOCUSED_TILE_RISKY_TAG,İşler Taş (+101 Riski),Playable / Okey (+101 Risk)
+FOCUSED_TILE_FINISH_TAG,Bitirme Taşı!,Winning Finish Tile!
+GUARD_MODAL_TITLE,101 İşler Taş / +101 Ceza Uyarısı,101 Playable Tile / +101 Penalty Warning
+GUARD_MODAL_PENALTY_LINE,Beklenen ceza: +%d puan,Expected penalty: +%d points
+GUARD_BLOCKED_PREFIX,Atış engellendi (101 Koruması),Discard blocked (101 Guard)
+GUARD_REASON_REAL_OKEY,Bitirmeden gerçek Okey taşını atmak +101 ceza puanı getirir.,Discarding a real Okey without finishing incurs a +101 penalty.
+GUARD_REASON_PLAYABLE_MELDS,"Bu taş masadaki %s numaralı per(ler)e işleyebiliyor; atmak +101 ceza getirir.","This tile can be laid off onto table meld(s) %s; discarding it incurs a +101 penalty."
+GUARD_REASON_GENERIC,Bu taşı atmak +101 ceza puanı getirir.,Discarding this tile incurs a +101 penalty.
+GUARD_CANCELLED_BANNER,Atış iptal edildi. Taşınız ıstakada güvende.,Discard cancelled. Your tile stays safely on your rack.
+TABLE_SESSION_ERROR,Oyun oturumu başlatılamadı.,Could not start game session.
+TABLE_BANNER_READY,Taşları sürükleyerek düzenleyin veya klavye kısayollarını kullanın ([?] ile yardım).,Drag tiles to arrange your rack or use keyboard shortcuts (press [?] for help).
+TABLE_BANNER_DRAWN_STOCK,Yığından taş çekildi. Şimdi bir taş atabilirsiniz.,Drew a tile from the stock. Now discard a tile.
+TABLE_BANNER_DRAWN_DISCARD,Batı'nın son attığı taş alındı.,Drew the top tile from West's discard pile.
+TABLE_BANNER_SELECT_TILE_FIRST,Önce ıstakadan bir taş seçin.,Select a tile on your rack first.
+TABLE_BANNER_DISCARDED,Taş atıldı. Sıra diğer oyunculara geçiyor.,Tile discarded. Advancing to other seats.
+TABLE_BANNER_DISCARDED_WITH_PENALTY,Taş atıldı (+%d ceza puanı uygulandı).,Tile discarded (+%d penalty points applied).
+TABLE_BANNER_INDICATOR_DECLARED,Gösterge bildirildi! Rakiplere -1 puan işlenecek.,Indicator declared! Opponents will lose 1 point.
+TABLE_101_GROUP_SERIES_HINT,Seri açmak için ıstakada en az 3'lü bitişik gruplar oluşturun.,Arrange contiguous groups of 3+ tiles separated by gaps on your rack to open series.
+TABLE_101_OPENED_SERIES,Seriler masaya açıldı!,Series melds opened onto the table!
+TABLE_101_GROUP_PAIRS_HINT,Çift açmak için ıstakada boşluklarla ayrılmış 2'li çiftler oluşturun.,Arrange contiguous 2-tile pairs separated by gaps on your rack to open pairs.
+TABLE_101_OPENED_PAIRS,Çiftler masaya açıldı!,Pairs opened onto the table!
+TABLE_101_LAID_OFF,Taş #%d numaralı pere işlendi!,Tile laid off onto table meld #%d!
+TABLE_BANNER_SORTED_RUNS,Istaka seri düzenine göre sıralandı.,Rack sorted for runs.
+TABLE_BANNER_SORTED_SETS,Istaka per düzenine göre sıralandı.,Rack sorted for sets.
+ROUND_FINISHED_WINNER,%s eli kazandı! Yeni el için 'Yeni El'e basın.,%s won the round! Press 'New Round' to deal again.
+ROUND_FINISHED_DRAW,Yığın bitti — el berabere sonuçlandı.,Stock exhausted — round ended in a draw.
+ROUND_FINISHED_GENERIC,El sona erdi.,Round finished.
+SHORTCUTS_OVERLAY_TITLE,Klavye Kısayolları,Keyboard Shortcuts
+SHORTCUTS_OVERLAY_SUBTITLE,Tüm masa aksiyonlarını fare olmadan klavyeyle yönetebilirsiniz.,Control every table action smoothly from the keyboard.
+SHORTCUT_DESC_MOVE_FOCUS,Istakada odağı sola / sağa taşı,Move rack focus cursor left / right
+SHORTCUT_DESC_SWITCH_ROW,Istakanın üst / alt satırına geç,Switch between top and bottom rack rows
+SHORTCUT_DESC_SHIFT_TILE,Seçili taşı sola / sağa kaydır veya yer değiştir,Shift or swap focused tile left / right
+SHORTCUT_DESC_DRAW_STOCK,Yığından taş çek,Draw tile from center stock
+SHORTCUT_DESC_DRAW_DISCARD,Batı'nın attığı taşı al,Draw top tile from West's discard pile
+SHORTCUT_DESC_DISCARD,Seçili taşı at (101 korumalı) veya Klasik'te bitir,Discard focused tile (101 guarded) or finish in Classic
+SHORTCUT_DESC_SORT_RUNS,Istakayı Seri Diz (renk + sıra),Sort rack for runs (color + number)
+SHORTCUT_DESC_SORT_SETS,Istakayı Per Diz (sayı + renk),Sort rack for sets (number + color)
+SHORTCUT_DESC_HINT,İpucu ve 101 koruma önerisi göster,Show tabletop hint & 101 guard tip
+SHORTCUT_DESC_HELP,Bu kısayol penceresini aç / kapat,Toggle this keyboard shortcuts overlay
+SHORTCUT_DESC_CLOSE_MODAL,Açık uyarı veya yardım penceresini kapat,Close active modal or overlay
+HINT_ROUND_FINISHED,El sona erdi — yeni el başlatabilirsiniz.,Round finished — start a new round.
+HINT_WAIT_OPPONENT,Diğer oyuncuların hamlesi bekleniyor.,Waiting for other seats to finish their turn.
+HINT_DRAW_TURN,Yığından [D] veya Batı'nın atığından [Shift+D] taş çekin.,Draw from stock [D] or from West's discard [Shift+D].
+HINT_CLASSIC_CAN_FINISH,Seçili taş ile hemen bitirebilirsiniz! [Space] veya Bitir'e basın.,You can win immediately with the highlighted tile! Press [Space] or Finish Round.
+HINT_CLASSIC_CAN_DECLARE,Elinizde gösterge eşi var — Gösterge Bildir ile avantaj kazanın.,You hold a matching indicator copy — declare it for a bonus!
+HINT_101_LAY_OFF_AVAILABLE,Vurgulanan taş masadaki vurgulanan pere işleyebilir! İşle'ye veya pere tıklayın.,The highlighted tile can be laid off onto the highlighted meld! Click Lay Off or the meld.
+HINT_101_AVOID_RISKY,Istakanızda %d riskli (işler/Okey) taş var; atmak yerine vurgulanan güvenli taşı tercih edin.,You have %d risky (playable/Okey) tile(s); prefer discarding the highlighted safe tile.
+HINT_DISCARD_SAFE,Vurgulanan güvenli taşı atabilir veya [S]/[C] ile ıstakanızı düzenleyebilirsiniz.,Discard the highlighted safe tile or organize your rack with [S]/[C].
 CORE_STATUS_CONNECTED,Bağlı (Yerel Rust Çekirdeği),Connected (Native Rust Core)
 CORE_STATUS_FALLBACK,Yüklü Değil (Önizleme Modu),Not Loaded (Fallback Preview)
 CORE_VERSION_LABEL,Çekirdek Sürümü,Core Version

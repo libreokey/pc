@@ -1,8 +1,11 @@
 extends Control
 ## Main landing shell showcasing LibreOkey branding, eye-friendly theme, TR+EN i18n,
-## colorblind-safe tile preview, and live libreokey/core GDExtension status.
+## colorblind-safe tile preview, live libreokey/core GDExtension status, and the
+## 2D Game Table launcher (Klasik / 101 Katlamasız / 101 Katlamalı × Tekli 4p / 2v2 Ortili).
 
 const BRIDGE_CLASS_NAME := &"LibreOkeyBridge"
+const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
+
 const SAMPLE_TILE_NUMBERS: Dictionary = {
 	"red": 7,
 	"yellow": 11,
@@ -21,6 +24,14 @@ const COLOR_LABEL_KEYS: Dictionary = {
 @onready var _lang_tr_button: Button = %LangTrButton
 @onready var _lang_en_button: Button = %LangEnButton
 @onready var _colorblind_toggle: CheckButton = %ColorblindToggle
+
+@onready var _launcher_heading: Label = %LauncherHeading
+@onready var _launch_classic_button: Button = %LaunchClassicButton
+@onready var _launch_101_non_folding_button: Button = %Launch101NonFoldingButton
+@onready var _launch_101_folding_button: Button = %Launch101FoldingButton
+@onready var _launch_mode_solo_button: Button = %LaunchModeSoloButton
+@onready var _launch_mode_partnership_button: Button = %LaunchModePartnershipButton
+@onready var _launch_table_button: Button = %LaunchTableButton
 
 @onready var _table_panel: PanelContainer = %TablePreviewPanel
 @onready var _palette_heading: Label = %PaletteHeading
@@ -43,8 +54,17 @@ var _bridge: RefCounted = null
 var _selected_variant: String = "classic"
 var _deal_seed: int = 2026
 
+var _launch_variant_id: String = "classic"
+var _launch_folding_mode: String = "non_folding"
+var _launch_play_mode: String = "solo"
+
 
 func _ready() -> void:
+	_launch_variant_id = ShortcutManager.pending_variant_id
+	_launch_folding_mode = ShortcutManager.pending_folding_mode
+	_launch_play_mode = ShortcutManager.pending_play_mode
+	_deal_seed = ShortcutManager.pending_seed
+
 	_apply_static_styles()
 	_connect_signals()
 	_initialize_core_bridge()
@@ -65,6 +85,31 @@ func _connect_signals() -> void:
 	_lang_tr_button.pressed.connect(func() -> void: I18nManager.set_locale("tr"))
 	_lang_en_button.pressed.connect(func() -> void: I18nManager.set_locale("en"))
 	_colorblind_toggle.toggled.connect(func(enabled: bool) -> void: ThemeManager.set_colorblind_mode(enabled))
+
+	_launch_classic_button.pressed.connect(func() -> void:
+		_launch_variant_id = "classic"
+		_launch_folding_mode = "non_folding"
+		_refresh_launcher_section()
+	)
+	_launch_101_non_folding_button.pressed.connect(func() -> void:
+		_launch_variant_id = "okey101"
+		_launch_folding_mode = "non_folding"
+		_refresh_launcher_section()
+	)
+	_launch_101_folding_button.pressed.connect(func() -> void:
+		_launch_variant_id = "okey101"
+		_launch_folding_mode = "folding"
+		_refresh_launcher_section()
+	)
+	_launch_mode_solo_button.pressed.connect(func() -> void:
+		_launch_play_mode = "solo"
+		_refresh_launcher_section()
+	)
+	_launch_mode_partnership_button.pressed.connect(func() -> void:
+		_launch_play_mode = "partnership"
+		_refresh_launcher_section()
+	)
+	_launch_table_button.pressed.connect(_on_launch_table_pressed)
 
 	_variant_classic_button.pressed.connect(func() -> void:
 		_selected_variant = "classic"
@@ -106,6 +151,7 @@ func _sync_controls_from_managers() -> void:
 
 func _refresh_all() -> void:
 	_refresh_header()
+	_refresh_launcher_section()
 	_refresh_palette_section()
 	_refresh_core_section()
 
@@ -116,6 +162,36 @@ func _refresh_header() -> void:
 	_lang_tr_button.text = "TR"
 	_lang_en_button.text = "EN"
 	_colorblind_toggle.text = tr("SETTING_COLORBLIND")
+
+
+func _refresh_launcher_section() -> void:
+	_launcher_heading.text = tr("SECTION_TABLE_LAUNCHER")
+	_launch_classic_button.text = tr("VARIANT_CLASSIC_NAME")
+	_launch_101_non_folding_button.text = tr("VARIANT_101_NON_FOLDING")
+	_launch_101_folding_button.text = tr("VARIANT_101_FOLDING")
+	_launch_mode_solo_button.text = tr("PLAY_MODE_SOLO")
+	_launch_mode_partnership_button.text = tr("PLAY_MODE_PARTNERSHIP")
+	_launch_table_button.text = "%s →" % tr("ACTION_LAUNCH_TABLE")
+
+	_launch_classic_button.button_pressed = _launch_variant_id == "classic"
+	_launch_101_non_folding_button.button_pressed = (
+		_launch_variant_id == "okey101" and _launch_folding_mode == "non_folding"
+	)
+	_launch_101_folding_button.button_pressed = (
+		_launch_variant_id == "okey101" and _launch_folding_mode == "folding"
+	)
+	_launch_mode_solo_button.button_pressed = _launch_play_mode == "solo"
+	_launch_mode_partnership_button.button_pressed = _launch_play_mode == "partnership"
+
+
+func _on_launch_table_pressed() -> void:
+	ShortcutManager.set_pending_session(
+		_launch_variant_id,
+		_launch_play_mode,
+		_launch_folding_mode,
+		_deal_seed
+	)
+	get_tree().change_scene_to_file(GAME_TABLE_SCENE_PATH)
 
 
 func _refresh_palette_section() -> void:

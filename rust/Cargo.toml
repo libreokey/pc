@@ -3,7 +3,7 @@ name = "libreokey_gdext"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-description = "Godot 4 GDExtension bridge exposing libreokey-core to the LibreOkey desktop client"
+description = "Godot 4 GDExtension bridge exposing libreokey-core, libreokey-classic, and libreokey-101 to the LibreOkey desktop client"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -11,6 +11,8 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 godot = { version = "0.5", features = ["api-4-4"] }
 libreokey-core = { git = "https://github.com/libreokey/core.git", branch = "main" }
+libreokey-classic = { git = "https://github.com/libreokey/core.git", branch = "main" }
+libreokey-101 = { git = "https://github.com/libreokey/core.git", branch = "main" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
