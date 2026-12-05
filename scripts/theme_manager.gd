@@ -1,0 +1,141 @@
+extends Node
+## Manages LibreOkey's eye-friendly matte palette and optional colorblind-safe mode.
+
+signal theme_changed(colorblind_enabled: bool)
+
+const SETTINGS_PATH := "user://settings.cfg"
+const SETTINGS_SECTION := "display"
+const SETTINGS_KEY_COLORBLIND := "colorblind_mode"
+
+# Deep matte slate UI surfaces
+const COLOR_UI_BASE := Color("#1E242B")
+const COLOR_UI_PANEL := Color("#27303A")
+const COLOR_UI_BORDER := Color("#35414F")
+const COLOR_TEXT_PRIMARY := Color("#E6ECF2")
+const COLOR_TEXT_MUTED := Color("#9BA9B8")
+
+# Matte felt green table surfaces
+const COLOR_TABLE_FELT := Color("#1F4A38")
+const COLOR_TABLE_FELT_HIGHLIGHT := Color("#265943")
+
+# Warm ivory tile surfaces
+const COLOR_TILE_IVORY := Color("#F4EFE6")
+const COLOR_TILE_BORDER := Color("#D8CEBE")
+
+# Status accent tones
+const COLOR_STATUS_OK := Color("#4CAF7D")
+const COLOR_STATUS_WARN := Color("#D4A148")
+
+# Standard softened tile ink palette
+const STANDARD_TILE_COLORS: Dictionary = {
+	"red": Color("#C94A4A"),
+	"yellow": Color("#C68B2C"),
+	"blue": Color("#2F6FA8"),
+	"black": Color("#2B3036"),
+}
+
+# Okabe-Ito-inspired colorblind-safe softened palette
+const COLORBLIND_TILE_COLORS: Dictionary = {
+	"red": Color("#D55E00"),
+	"yellow": Color("#B8860B"),
+	"blue": Color("#0072B2"),
+	"black": Color("#22262B"),
+}
+
+# Distinct geometric markers paired with each color in colorblind-safe mode
+const TILE_COLOR_SYMBOLS: Dictionary = {
+	"red": "●",
+	"yellow": "▲",
+	"blue": "◆",
+	"black": "■",
+}
+
+const TILE_COLOR_ORDER: PackedStringArray = ["red", "yellow", "blue", "black"]
+
+var _colorblind_mode: bool = false
+
+
+func _ready() -> void:
+	_load_preferences()
+
+
+func is_colorblind_mode() -> bool:
+	return _colorblind_mode
+
+
+func set_colorblind_mode(enabled: bool) -> void:
+	if _colorblind_mode == enabled:
+		return
+	_colorblind_mode = enabled
+	_save_preferences()
+	theme_changed.emit(_colorblind_mode)
+
+
+func toggle_colorblind_mode() -> void:
+	set_colorblind_mode(not _colorblind_mode)
+
+
+func get_active_tile_palette() -> Dictionary:
+	return COLORBLIND_TILE_COLORS if _colorblind_mode else STANDARD_TILE_COLORS
+
+
+func get_tile_color(color_key: String) -> Color:
+	var palette := get_active_tile_palette()
+	return palette.get(color_key.to_lower(), COLOR_TEXT_PRIMARY)
+
+
+func get_tile_color_hex(color_key: String) -> String:
+	return "#" + get_tile_color(color_key).to_html(false).to_upper()
+
+
+func get_tile_symbol(color_key: String) -> String:
+	return String(TILE_COLOR_SYMBOLS.get(color_key.to_lower(), ""))
+
+
+func create_table_stylebox() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = COLOR_TABLE_FELT
+	style.border_color = COLOR_TABLE_FELT_HIGHLIGHT
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.content_margin_left = 20.0
+	style.content_margin_top = 18.0
+	style.content_margin_right = 20.0
+	style.content_margin_bottom = 18.0
+	return style
+
+
+func create_tile_stylebox(border_color: Color = COLOR_TILE_BORDER) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = COLOR_TILE_IVORY
+	style.border_color = border_color
+	style.set_border_width_all(2)
+	style.border_width_bottom = 4
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 8.0
+	style.content_margin_top = 6.0
+	style.content_margin_right = 8.0
+	style.content_margin_bottom = 6.0
+	return style
+
+
+func create_swatch_stylebox(fill_color: Color, border_color: Color = COLOR_UI_BORDER) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill_color
+	style.border_color = border_color
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	return style
+
+
+func _load_preferences() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		_colorblind_mode = bool(cfg.get_value(SETTINGS_SECTION, SETTINGS_KEY_COLORBLIND, false))
+
+
+func _save_preferences() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value(SETTINGS_SECTION, SETTINGS_KEY_COLORBLIND, _colorblind_mode)
+	cfg.save(SETTINGS_PATH)

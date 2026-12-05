@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="LibreOkey Logo">
+  <!-- Matte slate rounded badge -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#1E242B" stroke="#35414F" stroke-width="4"/>
+  <!-- Matte felt green inner table ring -->
+  <rect x="16" y="16" width="96" height="96" rx="20" fill="#1F4A38" stroke="#265943" stroke-width="3"/>
+  <!-- Soft tile shadow -->
+  <rect x="40" y="29" width="54" height="74" rx="10" fill="#14191F" fill-opacity="0.45" transform="rotate(-6 67 66)"/>
+  <!-- Warm ivory Okey tile -->
+  <rect x="37" y="25" width="54" height="74" rx="10" fill="#F4EFE6" stroke="#D8CEBE" stroke-width="3" transform="rotate(-6 64 62)"/>
+  <!-- Geometric numeral '1' + recessed tile dimple in softened crimson -->
+  <g transform="rotate(-6 64 62)">
+    <path d="M58 43 L64 37 L69 37 L69 68 L62 68 L62 45 L58 49 Z" fill="#C94A4A"/>
+    <circle cx="64" cy="83" r="6" fill="#C68B2C"/>
+    <circle cx="64" cy="83" r="2.6" fill="#F4EFE6"/>
+  </g>
+  <!-- Four softened Okey color pips in the bottom-right corner -->
+  <circle cx="96" cy="94" r="4" fill="#C94A4A"/>
+  <circle cx="85" cy="99" r="4" fill="#C68B2C"/>
+  <circle cx="101" cy="83" r="4" fill="#2F6FA8"/>
+  <circle cx="90" cy="88" r="3.2" fill="#2B3036"/>
+</svg>

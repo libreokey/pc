@@ -1,0 +1,38 @@
+keys,tr,en
+APP_NAME,LibreOkey,LibreOkey
+APP_SUBTITLE,Açık Kaynaklı Modern Okey İstemcisi,Modern Open-Source Okey Desktop Client
+SECTION_PALETTE,Göz Yormayan Palet ve Taş Önizlemesi,Eye-Friendly Palette & Tile Preview
+SECTION_CORE_BRIDGE,libreokey/core GDExtension Köprüsü,libreokey/core GDExtension Bridge
+SETTING_LANGUAGE,Dil,Language
+LANG_TR,Türkçe,Turkish
+LANG_EN,İngilizce,English
+SETTING_COLORBLIND,Renk Körlüğü Modu,Colorblind-Safe Mode
+SETTING_COLORBLIND_HINT,Yüksek kontrastlı palet ve geometrik şekil işaretleri,High-contrast palette with geometric shape markers
+PALETTE_MODE_STANDARD,Standart Yumuşatılmış Palet,Standard Softened Palette
+PALETTE_MODE_COLORBLIND,Renk Körlüğü Güvenli Palet + Şekiller,Colorblind-Safe Palette + Symbols
+SURFACE_UI_BASE,Arduvaz Arayüz,Matte Slate UI
+SURFACE_TABLE_FELT,Çuha Masa,Matte Felt Table
+SURFACE_TILE_IVORY,Fildişi Taş,Warm Ivory Tile
+TILE_COLOR_RED,Kırmızı,Red
+TILE_COLOR_YELLOW,Sarı,Yellow
+TILE_COLOR_BLUE,Mavi,Blue
+TILE_COLOR_BLACK,Siyah,Black
+TILE_FALSE_OKEY,Sahte Okey,False Okey
+TILE_INDICATOR,Gösterge,Indicator
+TILE_REAL_OKEY,Okey Taşı,Real Okey
+VARIANT_CLASSIC_NAME,Klasik Okey,Classic Okey
+VARIANT_CLASSIC_DESC,14 taşlık geleneksel Türk Okeyi (başlayan 15 taş),Traditional 14-tile Turkish Okey (15 for starter)
+VARIANT_101_NAME,101 Okey,101 Okey
+VARIANT_101_DESC,21 taşlık açmalı ve per toplamlı 101 Okey (başlayan 22 taş),21-tile melding 101 Okey (22 for starter)
+CORE_STATUS_CONNECTED,Bağlı (Yerel Rust Çekirdeği),Connected (Native Rust Core)
+CORE_STATUS_FALLBACK,Yüklü Değil (Önizleme Modu),Not Loaded (Fallback Preview)
+CORE_VERSION_LABEL,Çekirdek Sürümü,Core Version
+CORE_DECK_SIZE_LABEL,Standart Deste,Standard Deck
+CORE_VARIANTS_LABEL,Kayıtlı Varyantlar,Registered Variants
+CORE_DEAL_PREVIEW_BTN,Yeni Örnek Dağıtım,Deal Sample Hand
+CORE_DEAL_INDICATOR_LABEL,Gösterge,Indicator
+CORE_DEAL_OKEY_LABEL,Gerçek Okey,Real Okey
+CORE_DEAL_STOCK_LABEL,Kalan Yığın,Remaining Stock
+CORE_DEAL_HAND_LABEL,Güney Eli,South Hand
+CORE_TILES_UNIT,taş,tiles
+CORE_FALLBACK_HINT,"Yerel GDExtension kütüphanesi henüz derlenmedi. Derlemek için rust/ klasöründe 'cargo build' veya 'cargo build --release' çalıştırın.","Native GDExtension library is not loaded yet. Run 'cargo build' or 'cargo build --release' inside rust/ to enable live core calls."
