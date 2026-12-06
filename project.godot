@@ -21,6 +21,7 @@ config/icon="res://assets/branding/libreokey.svg"
 ThemeManager="*res://scripts/theme_manager.gd"
 I18nManager="*res://scripts/i18n_manager.gd"
 ShortcutManager="*res://scripts/shortcut_manager.gd"
+AudioManager="*res://scripts/audio_manager.gd"
 
 [display]
 

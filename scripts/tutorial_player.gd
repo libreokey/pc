@@ -2,7 +2,8 @@ extends Control
 ## Interactive Spotlight Tutorial Player backed by `libreokey-tutorial` (`TutorialSession`)
 ## over zero-information-leakage `PlayerView` snapshots.
 ## Features dimmed spotlight cutout + pulsing glow ring + "Şimdi buna bas / Press this now"
-## callout badge, step progress bar, curated + live AI hints, gentle wrong-move feedback,
+## callout badge, CC0 seat portraits, AudioManager SFX feedback, 2D WinCelebration overlay,
+## step progress bar, curated + live AI hints, gentle wrong-move feedback,
 ## and local completion badge persistence (`user://tutorial_progress.cfg`).
 
 const BRIDGE_CLASS_NAME := &"LibreOkeyBridge"
@@ -39,16 +40,22 @@ const SEAT_LABEL_KEYS: Dictionary = {
 @onready var _feedback_label: Label = %FeedbackLabel
 
 @onready var _felt_table_panel: PanelContainer = %FeltTablePanel
+@onready var _north_portrait_frame: PanelContainer = %NorthPortraitFrame
+@onready var _north_portrait_texture: TextureRect = %NorthPortraitTexture
 @onready var _north_seat_name_label: Label = %NorthSeatNameLabel
 @onready var _north_partner_badge: PanelContainer = %NorthPartnerBadge
 @onready var _north_partner_badge_label: Label = %NorthPartnerBadgeLabel
 @onready var _north_meta_label: Label = %NorthMetaLabel
 @onready var _north_discard_zone: DiscardZone = %NorthDiscardZone
 
+@onready var _west_portrait_frame: PanelContainer = %WestPortraitFrame
+@onready var _west_portrait_texture: TextureRect = %WestPortraitTexture
 @onready var _west_seat_name_label: Label = %WestSeatNameLabel
 @onready var _west_meta_label: Label = %WestMetaLabel
 @onready var _west_discard_zone: DiscardZone = %WestDiscardZone
 
+@onready var _east_portrait_frame: PanelContainer = %EastPortraitFrame
+@onready var _east_portrait_texture: TextureRect = %EastPortraitTexture
 @onready var _east_seat_name_label: Label = %EastSeatNameLabel
 @onready var _east_meta_label: Label = %EastMetaLabel
 @onready var _east_discard_zone: DiscardZone = %EastDiscardZone
@@ -77,27 +84,23 @@ const SEAT_LABEL_KEYS: Dictionary = {
 @onready var _sort_sets_button: Button = %SortSetsButton
 @onready var _rack_view: RackView = %RackView
 @onready var _spotlight_overlay: SpotlightOverlay = %SpotlightOverlay
-
-@onready var _completion_overlay: Control = %CompletionOverlay
-@onready var _completion_title_label: Label = %CompletionTitleLabel
-@onready var _completion_summary_label: Label = %CompletionSummaryLabel
-@onready var _completion_stats_label: Label = %CompletionStatsLabel
-@onready var _back_to_tutorials_button: Button = %BackToTutorialsButton
-@onready var _replay_tutorial_button: Button = %ReplayTutorialButton
-@onready var _next_tutorial_button: Button = %NextTutorialButton
+@onready var _win_celebration: Control = %WinCelebration
 
 var _bridge: RefCounted = null
 var _tutorial_id: String = "classic_basics"
 var _ordered_tutorial_ids: PackedStringArray = []
 var _state: Dictionary = {}
 var _meld_card_nodes: Dictionary = {}
+var _seat_portraits: Dictionary = {}
 var _last_completion_summary_tr: String = ""
 var _last_completion_summary_en: String = ""
 var _override_spotlight: Dictionary = {}
+var _completion_celebration_shown: bool = false
 
 
 func _ready() -> void:
 	_tutorial_id = ShortcutManager.pending_tutorial_id
+	_seat_portraits = PortraitCatalog.assign_seat_portraits(PortraitCatalog.get_player_portrait_id())
 	_apply_static_styles()
 	_connect_signals()
 	_initialize_bridge()
@@ -130,13 +133,12 @@ func _apply_static_styles() -> void:
 	_real_okey_info_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
 	_table_melds_threshold_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
 	_table_melds_empty_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
-	_completion_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
-	_completion_stats_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 
 
 func _connect_signals() -> void:
 	_back_to_list_button.pressed.connect(_on_back_to_list_pressed)
 	_lang_toggle_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		I18nManager.toggle_locale()
 		_lang_toggle_button.release_focus()
 	)
@@ -169,9 +171,9 @@ func _connect_signals() -> void:
 		_update_action_button_states()
 	)
 
-	_back_to_tutorials_button.pressed.connect(_on_back_to_list_pressed)
-	_replay_tutorial_button.pressed.connect(_on_reset_pressed)
-	_next_tutorial_button.pressed.connect(_on_next_tutorial_pressed)
+	_win_celebration.connect("next_tutorial_requested", _on_next_tutorial_pressed)
+	_win_celebration.connect("play_again_requested", _on_reset_pressed)
+	_win_celebration.connect("tutorial_menu_requested", _on_back_to_list_pressed)
 
 	get_viewport().size_changed.connect(func() -> void:
 		call_deferred("_refresh_spotlight")
@@ -239,11 +241,6 @@ func _refresh_localized_chrome() -> void:
 	_sort_runs_button.text = tr("ACTION_SORT_RUNS")
 	_sort_sets_button.text = tr("ACTION_SORT_SETS")
 
-	_completion_title_label.text = tr("TUTORIAL_COMPLETE_TITLE")
-	_back_to_tutorials_button.text = tr("TUTORIAL_COMPLETE_MENU")
-	_replay_tutorial_button.text = tr("ACTION_REPLAY")
-	_next_tutorial_button.text = tr("TUTORIAL_COMPLETE_NEXT")
-
 
 func _start_tutorial(tutorial_id: String) -> void:
 	_tutorial_id = tutorial_id
@@ -251,7 +248,8 @@ func _start_tutorial(tutorial_id: String) -> void:
 	_override_spotlight = {}
 	_last_completion_summary_tr = ""
 	_last_completion_summary_en = ""
-	_completion_overlay.visible = false
+	_completion_celebration_shown = false
+	_win_celebration.call("hide_silent")
 	_hide_feedback()
 
 	if _bridge == null:
@@ -331,9 +329,11 @@ func _render_state() -> void:
 
 	if completed:
 		_spotlight_overlay.clear_spotlight()
-		_present_completion_overlay(desc, progress)
+		if not _completion_celebration_shown:
+			_completion_celebration_shown = true
+			_present_completion_celebration(desc, progress)
 	else:
-		_completion_overlay.visible = false
+		_win_celebration.call("hide_silent")
 		call_deferred("_refresh_spotlight")
 
 
@@ -375,6 +375,29 @@ func _render_seats(table: Dictionary, is_101: bool, is_partnership: bool) -> voi
 	var west: Dictionary = seat_map.get("west", {})
 	var east: Dictionary = seat_map.get("east", {})
 	var south: Dictionary = seat_map.get("south", {})
+	var current_turn := String(table.get("current_turn", "south"))
+
+	PortraitCatalog.style_portrait_frame(
+		_north_portrait_frame,
+		_north_portrait_texture,
+		String(_seat_portraits.get("north", PortraitCatalog.DEFAULT_PORTRAIT_ID)),
+		36,
+		current_turn == "north"
+	)
+	PortraitCatalog.style_portrait_frame(
+		_west_portrait_frame,
+		_west_portrait_texture,
+		String(_seat_portraits.get("west", PortraitCatalog.DEFAULT_PORTRAIT_ID)),
+		36,
+		current_turn == "west"
+	)
+	PortraitCatalog.style_portrait_frame(
+		_east_portrait_frame,
+		_east_portrait_texture,
+		String(_seat_portraits.get("east", PortraitCatalog.DEFAULT_PORTRAIT_ID)),
+		36,
+		current_turn == "east"
+	)
 
 	_north_partner_badge.visible = is_partnership and bool(north.get("is_partner_of_south", false))
 	_north_meta_label.text = _format_seat_meta(north, is_101)
@@ -383,7 +406,7 @@ func _render_seats(table: Dictionary, is_101: bool, is_partnership: bool) -> voi
 
 	var can_draw_discard := bool(table.get("can_draw_from_discard", false))
 	var can_south_discard := (
-		String(table.get("current_turn", "")) == "south"
+		current_turn == "south"
 		and String(table.get("turn_phase", "")) == "must_discard"
 	)
 
@@ -670,9 +693,12 @@ func _resolve_spotlight_rect(spot: Dictionary) -> Rect2:
 func _submit_tutorial_action(action_dict: Dictionary) -> void:
 	if _bridge == null or _state.is_empty():
 		return
+	var inner_action: Dictionary = action_dict.get("action", {}) if action_dict.get("action", null) is Dictionary else {}
+	var action_name := String(inner_action.get("action", ""))
 	var raw := String(_bridge.call("submit_tutorial_action_json", JSON.stringify(action_dict)))
 	var parsed := _parse_json_dict(raw)
 	if not bool(parsed.get("ok", false)):
+		AudioManager.play_guard_warn()
 		_show_feedback(String(parsed.get("error", "")), "warn")
 		return
 
@@ -685,6 +711,7 @@ func _submit_tutorial_action(action_dict: Dictionary) -> void:
 
 	match outcome_kind:
 		"wrong_move":
+			AudioManager.play_guard_warn()
 			var fb := String(outcome.get("feedback_tr", "")) if is_tr else String(outcome.get("feedback_en", ""))
 			var spot: Variant = outcome.get("spotlight", null)
 			if spot is Dictionary:
@@ -693,6 +720,7 @@ func _submit_tutorial_action(action_dict: Dictionary) -> void:
 			_play_instruction_shake()
 			_render_state()
 		"advanced":
+			_play_action_sfx(action_name)
 			_override_spotlight = {}
 			_hide_feedback()
 			_render_state()
@@ -707,6 +735,22 @@ func _submit_tutorial_action(action_dict: Dictionary) -> void:
 				int(outcome.get("hints_used", 0))
 			)
 			_render_state()
+
+
+func _play_action_sfx(action_name: String) -> void:
+	match action_name:
+		"draw_from_stock", "draw_from_discard":
+			AudioManager.play_tile_draw()
+		"discard":
+			AudioManager.play_tile_discard()
+		"declare_indicator":
+			AudioManager.play_indicator_declare()
+		"open_series", "open_pairs", "lay_off":
+			AudioManager.play_meld_open()
+		"finish_round":
+			AudioManager.play_round_win()
+		_:
+			AudioManager.play_tile_select()
 
 
 func _build_variant_action(action_name: String, payload: Variant = null) -> Dictionary:
@@ -749,6 +793,7 @@ func _on_finish_classic_pressed() -> void:
 	if not finish_ids.has(tile_id) and not finish_ids.is_empty():
 		tile_id = int(finish_ids[0])
 	if tile_id < 0:
+		AudioManager.play_guard_warn()
 		_show_feedback(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
 		return
 	_submit_tutorial_action({
@@ -761,6 +806,7 @@ func _on_discard_focused_pressed() -> void:
 	_discard_button.release_focus()
 	var tile_id := _rack_view.get_focused_tile_id()
 	if tile_id < 0:
+		AudioManager.play_guard_warn()
 		_show_feedback(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
 		return
 	_submit_tile_discard_or_finish(tile_id)
@@ -805,6 +851,7 @@ func _on_open_series_pressed() -> void:
 				})
 				return
 	if groups.is_empty():
+		AudioManager.play_guard_warn()
 		_show_feedback(tr("TABLE_101_GROUP_SERIES_HINT"), "warn")
 		return
 	_submit_tutorial_action({
@@ -827,6 +874,7 @@ func _on_open_pairs_pressed() -> void:
 			})
 			return
 	if pairs.is_empty():
+		AudioManager.play_guard_warn()
 		_show_feedback(tr("TABLE_101_GROUP_PAIRS_HINT"), "warn")
 		return
 	_submit_tutorial_action({
@@ -856,6 +904,7 @@ func _on_lay_off_pressed() -> void:
 			_submit_lay_off(int(tile_key), int(first.get("meld_id", 0)), String(first.get("placement", "extend_run_high")))
 			return
 
+	AudioManager.play_guard_warn()
 	_show_feedback(tr("TUTORIAL_CLICK_SPOTLIGHT_HINT"), "warn")
 
 
@@ -886,6 +935,7 @@ func _on_table_meld_clicked(meld_id: int) -> void:
 				_submit_lay_off(int(tile_key), meld_id, String(target.get("placement", "extend_run_high")))
 				return
 
+	AudioManager.play_guard_warn()
 	_show_feedback(tr("TUTORIAL_CLICK_SPOTLIGHT_HINT"), "warn")
 
 
@@ -922,6 +972,7 @@ func _on_sort_runs_pressed() -> void:
 	var raw := String(_bridge.call("sort_tutorial_rack_json", "runs"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_tile_sort()
 		_state = parsed
 		_render_state()
 
@@ -933,6 +984,7 @@ func _on_sort_sets_pressed() -> void:
 	var raw := String(_bridge.call("sort_tutorial_rack_json", "sets"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_tile_sort()
 		_state = parsed
 		_render_state()
 
@@ -944,9 +996,11 @@ func _on_tutorial_hint_pressed() -> void:
 	var raw := String(_bridge.call("request_tutorial_hint_json"))
 	var parsed := _parse_json_dict(raw)
 	if not bool(parsed.get("ok", false)):
+		AudioManager.play_guard_warn()
 		_show_feedback(String(parsed.get("error", "")), "warn")
 		return
 
+	AudioManager.play_tile_select()
 	var hint: Dictionary = parsed.get("hint", {})
 	var progress: Dictionary = parsed.get("progress", {})
 	if not progress.is_empty():
@@ -973,13 +1027,15 @@ func _on_tutorial_hint_pressed() -> void:
 
 
 func _on_reset_pressed() -> void:
+	AudioManager.play_tile_select()
 	_reset_button.release_focus()
 	if _bridge == null:
 		return
 	_override_spotlight = {}
 	_last_completion_summary_tr = ""
 	_last_completion_summary_en = ""
-	_completion_overlay.visible = false
+	_completion_celebration_shown = false
+	_win_celebration.call("hide_silent")
 	_hide_feedback()
 	var raw := String(_bridge.call("reset_tutorial_json"))
 	var parsed := _parse_json_dict(raw)
@@ -989,10 +1045,12 @@ func _on_reset_pressed() -> void:
 
 
 func _on_back_to_list_pressed() -> void:
+	AudioManager.play_tile_select()
 	get_tree().change_scene_to_file(TUTORIAL_MENU_SCENE_PATH)
 
 
 func _on_next_tutorial_pressed() -> void:
+	AudioManager.play_tile_select()
 	var next_id := _find_next_tutorial_id()
 	if not next_id.is_empty():
 		_start_tutorial(next_id)
@@ -1000,19 +1058,26 @@ func _on_next_tutorial_pressed() -> void:
 		_on_back_to_list_pressed()
 
 
-func _present_completion_overlay(desc: Dictionary, progress: Dictionary) -> void:
-	var is_tr := I18nManager.get_locale() == "tr"
-	var summary := _last_completion_summary_tr if is_tr else _last_completion_summary_en
-	if summary.is_empty():
-		summary = String(desc.get("title_tr", _tutorial_id)) if is_tr else String(desc.get("title_en", _tutorial_id))
-	_completion_summary_label.text = summary
-	_completion_stats_label.text = tr("TUTORIAL_STATS_FORMAT") % [
-		int(progress.get("mistakes_made", 0)),
-		int(progress.get("hints_used", 0)),
-	]
-	var next_id := _find_next_tutorial_id()
-	_next_tutorial_button.visible = not next_id.is_empty()
-	_completion_overlay.visible = true
+func _present_completion_celebration(desc: Dictionary, progress: Dictionary) -> void:
+	AudioManager.play_round_win()
+	var title_tr := String(desc.get("title_tr", _tutorial_id))
+	var title_en := String(desc.get("title_en", _tutorial_id))
+	var summary_tr := _last_completion_summary_tr if not _last_completion_summary_tr.is_empty() else String(desc.get("summary_tr", title_tr))
+	var summary_en := _last_completion_summary_en if not _last_completion_summary_en.is_empty() else String(desc.get("summary_en", title_en))
+	var mistakes := int(progress.get("mistakes_made", 0))
+	var hints_used := int(progress.get("hints_used", 0))
+	var has_next := not _find_next_tutorial_id().is_empty()
+	_win_celebration.call(
+		"present_tutorial_complete",
+		title_tr,
+		title_en,
+		summary_tr,
+		summary_en,
+		mistakes,
+		hints_used,
+		has_next,
+		PortraitCatalog.get_player_portrait_id()
+	)
 
 
 func _find_next_tutorial_id() -> String:
@@ -1065,6 +1130,8 @@ func _hide_feedback() -> void:
 
 
 func _play_instruction_shake() -> void:
+	if ThemeManager.is_reduced_motion():
+		return
 	var base_x := _instruction_panel.position.x
 	var tween := create_tween()
 	tween.tween_property(_instruction_panel, "position:x", base_x - 8.0, 0.04)

@@ -52,6 +52,19 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 11
 text = "GİZLİLİK PERDESİ"
 
+[node name="CurtainPortraitFrame" type="PanelContainer" parent="CenterBox/CurtainCard/CurtainVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="CurtainPortraitTexture" type="TextureRect" parent="CenterBox/CurtainCard/CurtainVBox/CurtainPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="PassToLabel" type="Label" parent="CenterBox/CurtainCard/CurtainVBox"]
 unique_name_in_owner = true
 layout_mode = 2

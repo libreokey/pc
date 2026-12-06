@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Portrait 06 - Defne">
+  <defs>
+    <clipPath id="c6"><circle cx="64" cy="64" r="56"/></clipPath>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="#1E242B" stroke="#D4845A" stroke-width="4"/>
+  <g clip-path="url(#c6)">
+    <rect x="8" y="8" width="112" height="112" fill="#2A362F"/>
+    <circle cx="64" cy="40" r="46" fill="#3B4D42" opacity="0.55"/>
+    <!-- High bun -->
+    <circle cx="64" cy="26" r="12" fill="#462F24"/>
+    <!-- Terracotta top & ivory collar -->
+    <path d="M22 124 C26 94 42 86 64 86 C86 86 102 94 106 124 Z" fill="#C46B48"/>
+    <path d="M50 86 Q64 98 78 86" fill="none" stroke="#F4EFE6" stroke-width="3.5"/>
+    <rect x="56" y="74" width="16" height="16" rx="6" fill="#CFA07B"/>
+    <!-- Head & ears -->
+    <circle cx="41" cy="62" r="5.5" fill="#C99872"/>
+    <circle cx="87" cy="62" r="5.5" fill="#C99872"/>
+    <ellipse cx="64" cy="59" rx="22" ry="23" fill="#DCAC87"/>
+    <!-- Hair & olive bandana -->
+    <path d="M41 55 C41 34 54 30 64 30 C74 30 87 34 87 55 C80 46 72 44 64 44 C56 44 48 46 41 55 Z" fill="#462F24"/>
+    <path d="M42 44 Q64 34 86 44 L85 50 Q64 41 43 50 Z" fill="#4CAF7D"/>
+    <circle cx="77" cy="44" r="3" fill="#F4EFE6"/>
+    <!-- Eyes & gentle smile -->
+    <circle cx="55" cy="59" r="2.8" fill="#1E242B"/>
+    <circle cx="73" cy="59" r="2.8" fill="#1E242B"/>
+    <circle cx="56" cy="58" r="1" fill="#F4EFE6"/>
+    <circle cx="74" cy="58" r="1" fill="#F4EFE6"/>
+    <path d="M56 70 Q64 76 72 70" fill="none" stroke="#8A4B3C" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

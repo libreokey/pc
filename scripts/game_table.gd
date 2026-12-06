@@ -2,6 +2,7 @@ extends Control
 ## 2D Okey Game Table controller for Klasik Okey and 101 Okey (Katlamasız/Katlamalı),
 ## Solo 4p & 2v2 Ortili partnership tables, Single-Player offline 3-tier AI (`libreokey-ai`),
 ## Hotseat local pass-and-play (1..=4 humans + AI fill + Privacy Curtain & optional PIN),
+## CC0 seat portraits, AudioManager SFX, 2D WinCelebration overlay,
 ## live AI move hints (`[H]`), keyboard navigation, and configurable 101 `işler taş` move guard.
 
 const BRIDGE_CLASS_NAME := &"LibreOkeyBridge"
@@ -35,22 +36,29 @@ const AI_DIFF_KEYS: Dictionary = {
 @onready var _hide_hand_button: Button = %HideHandButton
 @onready var _guard_mode_label: Label = %GuardModeLabel
 @onready var _guard_mode_option: OptionButton = %GuardModeOption
+@onready var _audio_mute_button: Button = %AudioMuteButton
 @onready var _shortcut_hints_toggle: CheckButton = %ShortcutHintsToggle
 @onready var _colorblind_toggle: CheckButton = %ColorblindToggle
 @onready var _lang_toggle_button: Button = %LangToggleButton
 @onready var _new_round_button: Button = %NewRoundButton
 
 @onready var _felt_table_panel: PanelContainer = %FeltTablePanel
+@onready var _north_portrait_frame: PanelContainer = %NorthPortraitFrame
+@onready var _north_portrait_texture: TextureRect = %NorthPortraitTexture
 @onready var _north_seat_name_label: Label = %NorthSeatNameLabel
 @onready var _north_partner_badge: PanelContainer = %NorthPartnerBadge
 @onready var _north_partner_badge_label: Label = %NorthPartnerBadgeLabel
 @onready var _north_meta_label: Label = %NorthMetaLabel
 @onready var _north_discard_zone: DiscardZone = %NorthDiscardZone
 
+@onready var _west_portrait_frame: PanelContainer = %WestPortraitFrame
+@onready var _west_portrait_texture: TextureRect = %WestPortraitTexture
 @onready var _west_seat_name_label: Label = %WestSeatNameLabel
 @onready var _west_meta_label: Label = %WestMetaLabel
 @onready var _west_discard_zone: DiscardZone = %WestDiscardZone
 
+@onready var _east_portrait_frame: PanelContainer = %EastPortraitFrame
+@onready var _east_portrait_texture: TextureRect = %EastPortraitTexture
 @onready var _east_seat_name_label: Label = %EastSeatNameLabel
 @onready var _east_meta_label: Label = %EastMetaLabel
 @onready var _east_discard_zone: DiscardZone = %EastDiscardZone
@@ -90,6 +98,8 @@ const AI_DIFF_KEYS: Dictionary = {
 @onready var _shortcuts_help_button: Button = %ShortcutsHelpButton
 
 @onready var _rack_view: RackView = %RackView
+@onready var _south_portrait_frame: PanelContainer = %SouthPortraitFrame
+@onready var _south_portrait_texture: TextureRect = %SouthPortraitTexture
 @onready var _south_seat_label: Label = %SouthSeatLabel
 @onready var _south_team_badge: PanelContainer = %SouthTeamBadge
 @onready var _south_team_badge_label: Label = %SouthTeamBadgeLabel
@@ -105,6 +115,7 @@ const AI_DIFF_KEYS: Dictionary = {
 
 @onready var _shortcuts_overlay: Control = %ShortcutsOverlay
 @onready var _hotseat_curtain: Control = %HotseatCurtain
+@onready var _win_celebration: Control = %WinCelebration
 @onready var _opponent_step_timer: Timer = %OpponentStepTimer
 
 var _bridge: RefCounted = null
@@ -116,6 +127,8 @@ var _folding_mode: String = "non_folding"
 var _ai_difficulty: String = ShortcutManager.AI_DIFFICULTY_MEDIUM
 var _hotseat_config: Dictionary = {}
 var _seed: int = 2026
+var _seat_portraits: Dictionary = {}
+var _round_celebration_shown: bool = false
 
 var _pending_guard_tile_id: int = -1
 var _highlighted_meld_ids: Dictionary = {}
@@ -182,7 +195,12 @@ func _connect_signals() -> void:
 	_back_to_menu_button.pressed.connect(_on_back_to_menu_pressed)
 	_hide_hand_button.pressed.connect(_on_hide_hand_pressed)
 	_new_round_button.pressed.connect(_on_new_round_pressed)
+	_audio_mute_button.toggled.connect(func(muted: bool) -> void:
+		AudioManager.set_muted(muted)
+		_audio_mute_button.release_focus()
+	)
 	_lang_toggle_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		I18nManager.toggle_locale()
 		_lang_toggle_button.release_focus()
 	)
@@ -224,12 +242,18 @@ func _connect_signals() -> void:
 	_guard_cancel_button.pressed.connect(_on_guard_cancel_pressed)
 	_guard_force_discard_button.pressed.connect(_on_guard_force_discard_pressed)
 	_hotseat_curtain.connect("unlock_requested", _on_hotseat_curtain_unlock_requested)
+	_win_celebration.connect("play_again_requested", _on_new_round_pressed)
+	_win_celebration.connect("main_menu_requested", _on_back_to_menu_pressed)
 	_opponent_step_timer.timeout.connect(_on_opponent_step_timeout)
 
 	ThemeManager.theme_changed.connect(func(_enabled: bool) -> void:
 		_sync_settings_controls()
 		_rack_view.refresh_theme()
 		_render_snapshot()
+	)
+	AudioManager.audio_settings_changed.connect(func(_vol: float, _muted: bool) -> void:
+		_sync_settings_controls()
+		_refresh_audio_mute_label()
 	)
 	I18nManager.locale_changed.connect(func(_locale: String) -> void:
 		_populate_guard_mode_options()
@@ -265,6 +289,7 @@ func _populate_guard_mode_options() -> void:
 
 
 func _sync_settings_controls() -> void:
+	_audio_mute_button.set_pressed_no_signal(AudioManager.is_muted())
 	_colorblind_toggle.set_pressed_no_signal(ThemeManager.is_colorblind_mode())
 	_shortcut_hints_toggle.set_pressed_no_signal(ShortcutManager.is_shortcut_hints_enabled())
 	_guard_mode_option.select(ShortcutManager.guard_mode_index())
@@ -273,10 +298,15 @@ func _sync_settings_controls() -> void:
 	_guard_mode_option.visible = is_101
 
 
+func _refresh_audio_mute_label() -> void:
+	_audio_mute_button.text = tr("AUDIO_MUTE_ON") if AudioManager.is_muted() else tr("AUDIO_MUTE_OFF")
+
+
 func _refresh_localized_labels() -> void:
 	_back_to_menu_button.text = "← %s" % tr("ACTION_BACK_TO_MENU")
 	_hide_hand_button.text = tr("ACTION_HIDE_HAND")
 	_guard_mode_label.text = "%s:" % tr("SETTING_101_GUARD_MODE")
+	_refresh_audio_mute_label()
 	_shortcut_hints_toggle.text = tr("SETTING_SHORTCUT_HINTS_SHORT")
 	_colorblind_toggle.text = tr("SETTING_COLORBLIND_SHORT")
 	_lang_toggle_button.text = I18nManager.get_locale().to_upper()
@@ -308,14 +338,39 @@ func _refresh_localized_labels() -> void:
 	_guard_force_discard_button.text = tr("ACTION_DISCARD_ANYWAY")
 
 
+func _resolve_seat_portraits() -> Dictionary:
+	var overrides: Dictionary = {}
+	if _session_kind == ShortcutManager.SESSION_KIND_HOTSEAT and not _hotseat_config.is_empty():
+		var cfg_map: Variant = _hotseat_config.get("seat_portraits", null)
+		if cfg_map is Dictionary:
+			for seat_key in cfg_map.keys():
+				overrides[String(seat_key)] = String(cfg_map[seat_key])
+		var seats_cfg: Variant = _hotseat_config.get("seats", null)
+		if seats_cfg is Array:
+			for entry in seats_cfg:
+				if entry is Dictionary and entry.has("seat") and entry.has("portrait_id"):
+					var sk := String(entry["seat"])
+					var pid := String(entry["portrait_id"]).strip_edges()
+					if not pid.is_empty():
+						overrides[sk] = pid
+	return PortraitCatalog.assign_seat_portraits(
+		PortraitCatalog.get_player_portrait_id(),
+		overrides,
+		_seed
+	)
+
+
 func _start_new_session() -> void:
 	_opponent_step_timer.stop()
 	_highlighted_meld_ids.clear()
 	_recommended_tile_id = -1
 	_pending_guard_tile_id = -1
+	_round_celebration_shown = false
 	_guard_modal_backdrop.visible = false
 	_clear_hint_banner()
 	_hotseat_curtain.call("hide_curtain")
+	_win_celebration.call("hide_silent")
+	_seat_portraits = _resolve_seat_portraits()
 
 	if _bridge == null:
 		_set_banner(tr("CORE_FALLBACK_HINT"), "warn")
@@ -399,9 +454,9 @@ func _render_snapshot() -> void:
 	# Indicator & Real Okey
 	_render_indicator_and_stock()
 
-	# Seats & discard zones (rotated relative to viewer seat in Hotseat!)
+	# Seats, portraits & discard zones (rotated relative to viewer seat in Hotseat!)
 	var viewer_seat := _resolve_viewer_seat()
-	_render_seats(is_101, is_partnership, is_hotseat, viewer_seat, curtain_required)
+	_render_seats(is_101, is_partnership, is_hotseat, viewer_seat, curtain_required, current_turn, phase)
 
 	# 101 Table melds
 	_table_melds_section.visible = is_101
@@ -412,7 +467,8 @@ func _render_snapshot() -> void:
 	if is_hotseat and curtain_required and phase != "finished":
 		_rack_view.clear_rack_display()
 		_clear_hint_banner()
-		_hotseat_curtain.call("present_for_seat", current_turn, current_turn_name, current_turn_has_pin)
+		var turn_portrait := String(_seat_portraits.get(current_turn, PortraitCatalog.get_player_portrait_id()))
+		_hotseat_curtain.call("present_for_seat", current_turn, current_turn_name, current_turn_has_pin, turn_portrait)
 		_set_banner(tr("HOTSEAT_CURTAIN_LOCKED_BANNER"), "warn")
 	else:
 		_hotseat_curtain.call("hide_curtain")
@@ -428,6 +484,11 @@ func _render_snapshot() -> void:
 	if phase == "finished":
 		_opponent_step_timer.stop()
 		_render_round_outcome_banner()
+		if not _round_celebration_shown:
+			_round_celebration_shown = true
+			if _snapshot_has_winner():
+				AudioManager.play_round_win()
+			_win_celebration.call("present_round_outcome", _snapshot, _seat_portraits)
 	elif not current_turn_is_human:
 		var seat_info := _find_seat_entry(current_turn)
 		var seat_diff := String(seat_info.get("ai_difficulty", ai_diff_str))
@@ -436,6 +497,17 @@ func _render_snapshot() -> void:
 		_set_banner(tr("AI_THINKING_BANNER") % [actor_label, seat_diff_label], "info")
 		if _opponent_step_timer.is_stopped():
 			_opponent_step_timer.start()
+
+
+func _snapshot_has_winner() -> bool:
+	var outcome: Variant = _snapshot.get("outcome", null)
+	if not (outcome is Dictionary):
+		return false
+	var inner: Variant = outcome.get("outcome", {})
+	if inner is Dictionary:
+		var kind := String(inner.get("outcome", ""))
+		return kind == "won" or kind == "win"
+	return false
 
 
 func _resolve_viewer_seat() -> String:
@@ -500,7 +572,9 @@ func _render_seats(
 	is_partnership: bool,
 	is_hotseat: bool,
 	viewer_seat: String,
-	curtain_required: bool
+	curtain_required: bool,
+	current_turn: String,
+	phase: String
 ) -> void:
 	var seats: Array = _snapshot.get("seats", [])
 	var seat_map: Dictionary = {}
@@ -518,6 +592,36 @@ func _render_seats(
 	var right: Dictionary = seat_map.get(right_key, {})
 	var top: Dictionary = seat_map.get(top_key, {})
 	var left: Dictionary = seat_map.get(left_key, {})
+
+	var is_active_round := phase != "finished"
+	PortraitCatalog.style_portrait_frame(
+		_south_portrait_frame,
+		_south_portrait_texture,
+		String(_seat_portraits.get(bottom_key, PortraitCatalog.DEFAULT_PORTRAIT_ID)),
+		32,
+		is_active_round and current_turn == bottom_key
+	)
+	PortraitCatalog.style_portrait_frame(
+		_east_portrait_frame,
+		_east_portrait_texture,
+		String(_seat_portraits.get(right_key, PortraitCatalog.DEFAULT_PORTRAIT_ID)),
+		42,
+		is_active_round and current_turn == right_key
+	)
+	PortraitCatalog.style_portrait_frame(
+		_north_portrait_frame,
+		_north_portrait_texture,
+		String(_seat_portraits.get(top_key, PortraitCatalog.DEFAULT_PORTRAIT_ID)),
+		42,
+		is_active_round and current_turn == top_key
+	)
+	PortraitCatalog.style_portrait_frame(
+		_west_portrait_frame,
+		_west_portrait_texture,
+		String(_seat_portraits.get(left_key, PortraitCatalog.DEFAULT_PORTRAIT_ID)),
+		42,
+		is_active_round and current_turn == left_key
+	)
 
 	_south_seat_label.text = _format_seat_heading(bottom, bottom_key, is_hotseat, true)
 	_east_seat_name_label.text = _format_seat_heading(right, right_key, is_hotseat, false)
@@ -802,6 +906,10 @@ func _input(event: InputEvent) -> void:
 	if not key_event.pressed or key_event.echo:
 		return
 
+	# Win celebration overlay active: let WinCelebration handle Esc / Space / buttons.
+	if _win_celebration.visible:
+		return
+
 	# Hotseat Privacy Curtain active: let PIN LineEdit / Ready button handle all keys.
 	if _hotseat_curtain.visible:
 		return
@@ -825,6 +933,7 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if _is_question_mark_key(key_event):
+		AudioManager.play_tile_select()
 		_shortcuts_overlay.call("toggle_overlay")
 		get_viewport().set_input_as_handled()
 		return
@@ -902,6 +1011,7 @@ func _on_hotseat_curtain_unlock_requested(seat: String, pin: String) -> void:
 
 func _on_hide_hand_pressed() -> void:
 	_hide_hand_button.release_focus()
+	AudioManager.play_tile_select()
 	if _bridge == null:
 		return
 	var raw := String(_bridge.call("lock_hotseat_curtain_json"))
@@ -916,11 +1026,13 @@ func _on_hide_hand_pressed() -> void:
 # -----------------------------------------------------------------------------
 
 func _on_back_to_menu_pressed() -> void:
+	AudioManager.play_tile_select()
 	_opponent_step_timer.stop()
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
 
 func _on_new_round_pressed() -> void:
+	AudioManager.play_tile_select()
 	_new_round_button.release_focus()
 	_seed += 1
 	ShortcutManager.pending_seed = _seed
@@ -936,6 +1048,7 @@ func _on_rack_tile_move_requested(from_row: int, from_col: int, to_row: int, to_
 		_snapshot = parsed
 		_render_snapshot()
 	else:
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 
 
@@ -959,6 +1072,7 @@ func _on_draw_stock_pressed() -> void:
 	var raw := String(_bridge.call("draw_from_stock_json"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_tile_draw()
 		_highlighted_meld_ids.clear()
 		_recommended_tile_id = -1
 		_clear_hint_banner()
@@ -966,6 +1080,7 @@ func _on_draw_stock_pressed() -> void:
 		_render_snapshot()
 		_set_banner(tr("TABLE_BANNER_DRAWN_STOCK"), "info")
 	else:
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 
 
@@ -976,6 +1091,7 @@ func _on_draw_discard_pressed() -> void:
 	var raw := String(_bridge.call("draw_from_discard_json"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_tile_draw()
 		_highlighted_meld_ids.clear()
 		_recommended_tile_id = -1
 		_clear_hint_banner()
@@ -983,6 +1099,7 @@ func _on_draw_discard_pressed() -> void:
 		_render_snapshot()
 		_set_banner(tr("TABLE_BANNER_DRAWN_DISCARD"), "info")
 	else:
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 
 
@@ -990,6 +1107,7 @@ func _on_discard_focused_pressed() -> void:
 	_discard_button.release_focus()
 	var focused_id := _rack_view.get_focused_tile_id()
 	if focused_id < 0:
+		AudioManager.play_guard_warn()
 		_set_banner(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
 		return
 	# In Classic mode, if focused tile is a legal winning finish tile, finish the round cleanly!
@@ -1011,6 +1129,7 @@ func _attempt_discard(tile_id: int, force_override: bool = false) -> void:
 	var raw := String(_bridge.call("discard_tile_json", tile_id, should_force))
 	var parsed := _parse_json_dict(raw)
 	if not bool(parsed.get("ok", false)):
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 		return
 
@@ -1026,16 +1145,23 @@ func _attempt_discard(tile_id: int, force_override: bool = false) -> void:
 	_clear_hint_banner()
 	var penalty := int(parsed.get("penalty_applied", 0))
 	_snapshot = parsed.get("snapshot", _snapshot)
+
+	if penalty > 0:
+		AudioManager.play_guard_warn()
+	elif String(_snapshot.get("turn_phase", "")) != "finished":
+		AudioManager.play_tile_discard()
+
 	_render_snapshot()
 
 	if not bool(_snapshot.get("curtain_required", false)):
 		if penalty > 0:
 			_set_banner(tr("TABLE_BANNER_DISCARDED_WITH_PENALTY") % penalty, "danger")
-		elif bool(_snapshot.get("current_turn_is_human", false)):
+		elif bool(_snapshot.get("current_turn_is_human", false)) and String(_snapshot.get("turn_phase", "")) != "finished":
 			_set_banner(tr("TABLE_BANNER_DISCARDED"), "info")
 
 
 func _handle_101_guard_block(tile_id: int, report: Dictionary, guard_mode: String) -> void:
+	AudioManager.play_guard_warn()
 	_highlighted_meld_ids.clear()
 	var target_meld_nums: PackedStringArray = []
 	var targets: Array = report.get("playable_targets", [])
@@ -1074,6 +1200,7 @@ func _build_guard_explanation(report: Dictionary, target_meld_nums: PackedString
 
 
 func _on_guard_cancel_pressed() -> void:
+	AudioManager.play_tile_select()
 	_guard_modal_backdrop.visible = false
 	_pending_guard_tile_id = -1
 	_set_banner(tr("GUARD_CANCELLED_BANNER"), "info")
@@ -1094,11 +1221,13 @@ func _on_declare_indicator_pressed() -> void:
 	var raw := String(_bridge.call("declare_indicator_json"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_indicator_declare()
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
 		_set_banner(tr("TABLE_BANNER_INDICATOR_DECLARED"), "ok")
 	else:
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 
 
@@ -1116,6 +1245,7 @@ func _on_finish_classic_pressed() -> void:
 		_snapshot = parsed
 		_render_snapshot()
 	else:
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 
 
@@ -1125,17 +1255,20 @@ func _on_open_series_pressed() -> void:
 		return
 	var groups := _rack_view.collect_contiguous_groups(3)
 	if groups.is_empty():
+		AudioManager.play_guard_warn()
 		_set_banner(tr("TABLE_101_GROUP_SERIES_HINT"), "warn")
 		return
 	var raw := String(_bridge.call("open_101_series_json", JSON.stringify(groups)))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_meld_open()
 		_highlighted_meld_ids.clear()
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
 		_set_banner(tr("TABLE_101_OPENED_SERIES"), "ok")
 	else:
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 
 
@@ -1145,17 +1278,20 @@ func _on_open_pairs_pressed() -> void:
 		return
 	var pairs := _rack_view.collect_contiguous_pairs()
 	if pairs.is_empty():
+		AudioManager.play_guard_warn()
 		_set_banner(tr("TABLE_101_GROUP_PAIRS_HINT"), "warn")
 		return
 	var raw := String(_bridge.call("open_101_pairs_json", JSON.stringify(pairs)))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_meld_open()
 		_highlighted_meld_ids.clear()
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
 		_set_banner(tr("TABLE_101_OPENED_PAIRS"), "ok")
 	else:
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 
 
@@ -1176,6 +1312,7 @@ func _on_lay_off_focused_pressed() -> void:
 func _on_table_meld_clicked(meld_id: int) -> void:
 	var focused_id := _rack_view.get_focused_tile_id()
 	if focused_id < 0:
+		AudioManager.play_guard_warn()
 		_set_banner(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
 		return
 	_perform_lay_off(focused_id, meld_id, "auto")
@@ -1187,6 +1324,7 @@ func _perform_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
 	var raw := String(_bridge.call("lay_off_101_json", tile_id, meld_id, placement))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_meld_open()
 		_highlighted_meld_ids.clear()
 		_recommended_tile_id = -1
 		_clear_hint_banner()
@@ -1194,6 +1332,7 @@ func _perform_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
 		_render_snapshot()
 		_set_banner(tr("TABLE_101_LAID_OFF") % meld_id, "ok")
 	else:
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 
 
@@ -1204,6 +1343,7 @@ func _on_sort_runs_pressed() -> void:
 	var raw := String(_bridge.call("sort_rack_json", "runs"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_tile_sort()
 		_snapshot = parsed
 		_render_snapshot()
 		_set_banner(tr("TABLE_BANNER_SORTED_RUNS"), "info")
@@ -1216,6 +1356,7 @@ func _on_sort_sets_pressed() -> void:
 	var raw := String(_bridge.call("sort_rack_json", "sets"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		AudioManager.play_tile_sort()
 		_snapshot = parsed
 		_render_snapshot()
 		_set_banner(tr("TABLE_BANNER_SORTED_SETS"), "info")
@@ -1228,9 +1369,11 @@ func _on_hint_pressed() -> void:
 	var raw := String(_bridge.call("get_hint_json"))
 	var parsed := _parse_json_dict(raw)
 	if not bool(parsed.get("ok", false)):
+		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
 		return
 
+	AudioManager.play_tile_select()
 	_last_hint_data = parsed
 
 	var rec_val: Variant = parsed.get("recommended_tile_id", null)
@@ -1277,6 +1420,7 @@ func _clear_hint_banner() -> void:
 
 
 func _on_shortcuts_help_pressed() -> void:
+	AudioManager.play_tile_select()
 	_shortcuts_help_button.release_focus()
 	_shortcuts_overlay.call("toggle_overlay")
 
@@ -1289,10 +1433,18 @@ func _on_opponent_step_timeout() -> void:
 	if current_turn_is_human or phase == "finished":
 		return
 
+	var prev_melds := (_snapshot.get("table_melds", []) as Array).size() + (_snapshot.get("table_pairs", []) as Array).size()
 	var raw := String(_bridge.call("step_ai_turn_json"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
 		_snapshot = parsed.get("snapshot", _snapshot)
+		var next_phase := String(_snapshot.get("turn_phase", ""))
+		var next_melds := (_snapshot.get("table_melds", []) as Array).size() + (_snapshot.get("table_pairs", []) as Array).size()
+		if next_phase != "finished":
+			if next_melds > prev_melds:
+				AudioManager.play_meld_open()
+			else:
+				AudioManager.play_tile_discard()
 		_render_snapshot()
 
 

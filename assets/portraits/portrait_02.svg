@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Portrait 02 - Leyla">
+  <defs>
+    <clipPath id="c2"><circle cx="64" cy="64" r="56"/></clipPath>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="#1E242B" stroke="#C94A4A" stroke-width="4"/>
+  <g clip-path="url(#c2)">
+    <rect x="8" y="8" width="112" height="112" fill="#3A2329"/>
+    <circle cx="64" cy="40" r="44" fill="#542E36" opacity="0.6"/>
+    <!-- Long wavy hair back -->
+    <path d="M32 54 C32 24 96 24 96 54 L99 98 C86 106 42 106 29 98 Z" fill="#2A2024"/>
+    <!-- Crimson tulip shawl & shoulders -->
+    <path d="M22 124 C26 94 42 86 64 86 C86 86 102 94 106 124 Z" fill="#C94A4A"/>
+    <path d="M38 92 Q64 114 90 92 L96 118 Q64 128 32 118 Z" fill="#A53A3A"/>
+    <rect x="56" y="74" width="16" height="16" rx="6" fill="#DDB08B"/>
+    <!-- Gold hoop earrings -->
+    <circle cx="40" cy="69" r="5" fill="none" stroke="#D4A148" stroke-width="2.4"/>
+    <circle cx="88" cy="69" r="5" fill="none" stroke="#D4A148" stroke-width="2.4"/>
+    <!-- Face -->
+    <ellipse cx="64" cy="58" rx="22" ry="24" fill="#E8BF9B"/>
+    <!-- Hair bangs -->
+    <path d="M40 55 C42 32 58 28 74 32 C84 35 88 44 88 55 C80 44 68 41 56 44 C48 46 43 50 40 55 Z" fill="#2A2024"/>
+    <!-- Warm ivory hairband -->
+    <path d="M42 42 Q64 30 86 42" fill="none" stroke="#F4EFE6" stroke-width="4" stroke-linecap="round"/>
+    <!-- Eyes & smile -->
+    <circle cx="55" cy="59" r="2.9" fill="#1E242B"/>
+    <circle cx="73" cy="59" r="2.9" fill="#1E242B"/>
+    <circle cx="56" cy="58" r="1" fill="#F4EFE6"/>
+    <circle cx="74" cy="58" r="1" fill="#F4EFE6"/>
+    <circle cx="48" cy="65" r="3.5" fill="#C94A4A" opacity="0.22"/>
+    <circle cx="80" cy="65" r="3.5" fill="#C94A4A" opacity="0.22"/>
+    <path d="M56 69 Q64 76 72 69" fill="none" stroke="#9B3F3F" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+</svg>

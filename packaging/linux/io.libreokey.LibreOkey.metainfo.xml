@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.libreokey.LibreOkey</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+
+  <name>LibreOkey</name>
+  <summary>Open-source Turkish Okey (Classic &amp; 101) desktop game</summary>
+  <summary xml:lang="tr">Açık kaynak Türk Okey (Klasik ve 101) masaüstü oyunu</summary>
+
+  <description>
+    <p>
+      LibreOkey is a modern, lightweight, open-source Turkish Okey desktop client built with
+      Godot 4.4 and a Rust rules engine (libreokey/core). Play Classic Okey and 101 Okey
+      (Folded and Unfolded) in 4-player Solo or 2v2 Partnership modes against AI bots or
+      in local pass-and-play Hotseat with PIN-protected privacy curtains.
+    </p>
+    <p xml:lang="tr">
+      LibreOkey, Godot 4.4 ve Rust kurallar motoru (libreokey/core) ile geliştirilmiş modern,
+      hafif ve açık kaynaklı bir Türk Okey masaüstü oyunudur. Klasik Okey ve 101 Okey
+      (Katlamalı ve Katlamasız) modlarını Tekli 4 Kişi veya 2v2 Eşli olarak yapay zeka
+      botlarına karşı ya da PIN korumalı yerel Çoklu Oyuncu (Hotseat) kipinde oynayın.
+    </p>
+    <ul>
+      <li>Classic Okey, 101 Unfolded, and 101 Folded with full official rule validation</li>
+      <li>Interactive step-by-step tutorials, keyboard shortcuts, and colorblind-safe tile palettes</li>
+      <li>Original CC0 player portraits, wooden tile sound effects, and reduced-motion accessibility</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">libreokey.desktop</launchable>
+
+  <url type="homepage">https://github.com/libreokey/pc</url>
+  <url type="bugtracker">https://github.com/libreokey/pc/issues</url>
+  <url type="vcs-browser">https://github.com/libreokey/pc</url>
+
+  <developer id="io.libreokey">
+    <name>LibreOkey Contributors</name>
+  </developer>
+
+  <categories>
+    <category>Game</category>
+    <category>BoardGame</category>
+  </categories>
+
+  <provides>
+    <binary>libreokey</binary>
+  </provides>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.1.0" date="2026-12-06">
+      <description>
+        <p>Initial multi-platform desktop release with Classic Okey, 101 Okey, tutorials, Hotseat, portraits, SFX, and win celebration.</p>
+      </description>
+    </release>
+  </releases>
+</component>

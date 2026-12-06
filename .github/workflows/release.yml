@@ -1,0 +1,305 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading v (e.g. 0.1.0)"
+        required: false
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.4.1"
+  GODOT_TAG: "4.4.1-stable"
+  GODOT_TEMPLATE_DIR: "4.4.1.stable"
+
+jobs:
+  build-linux:
+    name: Linux (AppImage, deb, Arch pkg.tar.zst, Fedora rpm)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${{ github.event.inputs.version || '0.1.0' }}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
+      - name: Build stripped Linux GDExtension (.so)
+        working-directory: rust
+        run: cargo build --release
+
+      - name: Verify project integrity
+        run: python3 tools/verify_project.py
+
+      - name: Install Linux packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dpkg-dev rpm zstd curl unzip ca-certificates
+
+      - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
+        run: |
+          mkdir -p .cache/godot "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          curl -fSL -o .cache/godot/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+          unzip -oq .cache/godot/godot.zip -d .cache/godot
+          chmod +x ".cache/godot/Godot_v${GODOT_TAG}_linux.x86_64"
+
+          curl -fSL -o .cache/godot/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+          unzip -oq .cache/godot/templates.tpz -d .cache/godot/templates_tmp
+          cp -r .cache/godot/templates_tmp/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+          rm -rf .cache/godot/templates_tmp .cache/godot/templates.tpz .cache/godot/godot.zip
+
+      - name: Export Godot Linux/X11 release build
+        run: |
+          sed "s/@VERSION@/${{ steps.meta.outputs.version }}/g" packaging/export_presets.cfg.template > export_presets.cfg
+          mkdir -p build/linux
+          GODOT_BIN=".cache/godot/Godot_v${GODOT_TAG}_linux.x86_64"
+          "$GODOT_BIN" --headless --import --quit || true
+          "$GODOT_BIN" --headless --export-release "Linux/X11" build/linux/libreokey.x86_64
+          cp -f rust/target/release/liblibreokey_gdext.so build/linux/liblibreokey_gdext.so
+
+      - name: Download appimagetool
+        run: |
+          curl -fSL -o .cache/appimagetool \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x .cache/appimagetool
+
+      - name: Package AppImage, .deb, Arch .pkg.tar.zst, and Fedora .rpm
+        env:
+          APPIMAGETOOL: ${{ github.workspace }}/.cache/appimagetool
+        run: |
+          mkdir -p dist/linux
+          VERSION="${{ steps.meta.outputs.version }}"
+          bash packaging/linux/build_appimage.sh "$VERSION" build/linux dist/linux
+          bash packaging/linux/build_deb.sh "$VERSION" build/linux dist/linux
+          bash packaging/linux/build_arch_pkg.sh "$VERSION" build/linux dist/linux
+          bash packaging/linux/build_rpm.sh "$VERSION" build/linux dist/linux
+
+      - name: Enforce < 50 MiB budget on all Linux artifacts
+        run: bash tools/check_bundle_size.sh dist/linux
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: libreokey-linux
+          path: dist/linux/*
+          if-no-files-found: error
+
+  build-windows:
+    name: Windows (Inno Setup .exe)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${{ github.event.inputs.version || '0.1.0' }}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
+      - name: Build stripped Windows GDExtension (.dll)
+        working-directory: rust
+        run: cargo build --release
+
+      - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
+        shell: bash
+        run: |
+          mkdir -p .cache/godot "$APPDATA/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          curl -fSL -o .cache/godot/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_win64.exe.zip"
+          unzip -oq .cache/godot/godot.zip -d .cache/godot
+
+          curl -fSL -o .cache/godot/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+          unzip -oq .cache/godot/templates.tpz -d .cache/godot/templates_tmp
+          cp -r .cache/godot/templates_tmp/templates/* "$APPDATA/Godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+          rm -rf .cache/godot/templates_tmp .cache/godot/templates.tpz .cache/godot/godot.zip
+
+      - name: Export Godot Windows Desktop release build
+        shell: bash
+        run: |
+          sed "s/@VERSION@/${{ steps.meta.outputs.version }}/g" packaging/export_presets.cfg.template > export_presets.cfg
+          mkdir -p build/windows dist/windows
+          GODOT_BIN=".cache/godot/Godot_v${GODOT_TAG}_win64_console.exe"
+          if [[ ! -f "$GODOT_BIN" ]]; then
+            GODOT_BIN=".cache/godot/Godot_v${GODOT_TAG}_win64.exe"
+          fi
+          "$GODOT_BIN" --headless --import --quit || true
+          "$GODOT_BIN" --headless --export-release "Windows Desktop" build/windows/LibreOkey.exe
+          cp -f rust/target/release/libreokey_gdext.dll build/windows/libreokey_gdext.dll
+
+      - name: Build Inno Setup installer (.exe)
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          if (-not (Test-Path $iscc)) {
+            choco install -y innosetup
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          $version = "${{ steps.meta.outputs.version }}"
+          $exportDir = (Resolve-Path "build\windows").Path
+          $outputDir = (Resolve-Path "dist\windows").Path
+          & $iscc "/DMyAppVersion=$version" "/DExportDir=$exportDir" "/DOutputDir=$outputDir" "packaging\windows\libreokey.iss"
+
+      - name: Enforce < 50 MiB budget on Windows installer
+        shell: bash
+        run: bash tools/check_bundle_size.sh dist/windows
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libreokey-windows
+          path: dist/windows/*
+          if-no-files-found: error
+
+  build-macos:
+    name: macOS (Universal /Applications .dmg)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${{ github.event.inputs.version || '0.1.0' }}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust stable toolchain (universal macOS targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
+      - name: Build universal stripped macOS GDExtension (.dylib)
+        working-directory: rust
+        run: |
+          cargo build --release --target x86_64-apple-darwin
+          cargo build --release --target aarch64-apple-darwin
+          mkdir -p target/release
+          lipo -create \
+            target/x86_64-apple-darwin/release/liblibreokey_gdext.dylib \
+            target/aarch64-apple-darwin/release/liblibreokey_gdext.dylib \
+            -output target/release/liblibreokey_gdext.dylib
+
+      - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
+        run: |
+          TEMPLATE_ROOT="$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          mkdir -p .cache/godot "$TEMPLATE_ROOT"
+          curl -fSL -o .cache/godot/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_macos.universal.zip"
+          unzip -oq .cache/godot/godot.zip -d .cache/godot
+
+          curl -fSL -o .cache/godot/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+          unzip -oq .cache/godot/templates.tpz -d .cache/godot/templates_tmp
+          cp -r .cache/godot/templates_tmp/templates/* "$TEMPLATE_ROOT/"
+          rm -rf .cache/godot/templates_tmp .cache/godot/templates.tpz .cache/godot/godot.zip
+
+      - name: Export Godot macOS universal .app bundle
+        run: |
+          sed "s/@VERSION@/${{ steps.meta.outputs.version }}/g" packaging/export_presets.cfg.template > export_presets.cfg
+          mkdir -p build/macos dist/macos
+          GODOT_BIN=".cache/godot/Godot.app/Contents/MacOS/Godot"
+          "$GODOT_BIN" --headless --import --quit || true
+          "$GODOT_BIN" --headless --export-release "macOS" build/macos/LibreOkey.app
+
+      - name: Package /Applications .dmg and enforce < 50 MiB budget
+        run: |
+          bash packaging/macos/build_dmg.sh \
+            "${{ steps.meta.outputs.version }}" \
+            build/macos/LibreOkey.app \
+            dist/macos
+
+      - name: Upload macOS release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libreokey-macos
+          path: dist/macos/*
+          if-no-files-found: error
+
+  publish-release:
+    name: Verify All 6 Artifacts & Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [build-linux, build-windows, build-macos]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Verify all 6 target bundles exist and are strictly < 50 MiB
+        run: |
+          ls -lh dist/
+          for pattern in "*.AppImage" "*.deb" "*.pkg.tar.zst" "*.rpm" "*-setup.exe" "*.dmg"; do
+            if ! compgen -G "dist/${pattern}" >/dev/null; then
+              echo "ERROR: expected release artifact matching dist/${pattern} was not produced" >&2
+              exit 1
+            fi
+          done
+          bash tools/check_bundle_size.sh dist/
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Publish GitHub Release on tag push
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "LibreOkey ${GITHUB_REF_NAME}" \
+            --generate-notes

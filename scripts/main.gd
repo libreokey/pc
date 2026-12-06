@@ -3,6 +3,7 @@ extends Control
 ## 1) Single Player offline AI (Klasik / 101 Katlamasız / 101 Katlamalı × 4p / 2v2 × Easy/Medium/Hard)
 ## 2) Hotseat local pass-and-play setup (1..=4 humans + AI fill + optional PIN privacy curtain)
 ## 3) Interactive Spotlight Tutorials (3 Basic + 4 Advanced with local progress badges)
+## 4) CC0 Portrait selector, SFX volume/mute & reduced-motion settings
 ## Plus eye-friendly palette preview & live libreokey/core GDExtension status.
 
 const BRIDGE_CLASS_NAME := &"LibreOkeyBridge"
@@ -53,6 +54,16 @@ const COLOR_LABEL_KEYS: Dictionary = {
 @onready var _tutorial_hub_desc: Label = %TutorialHubDesc
 @onready var _open_tutorial_button: Button = %OpenTutorialButton
 
+@onready var _profile_audio_heading: Label = %ProfileAudioHeading
+@onready var _portrait_label: Label = %PortraitLabel
+@onready var _portrait_selector_row: HFlowContainer = %PortraitSelectorRow
+@onready var _sfx_volume_label: Label = %SfxVolumeLabel
+@onready var _sfx_volume_slider: HSlider = %SfxVolumeSlider
+@onready var _sfx_volume_value_label: Label = %SfxVolumeValueLabel
+@onready var _mute_sfx_button: Button = %MuteSfxButton
+@onready var _test_sfx_button: Button = %TestSfxButton
+@onready var _reduced_motion_toggle: CheckButton = %ReducedMotionToggle
+
 @onready var _table_panel: PanelContainer = %TablePreviewPanel
 @onready var _palette_heading: Label = %PaletteHeading
 @onready var _palette_mode_label: Label = %PaletteModeLabel
@@ -78,6 +89,7 @@ var _launch_variant_id: String = "classic"
 var _launch_folding_mode: String = "non_folding"
 var _launch_play_mode: String = "solo"
 var _launch_ai_difficulty: String = "medium"
+var _selected_portrait_id: String = PortraitCatalog.DEFAULT_PORTRAIT_ID
 var _known_tutorial_ids: PackedStringArray = []
 
 
@@ -87,6 +99,7 @@ func _ready() -> void:
 	_launch_play_mode = ShortcutManager.pending_play_mode
 	_launch_ai_difficulty = ShortcutManager.pending_ai_difficulty
 	_deal_seed = ShortcutManager.pending_seed
+	_selected_portrait_id = PortraitCatalog.get_player_portrait_id()
 
 	_apply_static_styles()
 	_connect_signals()
@@ -112,6 +125,9 @@ func _apply_static_styles() -> void:
 	_ai_difficulty_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_hotseat_hub_desc.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_tutorial_hub_desc.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_portrait_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_sfx_volume_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_sfx_volume_value_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
 	_palette_mode_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
 	_colorblind_hint_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_core_meta_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
@@ -122,39 +138,58 @@ func _connect_signals() -> void:
 	_lang_tr_button.pressed.connect(func() -> void: I18nManager.set_locale("tr"))
 	_lang_en_button.pressed.connect(func() -> void: I18nManager.set_locale("en"))
 	_colorblind_toggle.toggled.connect(func(enabled: bool) -> void: ThemeManager.set_colorblind_mode(enabled))
+	_reduced_motion_toggle.toggled.connect(func(enabled: bool) -> void: ThemeManager.set_reduced_motion(enabled))
+
+	_sfx_volume_slider.value_changed.connect(func(val: float) -> void:
+		AudioManager.set_volume(val / 100.0)
+	)
+	_mute_sfx_button.toggled.connect(func(muted: bool) -> void:
+		AudioManager.set_muted(muted)
+	)
+	_test_sfx_button.pressed.connect(func() -> void:
+		AudioManager.play_meld_open()
+	)
 
 	_launch_classic_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_launch_variant_id = "classic"
 		_launch_folding_mode = "non_folding"
 		_refresh_launcher_section()
 	)
 	_launch_101_non_folding_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_launch_variant_id = "okey101"
 		_launch_folding_mode = "non_folding"
 		_refresh_launcher_section()
 	)
 	_launch_101_folding_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_launch_variant_id = "okey101"
 		_launch_folding_mode = "folding"
 		_refresh_launcher_section()
 	)
 	_launch_mode_solo_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_launch_play_mode = "solo"
 		_refresh_launcher_section()
 	)
 	_launch_mode_partnership_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_launch_play_mode = "partnership"
 		_refresh_launcher_section()
 	)
 	_launch_ai_easy_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_launch_ai_difficulty = ShortcutManager.AI_DIFFICULTY_EASY
 		_refresh_launcher_section()
 	)
 	_launch_ai_medium_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_launch_ai_difficulty = ShortcutManager.AI_DIFFICULTY_MEDIUM
 		_refresh_launcher_section()
 	)
 	_launch_ai_hard_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_launch_ai_difficulty = ShortcutManager.AI_DIFFICULTY_HARD
 		_refresh_launcher_section()
 	)
@@ -164,14 +199,17 @@ func _connect_signals() -> void:
 	_open_tutorial_button.pressed.connect(_on_open_tutorial_pressed)
 
 	_variant_classic_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_selected_variant = "classic"
 		_refresh_core_section()
 	)
 	_variant_101_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_selected_variant = "okey101"
 		_refresh_core_section()
 	)
 	_redeal_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_sort()
 		_deal_seed += 1
 		_refresh_core_section()
 	)
@@ -180,6 +218,13 @@ func _connect_signals() -> void:
 		_sync_controls_from_managers()
 		_refresh_palette_section()
 		_refresh_core_section()
+	)
+	ThemeManager.reduced_motion_changed.connect(func(_enabled: bool) -> void:
+		_sync_controls_from_managers()
+	)
+	AudioManager.audio_settings_changed.connect(func(_vol: float, _muted: bool) -> void:
+		_sync_controls_from_managers()
+		_refresh_audio_labels()
 	)
 	I18nManager.locale_changed.connect(func(_locale: String) -> void:
 		_sync_controls_from_managers()
@@ -212,12 +257,16 @@ func _sync_controls_from_managers() -> void:
 	_lang_tr_button.button_pressed = locale == "tr"
 	_lang_en_button.button_pressed = locale == "en"
 	_colorblind_toggle.set_pressed_no_signal(ThemeManager.is_colorblind_mode())
+	_reduced_motion_toggle.set_pressed_no_signal(ThemeManager.is_reduced_motion())
+	_sfx_volume_slider.set_value_no_signal(round(AudioManager.get_volume() * 100.0))
+	_mute_sfx_button.set_pressed_no_signal(AudioManager.is_muted())
 
 
 func _refresh_all() -> void:
 	_refresh_header()
 	_refresh_launcher_section()
 	_refresh_mode_hub_cards()
+	_refresh_profile_audio_section()
 	_refresh_palette_section()
 	_refresh_core_section()
 
@@ -272,7 +321,76 @@ func _refresh_mode_hub_cards() -> void:
 	_tutorial_progress_label.text = tr("TUTORIAL_PROGRESS_BADGE") % [completed_count, total_tutorials]
 
 
+func _refresh_profile_audio_section() -> void:
+	_profile_audio_heading.text = tr("SECTION_PROFILE_AUDIO")
+	_portrait_label.text = tr("PROFILE_PORTRAIT_LABEL")
+	_sfx_volume_label.text = tr("AUDIO_SFX_LABEL")
+	_test_sfx_button.text = tr("AUDIO_TEST_BTN")
+	_reduced_motion_toggle.text = tr("SETTING_REDUCED_MOTION")
+	_refresh_audio_labels()
+	_rebuild_portrait_selector()
+
+
+func _refresh_audio_labels() -> void:
+	var pct := int(round(AudioManager.get_volume() * 100.0))
+	var muted := AudioManager.is_muted()
+	_sfx_volume_value_label.text = "0%" if muted else ("%d%%" % pct)
+	_mute_sfx_button.text = tr("AUDIO_MUTE_ON") if muted else tr("AUDIO_MUTE_OFF")
+
+
+func _rebuild_portrait_selector() -> void:
+	_clear_children(_portrait_selector_row)
+	for entry in PortraitCatalog.get_all_portraits():
+		var pid := String(entry["id"])
+		var is_selected := (pid == _selected_portrait_id)
+
+		var chip := PanelContainer.new()
+		var border := ThemeManager.COLOR_STATUS_WARN if is_selected else ThemeManager.COLOR_UI_BORDER
+		var bg := ThemeManager.COLOR_TABLE_FELT_DEEP if is_selected else ThemeManager.COLOR_UI_BASE
+		var style := ThemeManager.create_badge_stylebox(bg, border)
+		style.set_border_width_all(2 if is_selected else 1)
+		chip.add_theme_stylebox_override("panel", style)
+		chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 6)
+		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(hbox)
+
+		var frame := PanelContainer.new()
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tex := TextureRect.new()
+		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_child(tex)
+		PortraitCatalog.style_portrait_frame(frame, tex, pid, 32, is_selected)
+		hbox.add_child(frame)
+
+		var name_lbl := Label.new()
+		name_lbl.text = PortraitCatalog.get_portrait_name(pid)
+		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name_lbl.add_theme_font_size_override("font_size", 12)
+		name_lbl.add_theme_color_override(
+			"font_color",
+			ThemeManager.COLOR_TILE_IVORY if is_selected else ThemeManager.COLOR_TEXT_MUTED
+		)
+		hbox.add_child(name_lbl)
+
+		chip.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+				_on_portrait_selected(pid)
+		)
+		_portrait_selector_row.add_child(chip)
+
+
+func _on_portrait_selected(portrait_id: String) -> void:
+	_selected_portrait_id = PortraitCatalog.set_player_portrait_id(portrait_id)
+	AudioManager.play_tile_select()
+	_rebuild_portrait_selector()
+
+
 func _on_launch_table_pressed() -> void:
+	AudioManager.play_tile_select()
 	ShortcutManager.set_pending_single_player(
 		_launch_variant_id,
 		_launch_play_mode,
@@ -284,10 +402,12 @@ func _on_launch_table_pressed() -> void:
 
 
 func _on_open_hotseat_pressed() -> void:
+	AudioManager.play_tile_select()
 	get_tree().change_scene_to_file(HOTSEAT_SETUP_SCENE_PATH)
 
 
 func _on_open_tutorial_pressed() -> void:
+	AudioManager.play_tile_select()
 	get_tree().change_scene_to_file(TUTORIAL_MENU_SCENE_PATH)
 
 

@@ -1,7 +1,8 @@
 extends Control
 ## Hotseat Pass-and-Play configuration screen:
 ## Configure 1..=4 seats as Human (custom display name + optional 4–6 digit PIN)
-## or AI Bot (Easy / Medium / Hard), pick variant & Solo/2v2 mode, and launch the table.
+## or AI Bot (Easy / Medium / Hard), pick per-seat CC0 portraits, variant & Solo/2v2 mode,
+## and launch the table.
 
 const MAIN_SCENE_PATH := "res://scenes/main.tscn"
 const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
@@ -61,13 +62,20 @@ func _ready() -> void:
 
 
 func _init_default_seat_configs() -> void:
+	var default_portraits := PortraitCatalog.assign_seat_portraits(
+		PortraitCatalog.get_player_portrait_id(),
+		{},
+		_seed
+	)
 	# If returning from a previous hotseat setup, restore it cleanly (without retaining PINs).
 	var prev: Dictionary = ShortcutManager.pending_hotseat_config
+	var prev_portraits: Dictionary = prev.get("seat_portraits", {}) if prev.get("seat_portraits", null) is Dictionary else {}
 	if not prev.is_empty() and prev.has("seats") and prev["seats"] is Array:
 		for entry in prev["seats"]:
 			if entry is Dictionary and entry.has("seat"):
 				var seat_key := String(entry["seat"])
 				if SEATS_ORDER.has(seat_key):
+					var raw_pid := String(entry.get("portrait_id", prev_portraits.get(seat_key, default_portraits.get(seat_key, PortraitCatalog.DEFAULT_PORTRAIT_ID))))
 					_seat_configs[seat_key] = {
 						"seat": seat_key,
 						"kind": String(entry.get("kind", "human")),
@@ -75,6 +83,7 @@ func _init_default_seat_configs() -> void:
 						"pin": "",
 						"pin_visible": false,
 						"difficulty": ShortcutManager.normalize_ai_difficulty(String(entry.get("difficulty", "medium"))),
+						"portrait_id": PortraitCatalog.normalize_portrait_id(raw_pid),
 					}
 	if _seat_configs.size() == 4:
 		return
@@ -92,12 +101,18 @@ func _apply_preset_data(human_count: int) -> void:
 	else:
 		human_seats = ["south", "east", "north", "west"]
 
+	var default_portraits := PortraitCatalog.assign_seat_portraits(
+		PortraitCatalog.get_player_portrait_id(),
+		{},
+		_seed
+	)
 	var player_num := 1
 	for seat_key in SEATS_ORDER:
 		var is_human := human_seats.has(seat_key)
 		var existing: Dictionary = _seat_configs.get(seat_key, {})
 		var prev_pin := String(existing.get("pin", ""))
 		var prev_diff := String(existing.get("difficulty", ShortcutManager.pending_ai_difficulty))
+		var prev_portrait := String(existing.get("portrait_id", default_portraits.get(seat_key, PortraitCatalog.DEFAULT_PORTRAIT_ID)))
 		var default_name := ""
 		if is_human:
 			default_name = "%s %d" % [tr("SEAT_KIND_HUMAN"), player_num]
@@ -112,6 +127,7 @@ func _apply_preset_data(human_count: int) -> void:
 			"pin": prev_pin if is_human else "",
 			"pin_visible": false,
 			"difficulty": ShortcutManager.normalize_ai_difficulty(prev_diff),
+			"portrait_id": PortraitCatalog.normalize_portrait_id(prev_portrait),
 		}
 
 
@@ -125,47 +141,61 @@ func _apply_static_styles() -> void:
 
 
 func _connect_signals() -> void:
-	_back_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(MAIN_SCENE_PATH))
-	_lang_toggle_button.pressed.connect(func() -> void: I18nManager.toggle_locale())
+	_back_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+	)
+	_lang_toggle_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		I18nManager.toggle_locale()
+	)
 	_colorblind_toggle.toggled.connect(func(enabled: bool) -> void: ThemeManager.set_colorblind_mode(enabled))
 
 	_variant_classic_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_variant_id = "classic"
 		_folding_mode = "non_folding"
 		_refresh_options()
 	)
 	_variant_101_non_folding_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_variant_id = "okey101"
 		_folding_mode = "non_folding"
 		_refresh_options()
 	)
 	_variant_101_folding_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_variant_id = "okey101"
 		_folding_mode = "folding"
 		_refresh_options()
 	)
 	_mode_solo_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_play_mode = "solo"
 		_refresh_options()
 		_refresh_seat_cards()
 	)
 	_mode_partnership_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_play_mode = "partnership"
 		_refresh_options()
 		_refresh_seat_cards()
 	)
 
 	_preset_2h_2ai_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_apply_preset_data(2)
 		_refresh_seat_cards()
 		_hide_error()
 	)
 	_preset_3h_1ai_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_apply_preset_data(3)
 		_refresh_seat_cards()
 		_hide_error()
 	)
 	_preset_4h_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		_apply_preset_data(4)
 		_refresh_seat_cards()
 		_hide_error()
@@ -198,10 +228,18 @@ func _build_seat_cards() -> void:
 		vbox.add_theme_constant_override("separation", 10)
 		card.add_child(vbox)
 
-		# Header row: seat title + team badge + Human / AI buttons
+		# Header row: portrait frame + seat title + team badge + Human / AI buttons
 		var header_hbox := HBoxContainer.new()
 		header_hbox.add_theme_constant_override("separation", 8)
 		vbox.add_child(header_hbox)
+
+		var portrait_frame := PanelContainer.new()
+		portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		portrait_frame.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var portrait_texture := TextureRect.new()
+		portrait_texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		portrait_frame.add_child(portrait_texture)
+		header_hbox.add_child(portrait_frame)
 
 		var seat_title := Label.new()
 		seat_title.add_theme_font_size_override("font_size", 17)
@@ -229,6 +267,30 @@ func _build_seat_cards() -> void:
 		var ai_btn := Button.new()
 		ai_btn.toggle_mode = true
 		header_hbox.add_child(ai_btn)
+
+		# Portrait chooser row
+		var portrait_hbox := HBoxContainer.new()
+		portrait_hbox.add_theme_constant_override("separation", 8)
+		vbox.add_child(portrait_hbox)
+
+		var portrait_label := Label.new()
+		portrait_label.add_theme_font_size_override("font_size", 12)
+		portrait_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+		portrait_hbox.add_child(portrait_label)
+
+		var portrait_name_label := Label.new()
+		portrait_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		portrait_name_label.add_theme_font_size_override("font_size", 12)
+		portrait_name_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+		portrait_hbox.add_child(portrait_name_label)
+
+		var portrait_prev_btn := Button.new()
+		portrait_prev_btn.text = "◀"
+		portrait_prev_btn.custom_minimum_size = Vector2(32, 0)
+		portrait_hbox.add_child(portrait_prev_btn)
+
+		var portrait_next_btn := Button.new()
+		portrait_hbox.add_child(portrait_next_btn)
 
 		# Display Name row
 		var name_input := LineEdit.new()
@@ -283,10 +345,22 @@ func _build_seat_cards() -> void:
 		ai_hbox.add_child(hard_btn)
 
 		# Bind signals for this seat
+		portrait_frame.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+				_cycle_seat_portrait(seat_key, 1)
+		)
+		portrait_prev_btn.pressed.connect(func() -> void:
+			_cycle_seat_portrait(seat_key, -1)
+		)
+		portrait_next_btn.pressed.connect(func() -> void:
+			_cycle_seat_portrait(seat_key, 1)
+		)
 		human_btn.pressed.connect(func() -> void:
+			AudioManager.play_tile_select()
 			_set_seat_kind(seat_key, "human")
 		)
 		ai_btn.pressed.connect(func() -> void:
+			AudioManager.play_tile_select()
 			_set_seat_kind(seat_key, "ai")
 		)
 		name_input.text_changed.connect(func(new_text: String) -> void:
@@ -303,20 +377,28 @@ func _build_seat_cards() -> void:
 			pin_toggle_btn.text = tr("HOTSEAT_PIN_HIDE") if show_plain else tr("HOTSEAT_PIN_SHOW")
 		)
 		easy_btn.pressed.connect(func() -> void:
+			AudioManager.play_tile_select()
 			_seat_configs[seat_key]["difficulty"] = ShortcutManager.AI_DIFFICULTY_EASY
 			_refresh_single_seat_card(seat_key)
 		)
 		medium_btn.pressed.connect(func() -> void:
+			AudioManager.play_tile_select()
 			_seat_configs[seat_key]["difficulty"] = ShortcutManager.AI_DIFFICULTY_MEDIUM
 			_refresh_single_seat_card(seat_key)
 		)
 		hard_btn.pressed.connect(func() -> void:
+			AudioManager.play_tile_select()
 			_seat_configs[seat_key]["difficulty"] = ShortcutManager.AI_DIFFICULTY_HARD
 			_refresh_single_seat_card(seat_key)
 		)
 
 		_seat_widgets[seat_key] = {
 			"card": card,
+			"portrait_frame": portrait_frame,
+			"portrait_texture": portrait_texture,
+			"portrait_label": portrait_label,
+			"portrait_name_label": portrait_name_label,
+			"portrait_next_btn": portrait_next_btn,
 			"seat_title": seat_title,
 			"team_badge": team_badge,
 			"team_label": team_label,
@@ -333,6 +415,14 @@ func _build_seat_cards() -> void:
 			"medium_btn": medium_btn,
 			"hard_btn": hard_btn,
 		}
+
+
+func _cycle_seat_portrait(seat_key: String, step: int) -> void:
+	var cfg: Dictionary = _seat_configs[seat_key]
+	var cur := String(cfg.get("portrait_id", PortraitCatalog.DEFAULT_PORTRAIT_ID))
+	cfg["portrait_id"] = PortraitCatalog.get_next_portrait_id(cur, step)
+	AudioManager.play_tile_select()
+	_refresh_single_seat_card(seat_key)
 
 
 func _set_seat_kind(seat_key: String, kind: String) -> void:
@@ -400,6 +490,18 @@ func _refresh_single_seat_card(seat_key: String) -> void:
 	var diff := String(cfg.get("difficulty", "medium"))
 	var pin_visible := bool(cfg.get("pin_visible", false))
 	var is_team_a := (seat_key == "south" or seat_key == "north")
+	var portrait_id := PortraitCatalog.normalize_portrait_id(String(cfg.get("portrait_id", PortraitCatalog.DEFAULT_PORTRAIT_ID)))
+
+	PortraitCatalog.style_portrait_frame(
+		w["portrait_frame"] as PanelContainer,
+		w["portrait_texture"] as TextureRect,
+		portrait_id,
+		42,
+		false
+	)
+	(w["portrait_label"] as Label).text = tr("HOTSEAT_PORTRAIT_LABEL")
+	(w["portrait_name_label"] as Label).text = PortraitCatalog.get_portrait_name(portrait_id)
+	(w["portrait_next_btn"] as Button).text = "%s ▶" % tr("HOTSEAT_PORTRAIT_CHANGE")
 
 	(w["seat_title"] as Label).text = tr(String(SEAT_LABEL_KEYS[seat_key]))
 	(w["team_badge"] as PanelContainer).visible = _play_mode == "partnership"
@@ -445,10 +547,13 @@ func _refresh_single_seat_card(seat_key: String) -> void:
 func _on_start_hotseat_pressed() -> void:
 	var human_count := 0
 	var seats_payload: Array = []
+	var seat_portraits: Dictionary = {}
 
 	for seat_key in SEATS_ORDER:
 		var cfg: Dictionary = _seat_configs[seat_key]
 		var kind := String(cfg.get("kind", "human"))
+		var portrait_id := PortraitCatalog.normalize_portrait_id(String(cfg.get("portrait_id", PortraitCatalog.DEFAULT_PORTRAIT_ID)))
+		seat_portraits[seat_key] = portrait_id
 		var display_name := String(cfg.get("name", "")).strip_edges()
 		if display_name.is_empty():
 			display_name = tr(String(SEAT_LABEL_KEYS[seat_key]))
@@ -463,6 +568,7 @@ func _on_start_hotseat_pressed() -> void:
 				"seat": seat_key,
 				"kind": "human",
 				"name": display_name,
+				"portrait_id": portrait_id,
 			}
 			if not pin_str.is_empty():
 				seat_entry["pin"] = pin_str
@@ -473,18 +579,21 @@ func _on_start_hotseat_pressed() -> void:
 				"kind": "ai",
 				"name": display_name,
 				"difficulty": String(cfg.get("difficulty", ShortcutManager.AI_DIFFICULTY_MEDIUM)),
+				"portrait_id": portrait_id,
 			})
 
 	if human_count == 0:
 		_show_error(tr("HOTSEAT_ERR_NO_HUMAN"))
 		return
 
+	AudioManager.play_tile_select()
 	var config := {
 		"variant_id": _variant_id,
 		"play_mode": _play_mode,
 		"folding_mode": _folding_mode,
 		"seed": _seed,
 		"seats": seats_payload,
+		"seat_portraits": seat_portraits,
 	}
 	ShortcutManager.set_pending_hotseat(config)
 	get_tree().change_scene_to_file(GAME_TABLE_SCENE_PATH)
@@ -501,6 +610,7 @@ func _is_valid_pin(pin_str: String) -> bool:
 
 
 func _show_error(message: String) -> void:
+	AudioManager.play_guard_warn()
 	_error_banner_label.text = message
 	_error_banner_panel.visible = true
 

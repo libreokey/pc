@@ -1,0 +1,50 @@
+# Maintainer: LibreOkey Contributors <dev@libreokey.io>
+pkgname=libreokey
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Modern open-source Turkish Okey (Classic & 101) desktop game"
+arch=('x86_64')
+url="https://github.com/libreokey/pc"
+license=('MIT' 'Apache-2.0')
+depends=(
+  'glibc'
+  'libglvnd'
+  'libx11'
+  'libxcursor'
+  'libxext'
+  'libxi'
+  'libxinerama'
+  'libxrandr'
+  'alsa-lib'
+)
+options=('!strip' '!debug')
+
+# Expected staging directory passed via LIBREOKEY_STAGE_DIR when built from CI/release script.
+package() {
+  local stage="${LIBREOKEY_STAGE_DIR:?LIBREOKEY_STAGE_DIR must point to staged export files}"
+
+  install -dm755 "${pkgdir}/opt/libreokey"
+  install -m755 "${stage}/libreokey" "${pkgdir}/opt/libreokey/libreokey"
+  install -m755 "${stage}/liblibreokey_gdext.so" "${pkgdir}/opt/libreokey/liblibreokey_gdext.so"
+
+  for pck in "${stage}"/*.pck; do
+    if [[ -f "$pck" ]]; then
+      install -m644 "$pck" "${pkgdir}/opt/libreokey/$(basename "$pck")"
+    fi
+  done
+
+  install -dm755 "${pkgdir}/usr/bin"
+  cat > "${pkgdir}/usr/bin/libreokey" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+export LD_LIBRARY_PATH="/opt/libreokey:${LD_LIBRARY_PATH:-}"
+exec /opt/libreokey/libreokey "$@"
+EOF
+  chmod 0755 "${pkgdir}/usr/bin/libreokey"
+
+  install -Dm644 "${stage}/libreokey.desktop" "${pkgdir}/usr/share/applications/libreokey.desktop"
+  install -Dm644 "${stage}/libreokey.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/libreokey.svg"
+  install -Dm644 "${stage}/io.libreokey.LibreOkey.metainfo.xml" \
+    "${pkgdir}/usr/share/metainfo/io.libreokey.LibreOkey.metainfo.xml"
+  install -Dm644 "${stage}/CREDITS.md" "${pkgdir}/usr/share/doc/libreokey/CREDITS.md"
+}

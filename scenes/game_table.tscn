@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/game_table.gd" id="2_script"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/rack_view.gd" id="4_rack_view"]
 [ext_resource type="PackedScene" path="res://scenes/shortcuts_overlay.tscn" id="5_shortcuts_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/hotseat_curtain.tscn" id="6_hotseat_curtain"]
+[ext_resource type="PackedScene" path="res://scenes/win_celebration.tscn" id="7_win_celebration"]
 
 [node name="GameTable" type="Control"]
 layout_mode = 3
@@ -83,6 +84,12 @@ text = "101 Koruması:"
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="AudioMuteButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Ses Açık"
+
 [node name="ShortcutHintsToggle" type="CheckButton" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -117,6 +124,19 @@ theme_override_constants/separation = 8
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 14
+
+[node name="NorthPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="NorthPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="NorthInfoVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
 layout_mode = 2
@@ -167,6 +187,19 @@ custom_minimum_size = Vector2(148, 0)
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 6
+
+[node name="WestPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="WestPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="WestSeatNameLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
 unique_name_in_owner = true
@@ -337,6 +370,19 @@ layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 6
 
+[node name="EastPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="EastPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="EastSeatNameLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -442,6 +488,19 @@ script = ExtResource("4_rack_view")
 layout_mode = 2
 theme_override_constants/separation = 12
 
+[node name="SouthPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="SouthPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox/SouthPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="SouthSeatLabel" type="Label" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -546,6 +605,9 @@ text = "Yine de At (+101)"
 unique_name_in_owner = true
 
 [node name="HotseatCurtain" parent="." instance=ExtResource("6_hotseat_curtain")]
+unique_name_in_owner = true
+
+[node name="WinCelebration" parent="." instance=ExtResource("7_win_celebration")]
 unique_name_in_owner = true
 
 [node name="OpponentStepTimer" type="Timer" parent="."]

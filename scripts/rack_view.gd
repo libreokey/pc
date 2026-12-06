@@ -2,7 +2,7 @@ class_name RackView
 extends PanelContainer
 ## Interactive 2-row wooden/matte Istaka (2x14 in Klasik, 2x15 in 101) with drag-and-drop
 ## reordering/swapping, keyboard cursor navigation (`←/→`, `↑/↓`, `Shift+←/→`), 101 risk badges,
-## and tutorial spotlight lookup helpers.
+## tactile AudioManager selection clicks, and tutorial spotlight lookup helpers.
 
 signal tile_move_requested(from_row: int, from_col: int, to_row: int, to_col: int)
 signal tile_activated(tile_id: int)
@@ -199,6 +199,7 @@ func move_focus(delta: int) -> void:
 	flat = posmod(flat + delta, total)
 	_focus_row = flat / _cols
 	_focus_col = flat % _cols
+	AudioManager.play_tile_select()
 	_refresh_focus_styles()
 	_emit_focus()
 
@@ -207,6 +208,7 @@ func toggle_focus_row() -> void:
 	if _rows <= 1:
 		return
 	_focus_row = (_focus_row + 1) % _rows
+	AudioManager.play_tile_select()
 	_refresh_focus_styles()
 	_emit_focus()
 
@@ -225,6 +227,7 @@ func shift_focused_tile(delta: int) -> void:
 	var to_col := next_flat % _cols
 	_focus_row = to_row
 	_focus_col = to_col
+	AudioManager.play_tile_select()
 	tile_move_requested.emit(from_row, from_col, to_row, to_col)
 
 
@@ -376,10 +379,12 @@ func _ensure_focus_prefers_tile_if_empty_initial() -> void:
 
 
 func _on_cell_clicked(row: int, col: int) -> void:
+	AudioManager.play_tile_select()
 	set_focus_slot(row, col)
 
 
 func _on_tile_clicked(row: int, col: int, _tile_id: int) -> void:
+	AudioManager.play_tile_select()
 	set_focus_slot(row, col)
 
 
@@ -392,6 +397,7 @@ func _on_tile_double_clicked(row: int, col: int, tile_id: int) -> void:
 func _on_tile_drop(from_row: int, from_col: int, to_row: int, to_col: int) -> void:
 	_focus_row = to_row
 	_focus_col = to_col
+	AudioManager.play_tile_select()
 	tile_move_requested.emit(from_row, from_col, to_row, to_col)
 
 

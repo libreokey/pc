@@ -210,3 +210,39 @@ CORE_DEAL_STOCK_LABEL,Kalan Yığın,Remaining Stock
 CORE_DEAL_HAND_LABEL,Güney Eli,South Hand
 CORE_TILES_UNIT,taş,tiles
 CORE_FALLBACK_HINT,"Yerel GDExtension kütüphanesi henüz derlenmedi. Derlemek için rust/ klasöründe 'cargo build' veya 'cargo build --release' çalıştırın.","Native GDExtension library is not loaded yet. Run 'cargo build' or 'cargo build --release' inside rust/ to enable live core calls."
+PORTRAIT_01_NAME,Deniz,Deniz
+PORTRAIT_02_NAME,Leyla,Leyla
+PORTRAIT_03_NAME,Kerem,Kerem
+PORTRAIT_04_NAME,Zeynep,Zeynep
+PORTRAIT_05_NAME,Mert,Mert
+PORTRAIT_06_NAME,Defne,Defne
+PORTRAIT_07_NAME,Hakan,Hakan
+PORTRAIT_08_NAME,Ece,Ece
+SECTION_PROFILE_AUDIO,Oyuncu Portresi ve Ses Ayarları,Player Portrait & Audio Settings
+PROFILE_PORTRAIT_LABEL,Portreniz (CC0):,Your Portrait (CC0):
+HOTSEAT_PORTRAIT_LABEL,Portre:,Portrait:
+HOTSEAT_PORTRAIT_CHANGE,Değiştir,Change
+AUDIO_SFX_LABEL,Ses Efektleri:,Sound Effects:
+AUDIO_MUTE_ON,Sessiz,Muted
+AUDIO_MUTE_OFF,Ses Açık,Sound On
+AUDIO_TEST_BTN,Test Et,Test
+SETTING_REDUCED_MOTION,Azaltılmış Hareket,Reduced Motion
+WIN_CELEB_TITLE_WIN,Tebrikler! El Kazanıldı,Congratulations! Round Won
+WIN_CELEB_TITLE_DRAW,El Berabere Bitti,Round Ended in a Draw
+WIN_CELEB_TITLE_TUTORIAL,Öğretici Tamamlandı!,Tutorial Completed!
+WIN_CELEB_SUBTITLE_WIN,%s (%s) eli kazandı!,%s (%s) won the round!
+WIN_CELEB_SUBTITLE_DRAW,Yığın tükendi — bu elde kazanan çıkmadı.,The stock was exhausted — no winner this round.
+WIN_CELEB_SCORE_HEADER,Puan Değişimi ve Güncel Skorlar,Score Deltas & Standings
+WIN_CELEB_PLAY_AGAIN,Tekrar Oyna,Play Again
+WIN_CELEB_MAIN_MENU,Ana Menü,Main Menu
+WIN_CELEB_INSPECT_TABLE,Masayı İncele,Inspect Table
+WIN_CELEB_DISMISS_HINT,Kapatmak için Esc / Space veya dışarı tıklayın,Press Esc / Space or click outside to dismiss
+WIN_BADGE_STANDARD,Normal Bitme,Standard Finish
+WIN_BADGE_CIFTE_2X,Çifte 2x,Pairs (Çifte) 2x
+WIN_BADGE_OKEY_DISCARD_2X,Okey Atarak 2x,Okey Discard 2x
+WIN_BADGE_CIFTE_OKEY_4X,Çifte + Okey 4x,Pairs + Okey 4x
+WIN_BADGE_ELDEN_2X,Elden Bitme 2x,Elden Finish 2x
+WIN_BADGE_ELDEN_OKEY_4X,Elden + Okey 4x,Elden + Okey 4x
+WIN_BADGE_PAIRS_OPEN,Çiftten Açma,Opened with Pairs
+WIN_BADGE_INDICATOR_BONUS,Gösterge Bonusu (-1),Indicator Bonus (-1)
+WIN_BADGE_TUTORIAL_DONE,★ Rozet Kazanıldı,★ Badge Earned
