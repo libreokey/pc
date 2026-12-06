@@ -1,0 +1,173 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/win_celebration.gd" id="2_script"]
+
+[node name="WinCelebration" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="BackdropShade" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0666667, 0.0823529, 0.8)
+
+[node name="ConfettiLayer" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SparkleParticles" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+emitting = false
+amount = 36
+lifetime = 2.2
+one_shot = true
+explosiveness = 0.72
+emission_shape = 3
+emission_rect_extents = Vector2(360, 20)
+direction = Vector2(0, 1)
+spread = 65.0
+gravity = Vector2(0, 140)
+initial_velocity_min = 60.0
+initial_velocity_max = 170.0
+scale_amount_min = 3.0
+scale_amount_max = 6.5
+color = Color(0.831373, 0.631373, 0.282353, 0.9)
+
+[node name="CenterBox" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BannerCard" type="PanelContainer" parent="CenterBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+mouse_filter = 0
+
+[node name="BannerVBox" type="VBoxContainer" parent="CenterBox/BannerCard"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="HeaderHBox" type="HBoxContainer" parent="CenterBox/BannerCard/BannerVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="WinnerPortraitFrame" type="PanelContainer" parent="CenterBox/BannerCard/BannerVBox/HeaderHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="WinnerPortraitTexture" type="TextureRect" parent="CenterBox/BannerCard/BannerVBox/HeaderHBox/WinnerPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WinnerTextVBox" type="VBoxContainer" parent="CenterBox/BannerCard/BannerVBox/HeaderHBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="CelebTitleLabel" type="Label" parent="CenterBox/BannerCard/BannerVBox/HeaderHBox/WinnerTextVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Tebrikler! El Kazanıldı"
+
+[node name="CelebSubtitleLabel" type="Label" parent="CenterBox/BannerCard/BannerVBox/HeaderHBox/WinnerTextVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Güney eli kazandı!"
+
+[node name="FinishBadgesFlow" type="HFlowContainer" parent="CenterBox/BannerCard/BannerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="ScoreSectionPanel" type="PanelContainer" parent="CenterBox/BannerCard/BannerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ScoreSectionVBox" type="VBoxContainer" parent="CenterBox/BannerCard/BannerVBox/ScoreSectionPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ScoreHeaderLabel" type="Label" parent="CenterBox/BannerCard/BannerVBox/ScoreSectionPanel/ScoreSectionVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Puan Değişimi ve Güncel Skorlar"
+
+[node name="ScoreRowsVBox" type="VBoxContainer" parent="CenterBox/BannerCard/BannerVBox/ScoreSectionPanel/ScoreSectionVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="TutorialSummaryLabel" type="Label" parent="CenterBox/BannerCard/BannerVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 14
+text = ""
+
+[node name="ButtonsHBox" type="HBoxContainer" parent="CenterBox/BannerCard/BannerVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="PrimaryActionButton" type="Button" parent="CenterBox/BannerCard/BannerVBox/ButtonsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 42)
+layout_mode = 2
+text = "Tekrar Oyna"
+
+[node name="SecondaryActionButton" type="Button" parent="CenterBox/BannerCard/BannerVBox/ButtonsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 42)
+layout_mode = 2
+text = "Ana Menü"
+
+[node name="TertiaryActionButton" type="Button" parent="CenterBox/BannerCard/BannerVBox/ButtonsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 42)
+layout_mode = 2
+text = "Masayı İncele"
+
+[node name="DismissHintLabel" type="Label" parent="CenterBox/BannerCard/BannerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 11
+text = "Kapatmak için Esc / Space veya dışarı tıklayın"

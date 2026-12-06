@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=LibreOkey
+GenericName=Turkish Okey Board Game
+GenericName[tr]=Türk Okey Masa Oyunu
+Comment=Modern open-source Turkish Okey (Classic & 101) desktop game
+Comment[tr]=Modern açık kaynak Türk Okey (Klasik ve 101) masaüstü oyunu
+Exec=libreokey %u
+Icon=libreokey
+Terminal=false
+Categories=Game;BoardGame;
+Keywords=okey;101;board;tabletop;turkish;classic;
+StartupWMClass=LibreOkey
+StartupNotify=true

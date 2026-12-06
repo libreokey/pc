@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Portrait 01 - Deniz">
+  <defs>
+    <clipPath id="c1"><circle cx="64" cy="64" r="56"/></clipPath>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="#1E242B" stroke="#2F6FA8" stroke-width="4"/>
+  <g clip-path="url(#c1)">
+    <rect x="8" y="8" width="112" height="112" fill="#1F3B52"/>
+    <circle cx="64" cy="36" r="46" fill="#2A5170" opacity="0.55"/>
+    <!-- Shoulders & sailor-stripe collar -->
+    <path d="M20 124 C24 94 42 86 64 86 C86 86 104 94 108 124 Z" fill="#2F6FA8"/>
+    <path d="M40 94 Q64 106 88 94 L92 104 Q64 116 36 104 Z" fill="#F4EFE6"/>
+    <rect x="55" y="74" width="18" height="18" rx="7" fill="#E3B590"/>
+    <!-- Head & ears -->
+    <circle cx="40" cy="62" r="6" fill="#D9A882"/>
+    <circle cx="88" cy="62" r="6" fill="#D9A882"/>
+    <ellipse cx="64" cy="58" rx="23" ry="25" fill="#E8BE9A"/>
+    <!-- Short dark hair + Aegean cap -->
+    <path d="M40 54 C40 34 52 28 64 28 C76 28 88 34 88 54 C84 44 74 42 64 42 C54 42 44 44 40 54 Z" fill="#252B33"/>
+    <path d="M38 46 C40 28 54 22 66 22 C80 22 90 30 90 46 Z" fill="#2F6FA8"/>
+    <path d="M36 46 Q64 39 94 48 L92 52 Q64 44 37 50 Z" fill="#1E242B"/>
+    <circle cx="64" cy="34" r="3.5" fill="#D4A148"/>
+    <!-- Eyes, brows & warm smile -->
+    <path d="M50 53 Q54 50 59 52" fill="none" stroke="#252B33" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M69 52 Q74 50 78 53" fill="none" stroke="#252B33" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="55" cy="59" r="3" fill="#1E242B"/>
+    <circle cx="73" cy="59" r="3" fill="#1E242B"/>
+    <circle cx="56" cy="58" r="1" fill="#F4EFE6"/>
+    <circle cx="74" cy="58" r="1" fill="#F4EFE6"/>
+    <path d="M56 70 Q64 76 72 70" fill="none" stroke="#8F4F3E" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+</svg>

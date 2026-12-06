@@ -302,6 +302,82 @@ size_flags_vertical = 4
 theme_override_font_sizes/font_size = 14
 text = "Öğreticileri Aç →"
 
+[node name="ProfileAudioPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
+layout_mode = 2
+
+[node name="ProfileAudioVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ProfileAudioHeading" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Oyuncu Portresi ve Ses Ayarları"
+
+[node name="ProfileRowHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PortraitLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/ProfileRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Portreniz (CC0):"
+
+[node name="PortraitSelectorRow" type="HFlowContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/ProfileRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="AudioRowHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SfxVolumeLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Ses Efektleri:"
+
+[node name="SfxVolumeSlider" type="HSlider" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 24)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 100.0
+step = 5.0
+value = 75.0
+
+[node name="SfxVolumeValueLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "%75"
+
+[node name="MuteSfxButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Ses Açık"
+
+[node name="TestSfxButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Test Et"
+
+[node name="AudioSpacer" type="Control" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ReducedMotionToggle" type="CheckButton" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Azaltılmış Hareket"
+
 [node name="ContentHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 size_flags_vertical = 3

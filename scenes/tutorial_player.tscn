@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/tutorial_player.gd" id="2_script"]
 [ext_resource type="Script" path="res://scripts/discard_zone.gd" id="3_discard_zone"]
 [ext_resource type="Script" path="res://scripts/rack_view.gd" id="4_rack_view"]
 [ext_resource type="Script" path="res://scripts/spotlight_overlay.gd" id="5_spotlight_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/win_celebration.tscn" id="6_win_celebration"]
 
 [node name="TutorialPlayer" type="Control"]
 layout_mode = 3
@@ -174,6 +175,19 @@ layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 14
 
+[node name="NorthPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="NorthPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="NorthInfoVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
 layout_mode = 2
 alignment = 1
@@ -223,6 +237,19 @@ custom_minimum_size = Vector2(138, 0)
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 4
+
+[node name="WestPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="WestPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="WestSeatNameLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
 unique_name_in_owner = true
@@ -345,6 +372,19 @@ layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 4
 
+[node name="EastPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="EastPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="EastSeatNameLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -446,80 +486,5 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5_spotlight_overlay")
 
-[node name="CompletionOverlay" type="Control" parent="."]
+[node name="WinCelebration" parent="." instance=ExtResource("6_win_celebration")]
 unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="CompletionShade" type="ColorRect" parent="CompletionOverlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.0509804, 0.0666667, 0.0823529, 0.82)
-
-[node name="CompletionCenter" type="CenterContainer" parent="CompletionOverlay"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="CompletionCard" type="PanelContainer" parent="CompletionOverlay/CompletionCenter"]
-custom_minimum_size = Vector2(540, 0)
-layout_mode = 2
-
-[node name="CompletionVBox" type="VBoxContainer" parent="CompletionOverlay/CompletionCenter/CompletionCard"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 12
-
-[node name="CompletionTitleLabel" type="Label" parent="CompletionOverlay/CompletionCenter/CompletionCard/CompletionVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 22
-text = "Tebrikler! Öğretici Tamamlandı"
-
-[node name="CompletionSummaryLabel" type="Label" parent="CompletionOverlay/CompletionCenter/CompletionCard/CompletionVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 14
-text = ""
-
-[node name="CompletionStatsLabel" type="Label" parent="CompletionOverlay/CompletionCenter/CompletionCard/CompletionVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 13
-text = ""
-
-[node name="CompletionButtonsHBox" type="HBoxContainer" parent="CompletionOverlay/CompletionCenter/CompletionCard/CompletionVBox"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 10
-
-[node name="BackToTutorialsButton" type="Button" parent="CompletionOverlay/CompletionCenter/CompletionCard/CompletionVBox/CompletionButtonsHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Öğretici Listesine Dön"
-
-[node name="ReplayTutorialButton" type="Button" parent="CompletionOverlay/CompletionCenter/CompletionCard/CompletionVBox/CompletionButtonsHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Tekrar Oyna"
-
-[node name="NextTutorialButton" type="Button" parent="CompletionOverlay/CompletionCenter/CompletionCard/CompletionVBox/CompletionButtonsHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Sonraki Öğretici →"

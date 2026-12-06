@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Rust GDExtension & Project Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Git credentials for private libreokey/core
+        shell: bash
+        env:
+          CORE_REPO_TOKEN: ${{ secrets.CORE_REPO_TOKEN }}
+        run: |
+          if [[ -n "${CORE_REPO_TOKEN}" ]]; then
+            git config --global url."https://x-access-token:${CORE_REPO_TOKEN}@github.com/libreokey/core.git".insteadOf "https://github.com/libreokey/core.git"
+          fi
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
+      - name: Check Rust formatting
+        working-directory: rust
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy lints
+        working-directory: rust
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run Rust unit & integration tests
+        working-directory: rust
+        run: cargo test
+
+      - name: Build stripped release GDExtension
+        working-directory: rust
+        run: cargo build --release
+
+      - name: Verify project assets, scenes, i18n, and bridge bindings
+        run: python3 tools/verify_project.py
+
+      - name: Validate shell script syntax
+        run: |
+          bash -n tools/check_bundle_size.sh
+          bash -n packaging/linux/build_appimage.sh
+          bash -n packaging/linux/build_deb.sh
+          bash -n packaging/linux/build_arch_pkg.sh
+          bash -n packaging/linux/build_rpm.sh
+          bash -n packaging/macos/build_dmg.sh
+
+      - name: Check native library size against release budget
+        run: bash tools/check_bundle_size.sh rust/target/release/liblibreokey_gdext.so

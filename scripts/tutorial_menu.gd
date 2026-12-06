@@ -50,8 +50,14 @@ func _apply_static_styles() -> void:
 
 
 func _connect_signals() -> void:
-	_back_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(MAIN_SCENE_PATH))
-	_lang_toggle_button.pressed.connect(func() -> void: I18nManager.toggle_locale())
+	_back_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+	)
+	_lang_toggle_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		I18nManager.toggle_locale()
+	)
 	_colorblind_toggle.toggled.connect(func(enabled: bool) -> void: ThemeManager.set_colorblind_mode(enabled))
 	_reset_progress_button.pressed.connect(_on_reset_progress_pressed)
 
@@ -222,6 +228,7 @@ func _build_tutorial_card(desc: Dictionary, is_advanced: bool) -> Control:
 	start_btn.text = "%s →" % (tr("ACTION_REPLAY") if completed else tr("ACTION_START"))
 	start_btn.custom_minimum_size = Vector2(130, 36)
 	start_btn.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
 		ShortcutManager.set_pending_tutorial(tutorial_id)
 		get_tree().change_scene_to_file(TUTORIAL_PLAYER_SCENE_PATH)
 	)
@@ -231,5 +238,6 @@ func _build_tutorial_card(desc: Dictionary, is_advanced: bool) -> Control:
 
 
 func _on_reset_progress_pressed() -> void:
+	AudioManager.play_tile_select()
 	TutorialProgressStore.reset_all()
 	_refresh_all()

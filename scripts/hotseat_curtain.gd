@@ -1,7 +1,7 @@
 extends Control
 ## Opaque full-screen Hotseat Privacy Curtain overlay covering private tiles between
-## human turns. Supports instant one-click reveal (when no PIN is set) or masked 4–6 digit
-## PIN entry with friendly error feedback and gentle shake on wrong PIN.
+## human turns. Displays the upcoming seat's CC0 portrait, supports instant one-click
+## reveal (when no PIN is set) or masked 4–6 digit PIN entry with SFX & friendly error feedback.
 
 signal unlock_requested(seat: String, pin: String)
 
@@ -15,6 +15,8 @@ const SEAT_LABEL_KEYS: Dictionary = {
 @onready var _curtain_card: PanelContainer = %CurtainCard
 @onready var _shield_badge_panel: PanelContainer = %ShieldBadgePanel
 @onready var _shield_badge_label: Label = %ShieldBadgeLabel
+@onready var _portrait_frame: PanelContainer = %CurtainPortraitFrame
+@onready var _portrait_texture: TextureRect = %CurtainPortraitTexture
 @onready var _pass_to_label: Label = %PassToLabel
 @onready var _subtext_label: Label = %SubtextLabel
 @onready var _pin_container: VBoxContainer = %PinContainer
@@ -25,6 +27,7 @@ const SEAT_LABEL_KEYS: Dictionary = {
 var _active_seat: String = "south"
 var _player_name: String = ""
 var _requires_pin: bool = false
+var _portrait_id: String = PortraitCatalog.DEFAULT_PORTRAIT_ID
 
 
 func _ready() -> void:
@@ -50,13 +53,29 @@ func _apply_styles() -> void:
 	_pin_error_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_DANGER)
 
 
-func present_for_seat(seat: String, player_name: String, requires_pin: bool) -> void:
-	var seat_changed := (seat != _active_seat or player_name != _player_name or requires_pin != _requires_pin or not visible)
+func present_for_seat(
+	seat: String,
+	player_name: String,
+	requires_pin: bool,
+	portrait_id: String = ""
+) -> void:
+	var resolved_pid := PortraitCatalog.normalize_portrait_id(
+		portrait_id if not portrait_id.is_empty() else PortraitCatalog.get_player_portrait_id()
+	)
+	var seat_changed := (
+		seat != _active_seat
+		or player_name != _player_name
+		or requires_pin != _requires_pin
+		or resolved_pid != _portrait_id
+		or not visible
+	)
 	_active_seat = seat
 	_player_name = player_name
 	_requires_pin = requires_pin
+	_portrait_id = resolved_pid
 
 	_refresh_texts()
+	PortraitCatalog.style_portrait_frame(_portrait_frame, _portrait_texture, _portrait_id, 64, true)
 	visible = true
 
 	if seat_changed:
@@ -77,6 +96,7 @@ func hide_curtain() -> void:
 
 
 func show_pin_error(message: String) -> void:
+	AudioManager.play_guard_warn()
 	_pin_error_label.text = message
 	_pin_error_label.visible = true
 	_pin_input.select_all()
@@ -105,10 +125,13 @@ func _on_submit_unlock() -> void:
 	if _requires_pin and pin_text.is_empty():
 		show_pin_error(tr("HOTSEAT_PIN_EMPTY"))
 		return
+	AudioManager.play_tile_select()
 	unlock_requested.emit(_active_seat, pin_text)
 
 
 func _play_shake() -> void:
+	if ThemeManager.is_reduced_motion():
+		return
 	var base_x := _curtain_card.position.x
 	var tween := create_tween()
 	tween.tween_property(_curtain_card, "position:x", base_x - 10.0, 0.04)

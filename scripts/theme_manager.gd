@@ -1,11 +1,14 @@
 extends Node
-## Manages LibreOkey's eye-friendly matte palette and optional colorblind-safe mode.
+## Manages LibreOkey's eye-friendly matte palette, optional colorblind-safe mode,
+## and reduced-motion accessibility preference.
 
 signal theme_changed(colorblind_enabled: bool)
+signal reduced_motion_changed(reduced_motion_enabled: bool)
 
 const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_SECTION := "display"
 const SETTINGS_KEY_COLORBLIND := "colorblind_mode"
+const SETTINGS_KEY_REDUCED_MOTION := "reduced_motion"
 
 # Deep matte slate UI surfaces
 const COLOR_UI_BASE := Color("#1E242B")
@@ -63,6 +66,7 @@ const TILE_COLOR_SYMBOLS: Dictionary = {
 const TILE_COLOR_ORDER: PackedStringArray = ["red", "yellow", "blue", "black"]
 
 var _colorblind_mode: bool = false
+var _reduced_motion: bool = false
 
 
 func _ready() -> void:
@@ -83,6 +87,18 @@ func set_colorblind_mode(enabled: bool) -> void:
 
 func toggle_colorblind_mode() -> void:
 	set_colorblind_mode(not _colorblind_mode)
+
+
+func is_reduced_motion() -> bool:
+	return _reduced_motion
+
+
+func set_reduced_motion(enabled: bool) -> void:
+	if _reduced_motion == enabled:
+		return
+	_reduced_motion = enabled
+	_save_preferences()
+	reduced_motion_changed.emit(_reduced_motion)
 
 
 func get_active_tile_palette() -> Dictionary:
@@ -215,10 +231,12 @@ func _load_preferences() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
 		_colorblind_mode = bool(cfg.get_value(SETTINGS_SECTION, SETTINGS_KEY_COLORBLIND, false))
+		_reduced_motion = bool(cfg.get_value(SETTINGS_SECTION, SETTINGS_KEY_REDUCED_MOTION, false))
 
 
 func _save_preferences() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
 	cfg.set_value(SETTINGS_SECTION, SETTINGS_KEY_COLORBLIND, _colorblind_mode)
+	cfg.set_value(SETTINGS_SECTION, SETTINGS_KEY_REDUCED_MOTION, _reduced_motion)
 	cfg.save(SETTINGS_PATH)

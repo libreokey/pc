@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Portrait 07 - Hakan">
+  <defs>
+    <clipPath id="c7"><circle cx="64" cy="64" r="56"/></clipPath>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="#1E242B" stroke="#9BA9B8" stroke-width="4"/>
+  <g clip-path="url(#c7)">
+    <rect x="8" y="8" width="112" height="112" fill="#262E36"/>
+    <circle cx="64" cy="40" r="46" fill="#35414F" opacity="0.55"/>
+    <!-- Cozy slate cardigan & ivory shirt -->
+    <path d="M20 124 C24 94 40 86 64 86 C88 86 104 94 108 124 Z" fill="#445261"/>
+    <path d="M50 86 L64 116 L78 86 Z" fill="#F4EFE6"/>
+    <rect x="55" y="74" width="18" height="16" rx="6" fill="#D5A682"/>
+    <!-- Head & ears -->
+    <circle cx="40" cy="60" r="5.5" fill="#CE9E7B"/>
+    <circle cx="88" cy="60" r="5.5" fill="#CE9E7B"/>
+    <ellipse cx="64" cy="58" rx="22" ry="24" fill="#E0B38E"/>
+    <!-- Silver hair -->
+    <path d="M40 54 C40 32 52 27 64 27 C76 27 88 32 88 54 C84 44 76 40 64 40 C52 40 44 44 40 54 Z" fill="#C7D0D9"/>
+    <!-- Trim silver beard -->
+    <path d="M43 64 C44 80 54 86 64 86 C74 86 84 80 85 64 C80 71 73 74 64 74 C55 74 48 71 43 64 Z" fill="#C7D0D9"/>
+    <!-- Brows, eyes & wise smile -->
+    <path d="M49 52 Q54 49 59 51" fill="none" stroke="#9BA9B8" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M69 51 Q74 49 79 52" fill="none" stroke="#9BA9B8" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="55" cy="58" r="2.8" fill="#1E242B"/>
+    <circle cx="73" cy="58" r="2.8" fill="#1E242B"/>
+    <circle cx="56" cy="57" r="1" fill="#F4EFE6"/>
+    <circle cx="74" cy="57" r="1" fill="#F4EFE6"/>
+    <path d="M57 70 Q64 74 71 70" fill="none" stroke="#7E4C3E" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+</svg>
