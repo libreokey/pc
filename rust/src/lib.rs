@@ -1,12 +1,15 @@
 //! Godot 4 GDExtension entry point for `libreokey-core`, `libreokey-classic`, `libreokey-101`,
-//! `libreokey-view`, `libreokey-ai`, and `libreokey-tutorial`.
+//! `libreokey-view`, `libreokey-ai`, `libreokey-tutorial`, `libreokey-protocol`, and
+//! `libreokey-achievements`.
 
 pub mod core_logic;
+pub mod online;
 pub mod session;
 pub mod tutorial;
 
 use godot::prelude::*;
 
+use crate::online::OnlineMatchViewState;
 use crate::session::TableSession;
 use crate::tutorial::TutorialController;
 
@@ -15,13 +18,15 @@ struct LibreOkeyExtension;
 #[gdextension]
 unsafe impl ExtensionLibrary for LibreOkeyExtension {}
 
-/// Godot-facing bridge to LibreOkey's Rust engines (Single-Player AI, Hotseat, and Tutorial).
+/// Godot-facing bridge to LibreOkey's Rust engines (Single-Player AI, Hotseat, Tutorial,
+/// Online Protocol, Quick Chat, and Achievements).
 #[derive(GodotClass)]
 #[class(init, base=RefCounted)]
 pub struct LibreOkeyBridge {
     base: Base<RefCounted>,
     session: TableSession,
     tutorial: TutorialController,
+    online_view: OnlineMatchViewState,
 }
 
 #[godot_api]
@@ -330,5 +335,110 @@ impl LibreOkeyBridge {
     pub fn sort_tutorial_rack_json(&mut self, mode: GString) -> GString {
         let mode_str = mode.to_string();
         GString::from(self.tutorial.sort_tutorial_rack_json(&mode_str).as_str())
+    }
+
+    // -------------------------------------------------------------------------
+    // pc#5 Online Protocol, PoW Solver, Quick Chat & Achievements
+    // -------------------------------------------------------------------------
+
+    /// Solves the deterministic SHA-256 registration Proof-of-Work challenge matching
+    /// `libreokey/server` (`libreokey:register_pow:v1:{username_normalized}:{nonce}`).
+    #[func]
+    pub fn solve_registration_pow(&self, username: GString, difficulty: i32) -> GString {
+        let user = username.to_string();
+        GString::from(online::solve_registration_pow(&user, difficulty).as_str())
+    }
+
+    /// Validates a serialized `ClientMessage` JSON payload and encodes it into a versioned
+    /// `ClientEnvelope` (`PROTOCOL_VERSION = 1`).
+    #[func]
+    pub fn encode_client_envelope_json(&self, request_id: i64, message_json: GString) -> GString {
+        let raw = message_json.to_string();
+        GString::from(online::encode_client_envelope_json(request_id, &raw).as_str())
+    }
+
+    /// Decodes a raw server JSON frame into a validated `ServerEnvelope` with structured error info.
+    #[func]
+    pub fn decode_server_envelope_json(&self, raw_json: GString) -> GString {
+        let raw = raw_json.to_string();
+        GString::from(online::decode_server_envelope_json(&raw).as_str())
+    }
+
+    /// Returns all 12 curated `QuickChatPhrase::ALL` presets with `id`, `i18n_key`, `tr`, and `en`.
+    #[func]
+    pub fn list_quick_chat_phrases_json(&self) -> GString {
+        GString::from(online::list_quick_chat_phrases_json().as_str())
+    }
+
+    /// Returns all 27 standard `AchievementCatalog::standard()` entries with scope/tier metadata.
+    #[func]
+    pub fn list_achievements_catalog_json(&self) -> GString {
+        GString::from(online::list_achievements_catalog_json().as_str())
+    }
+
+    /// Validates and normalizes an `OKY-XXXX` friend-table room code via `libreokey_protocol::RoomCode`.
+    #[func]
+    pub fn validate_room_code(&self, code: GString) -> GString {
+        let raw = code.to_string();
+        GString::from(online::validate_room_code(&raw).as_str())
+    }
+
+    /// Formats a serialized `RarestBadgeSelection` with catalog title/description keys and rarity %.
+    #[func]
+    pub fn format_rarest_badge_json(&self, badge_json: GString) -> GString {
+        let raw = badge_json.to_string();
+        GString::from(online::format_rarest_badge_json(&raw).as_str())
+    }
+
+    /// Projects an authoritative server `TableSnapshot` + `PlayerView` into the 2D table snapshot
+    /// format while preserving the player's local 2-row visual rack arrangement.
+    #[func]
+    pub fn sync_online_match_view_json(
+        &mut self,
+        table_json: GString,
+        view_json: GString,
+    ) -> GString {
+        let table_raw = table_json.to_string();
+        let view_raw = view_json.to_string();
+        GString::from(
+            self.online_view
+                .sync_view_json(&table_raw, &view_raw)
+                .as_str(),
+        )
+    }
+
+    /// Moves or swaps a tile on the player's local 2-row online rack.
+    #[func]
+    pub fn move_online_rack_tile_json(
+        &mut self,
+        from_row: i32,
+        from_col: i32,
+        to_row: i32,
+        to_col: i32,
+    ) -> GString {
+        GString::from(
+            self.online_view
+                .move_rack_tile_json(from_row, from_col, to_row, to_col)
+                .as_str(),
+        )
+    }
+
+    /// Sorts the player's local 2-row online rack (`"runs"` or `"sets"`).
+    #[func]
+    pub fn sort_online_rack_json(&mut self, mode: GString) -> GString {
+        let mode_str = mode.to_string();
+        GString::from(self.online_view.sort_rack_json(&mode_str).as_str())
+    }
+
+    /// Evaluates local 101 move-guard / Classic finish risk strictly against the synced `PlayerView`.
+    #[func]
+    pub fn check_online_discard_guard_json(&self, tile_id: i32) -> GString {
+        GString::from(self.online_view.check_discard_guard_json(tile_id).as_str())
+    }
+
+    /// Returns a zero-leakage tactical hint powered by `libreokey-ai` for the synced online `PlayerView`.
+    #[func]
+    pub fn get_online_hint_json(&self) -> GString {
+        GString::from(self.online_view.get_hint_json().as_str())
     }
 }

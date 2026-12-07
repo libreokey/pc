@@ -246,3 +246,179 @@ WIN_BADGE_ELDEN_OKEY_4X,Elden + Okey 4x,Elden + Okey 4x
 WIN_BADGE_PAIRS_OPEN,Çiftten Açma,Opened with Pairs
 WIN_BADGE_INDICATOR_BONUS,Gösterge Bonusu (-1),Indicator Bonus (-1)
 WIN_BADGE_TUTORIAL_DONE,★ Rozet Kazanıldı,★ Badge Earned
+SECTION_ONLINE_TITLE,Çevrimiçi Oyna,Play Online
+SECTION_ONLINE_DESC,"E-postasız hesapla çevrimiçi lobiye girin, OKY-XXXX arkadaş masası kurun, kalıp sohbet ve nadir başarım rozetleriyle oynayın.","Join the online lobby with an email-free account, host OKY-XXXX friend tables, use quick chat, and showcase rare achievement badges."
+ACTION_PLAY_ONLINE,Çevrimiçi Oyna,Play Online
+ONLINE_HUB_BADGE,Resmî veya Kendi Sunucun,Official or Self-Hosted
+ONLINE_SIGNED_IN_AS,Bağlı: %s,Signed in: %s
+ACTION_BACK_MAIN,Ana Menü,Main Menu
+ONLINE_COPY_BTN,Kopyala,Copy
+ONLINE_COPIED_BTN,Kopyalandı ✓,Copied ✓
+ONLINE_ERR_GENERIC,Sunucu hatası oluştu.,A server error occurred.
+ONLINE_ERR_INVALID_URL,Geçerli bir WebSocket sunucu adresi girin (wss:// veya ws://).,Enter a valid WebSocket server address (wss:// or ws://).
+ONLINE_ERR_CONNECT_FAILED,Sunucuya bağlanılamadı. Adresi kontrol edin.,Failed to connect to the server. Please check the address.
+ONLINE_ERR_BRIDGE_MISSING,Rust protokol köprüsü (LibreOkeyBridge) bulunamadı.,Rust protocol bridge (LibreOkeyBridge) is unavailable.
+ONLINE_ERR_FILL_FIELDS,Lütfen tüm zorunlu alanları doldurun.,Please fill in all required fields.
+ONLINE_ERR_NOT_CONNECTED,Önce bir sunucuya bağlanmalısınız.,You must connect to a server first.
+ONLINE_ERR_PASSWORD_SHORT,Parola en az 8 karakter olmalıdır.,Password must be at least 8 characters.
+ONLINE_ERR_PASSWORD_MISMATCH,Parolalar eşleşmiyor.,Passwords do not match.
+ONLINE_ERR_INVALID_ROOM_CODE,Geçersiz oda kodu. OKY-XXXX biçiminde (belirsiz karakterler olmadan) girin.,Invalid room code. Use OKY-XXXX format without ambiguous characters.
+ONLINE_AUTH_TITLE,Çevrimiçi Sunucu ve Hesap,Online Server & Account
+ONLINE_AUTH_SUBTITLE,E-posta gerekmez • Resmî veya kendi sunucunuzu seçin,No email required • Choose Official or Self-Hosted server
+ONLINE_SERVER_SECTION,Sunucu Seçici (Resmî / Özel Sunucu),Server Selector (Official / Self-Hosted)
+ONLINE_SERVER_SAVED,Kayıtlı Sunucu:,Saved Server:
+ONLINE_SERVER_REMOVE,Sil,Remove
+ONLINE_SERVER_NAME_PH,Sunucu adı (ör. Ev Sunucum),Server name (e.g. Home Server)
+ONLINE_SERVER_URL_PH,wss://play.libreokey.org/ws veya ws://127.0.0.1:8080/ws,wss://play.libreokey.org/ws or ws://127.0.0.1:8080/ws
+ONLINE_SERVER_SAVE,Kaydet,Save Bookmark
+ONLINE_SERVER_SAVED_OK,Sunucu yer imi kaydedildi: %s,Server bookmark saved: %s
+ONLINE_SERVER_CONNECT,Bağlan,Connect
+ONLINE_BADGE_OFFICIAL,Resmî,Official
+ONLINE_BADGE_SELF_HOSTED,Özel Sunucu,Self-Hosted
+ONLINE_CONN_CONNECTED,Bağlı,Connected
+ONLINE_CONN_CONNECTING,Bağlanıyor...,Connecting...
+ONLINE_CONN_RECONNECTING,Yeniden bağlanıyor...,Reconnecting...
+ONLINE_CONN_DISCONNECTED,Bağlı değil,Disconnected
+ONLINE_SERVER_HELLO_INFO,%s (v%s) • Kayıt PoW zorluğu: %d bit • Pasif hesap süresi: %d gün,%s (v%s) • Registration PoW: %d bits • Inactive account TTL: %d days
+ONLINE_SERVER_HELLO_WAIT,Sunucu bekleniyor: %s,Waiting for server: %s
+ONLINE_TAB_SIGN_IN,Giriş Yap,Sign In
+ONLINE_TAB_REGISTER,Hesap Oluştur,Create Account
+ONLINE_TAB_RECOVER,Hesap Kurtar,Recover Account
+ONLINE_RESUME_SESSION,Oturumu Sürdür,Resume Session
+ONLINE_USERNAME_LABEL,Kullanıcı Adı,Username
+ONLINE_PASSWORD_LABEL,Parola,Password
+ONLINE_PASSWORD_MIN_LABEL,Parola (en az 8 karakter),Password (min 8 characters)
+ONLINE_PASSWORD_CONFIRM_LABEL,Parola (Tekrar),Confirm Password
+ONLINE_REGISTER_PRIVACY_HINT,E-posta adresi istenmez. Kayıt sırasında bot koruması (PoW) otomatik çözülür ve tek seferlik kurtarma kodu verilir.,No email address is collected. Anti-bot Proof-of-Work solves automatically and a one-time recovery code is issued.
+ONLINE_USERNAME_SUGGESTIONS_HINT,Bu kullanıcı adı dolu. Tek tıkla alternatif seçip devam edin:,That username is taken. Pick an alternative with one click:
+ONLINE_POW_SOLVING,"""%s"" için kayıt kanıtı (PoW, %d bit) hesaplanıyor...","Solving registration Proof-of-Work for ""%s"" (%d bits)..."
+ONLINE_POW_DONE,"Kayıt kanıtı %d ms içinde çözüldü, hesap oluşturuluyor...","Proof-of-Work solved in %d ms, creating account..."
+ONLINE_RECOVERY_CODE_LABEL,Tek Seferlik Kurtarma Kodu,One-Time Recovery Code
+ONLINE_NEW_PASSWORD_LABEL,Yeni Parola,New Password
+ONLINE_RECOVER_SUBMIT,Parolayı Sıfırla ve Gir,Reset Password & Sign In
+ONLINE_RECOVERY_MODAL_TITLE,Tek Seferlik Kurtarma Kodunuz,Your One-Time Recovery Code
+ONLINE_RECOVERY_MODAL_WARNING,Bu kod yalnızca bir kez gösterilir. E-posta toplanmadığı için parolanızı unutursanız hesabınızı yalnızca bu kodla kurtarabilirsiniz.,"This code is shown only once. Because no email is collected, this code is the only way to recover your account if you forget your password."
+ONLINE_RECOVERY_CONFIRM_CHECK,Kurtarma kodumu güvenli bir yere kaydettim.,I have saved my recovery code in a safe place.
+ONLINE_CONTINUE_LOBBY,Lobiye Devam Et,Continue to Lobby
+ONLINE_ACHIEVEMENTS_BTN,Başarımlar (%d),Achievements (%d)
+ONLINE_SWITCH_SERVER,Sunucu Değiştir,Switch Server
+ONLINE_SIGN_OUT,Çıkış Yap,Sign Out
+ONLINE_BROWSER_TITLE,Açık Masalar,Public Table Browser
+ONLINE_REFRESH_BTN,Yenile,Refresh
+ONLINE_FILTER_ALL_VARIANTS,Tüm Oyunlar,All Variants
+ONLINE_FILTER_ALL_MODES,Tüm Modlar,All Modes
+ONLINE_SEARCH_PH,Masa veya kurucu ara...,Search table or host...
+ONLINE_FILTER_HIDE_FULL,Dolu masaları gizle,Hide full tables
+ONLINE_FILTER_HIDE_PW,Parolalı masaları gizle,Hide passworded
+ONLINE_NO_TABLES_FOUND,Filtreye uygun açık masa bulunamadı. Sağdan yeni bir masa veya arkadaş masası kurabilirsiniz.,No open tables match your filters. Create a public or friend table on the right.
+ONLINE_TABLE_ROW_META,%s • %s • %d/4 oyuncu (+%d YZ) • Kurucu: %s,%s • %s • %d/4 humans (+%d AI) • Host: %s
+ONLINE_JOIN_BTN,Katıl,Join
+ONLINE_IN_PROGRESS_TAG,Oyunda,In Progress
+ONLINE_JOIN_CODE_TITLE,Oda Kodu ile Katıl (OKY-XXXX),Join by Room Code (OKY-XXXX)
+ONLINE_PASSWORD_OPT_PH,Parola (opsiyonel),Password (optional)
+ONLINE_CREATE_TABLE_TITLE,Masa / Arkadaş Masası Kur,Create Table / Friend Table
+ONLINE_KIND_PUBLIC,Herkese Açık Masa,Public Casual Table
+ONLINE_KIND_FRIEND,Arkadaş Masası (OKY-XXXX),Friend Table (OKY-XXXX)
+ONLINE_TABLE_NAME_PH,Masa adı (ör. Akşam 101),Table name (e.g. Evening 101)
+ONLINE_CLASSIC_START_SCORE,Başlangıç Puanı (Klasik):,Starting Score (Classic):
+ONLINE_FILL_AI_CHECK,Boş koltukları Yapay Zeka ile doldur,Fill empty seats with AI bots
+ONLINE_TABLE_PW_OPT_PH,Masa parolası (opsiyonel),Table password (optional)
+ONLINE_CREATE_SUBMIT,Masa Kur,Create Table
+ONLINE_AI_FILL_ON,YZ Dolgu Açık,AI Fill On
+ONLINE_AI_FILL_OFF,YZ Dolgu Kapalı,AI Fill Off
+ONLINE_ROOM_CODE_LABEL,Oda Kodu,Room Code
+ONLINE_WAITING_HOST_HINT,Masa kurucusu sizsiniz. Oyuncular katıldığında maçı başlatabilirsiniz.,You are the table host. Start the match whenever ready.
+ONLINE_WAITING_GUEST_HINT,Kurucunun maçı başlatması bekleniyor...,Waiting for the host to start the match...
+ONLINE_LEAVE_TABLE,Masadan Ayrıl,Leave Table
+ONLINE_START_MATCH,Maçı Başlat,Start Match
+ONLINE_HOST_TAG,Kurucu,Host
+ONLINE_YOU_TAG,Siz,You
+ONLINE_AI_BOT_LABEL,Yapay Zeka Botu,AI Bot
+ONLINE_SEAT_EMPTY,Boş Koltuk,Empty Seat
+ONLINE_PASSWORD_REQUIRED_TITLE,Masa Parolası Gerekli,Table Password Required
+ONLINE_TABLE_BADGE,Çevrimiçi,Online
+ONLINE_WAITING_TURN_BANNER,Sıra %s oyuncusunda...,Waiting for %s...
+ONLINE_RECONNECTING_BANNER,Bağlantı koptu — masaya otomatik yeniden bağlanılıyor...,Connection lost — automatically reconnecting to the table...
+ONLINE_DISCONNECTED_BANNER,Sunucu bağlantısı kesildi.,Disconnected from server.
+ONLINE_RECONNECTED_BANNER,Masaya yeniden bağlanıldı! Güncel el yüklendi.,Reconnected to the table! Latest state restored.
+ONLINE_SEAT_DISCONNECTED_GRACE,Bağlantı koptu (süre tanınıyor),Disconnected (grace)
+ONLINE_SEAT_AI_TAKEOVER,YZ Devraldı,AI Takeover
+ONLINE_SEAT_RECLAIMED,Geri Döndü,Reclaimed
+ONLINE_BANNER_SEAT_GRACE,%s bağlantısı koptu — geri dönüş süresi başladı.,%s disconnected — reconnect grace window active.
+ONLINE_BANNER_SEAT_AI_TAKEOVER,%s için geçici Yapay Zeka devreye girdi.,Temporary AI bot took over for %s.
+ONLINE_BANNER_SEAT_RECLAIMED,%s yeniden bağlanıp koltuğunu devraldı!,%s reconnected and reclaimed their seat!
+QUICK_CHAT_TITLE,Kalıp Sohbet,Quick Chat
+QUICK_CHAT_OPEN,Aç,Open
+QUICK_CHAT_HIDE,Gizle,Hide
+QUICK_CHAT_MUTE_HEADING,Koltuk Susturma:,Mute Seat:
+QUICK_CHAT_MUTE_BTN,Sustur,Mute
+QUICK_CHAT_MUTED_TAG,Susturuldu,Muted
+ONLINE_ACH_DRAWER_TITLE,Başarımlar Kataloğu,Achievements Catalog
+ONLINE_ACH_FILTER_ALL,Tümü (%d),All (%d)
+ONLINE_ACH_FILTER_ONLINE,Çevrimiçi Doğrulamalı,Online Verified
+ONLINE_ACH_FILTER_LOCAL,Yerel Tek Oyunculu,Local Single-Player
+ONLINE_ACH_SCOPE_ONLINE,Çevrimiçi,Online Verified
+ONLINE_ACH_SCOPE_LOCAL,Yerel,Local Only
+ONLINE_ACH_SCOPE_BOTH,Çevrimiçi / Yerel,Online / Local
+ONLINE_ACH_UNLOCKED,Kazanıldı,Unlocked
+ONLINE_ACH_LOCKED,Kilitli,Locked
+ACH_UNLOCKED_TOAST_TITLE,Başarım Kazanıldı!,Achievement Unlocked!
+RARITY_COMMON,Yaygın,Common
+RARITY_UNCOMMON,Nadir,Uncommon
+RARITY_RARE,Çok Nadir,Rare
+RARITY_ULTRA_RARE,Efsanevi,Ultra Rare
+ACH_FIRST_CLASSIC_WIN_TITLE,İlk Klasik Galibiyet,First Classic Win
+ACH_FIRST_CLASSIC_WIN_DESC,İlk Klasik (Düz) Okey elinizi kazanın.,Win your first Klasik Okey round.
+ACH_CLASSIC_PAIRS_FINISH_TITLE,Çifte Ustası,Pairs Finisher
+ACH_CLASSIC_PAIRS_FINISH_DESC,Klasik Okey elini 7 çift (Çifte) ile bitirin.,Win a Klasik Okey round with 7 pairs (Çifte).
+ACH_CLASSIC_OKEY_DISCARD_FINISH_TITLE,Okey Atarak Bitiş,Okey Discard Finish
+ACH_CLASSIC_OKEY_DISCARD_FINISH_DESC,Klasik Okey elini gerçek Okey atarak kazanın.,Win a Klasik Okey round by discarding a real Okey.
+ACH_CLASSIC_DOUBLE_OKEY_PAIRS_TITLE,Çifte Okey Efsanesi,Double Okey Pairs
+ACH_CLASSIC_DOUBLE_OKEY_PAIRS_DESC,Klasik Okeyde hem Çifte hem gerçek Okey atarak (4x) kazanın.,Win a Klasik Okey round with both Çifte and a real Okey discard (4x).
+ACH_CLASSIC_GOSTERGE_DECLARER_TITLE,Gösterge Avcısı,Indicator Declarer
+ACH_CLASSIC_GOSTERGE_DECLARER_DESC,İlk taşınızı atmadan önce gösterge bildirin.,Declare gösterge before your first discard.
+ACH_CLASSIC_VETERAN_10_TITLE,Klasik Okey Kıdemlisi,Classic Veteran
+ACH_CLASSIC_VETERAN_10_DESC,Toplam 10 Klasik Okey eli kazanın.,Win 10 Klasik Okey rounds.
+ACH_OKEY101_FIRST_WIN_TITLE,İlk 101 Galibiyeti,First 101 Victory
+ACH_OKEY101_FIRST_WIN_DESC,İlk 101 Okey elinizi kazanın.,Win your first 101 Okey round.
+ACH_OKEY101_ELDEN_FINISH_TITLE,Elden Bitme,Elden Finish
+ACH_OKEY101_ELDEN_FINISH_DESC,101 Okey elini aynı turda açıp elden bitirin.,Open and win a 101 Okey round on the same turn (Elden Bitme).
+ACH_OKEY101_OKEY_DISCARD_FINISH_TITLE,101 Okey Bitişi,101 Okey Finish
+ACH_OKEY101_OKEY_DISCARD_FINISH_DESC,101 Okey elini gerçek Okey atarak kazanın.,Win a 101 Okey round by discarding a real Okey.
+ACH_OKEY101_ELDEN_OKEY_MASTER_TITLE,Elden Okey Ustası,Elden Okey Master
+ACH_OKEY101_ELDEN_OKEY_MASTER_DESC,101 Okeyde hem elden hem gerçek Okey atarak (4x) bitirin.,Win 101 Okey via Elden Bitme AND discarding a real Okey (4x).
+ACH_OKEY101_CLEAN_ROUND_TITLE,Temiz 101 Eli,Clean 101 Round
+ACH_OKEY101_CLEAN_ROUND_DESC,Hiç ceza puanı almadan bir 101 Okey eli kazanın.,Win a 101 Okey round with zero in-round foul penalties.
+ACH_OKEY101_WILDCARD_SWAP_TITLE,Okey Çalan,Wildcard Swapper
+ACH_OKEY101_WILDCARD_SWAP_DESC,Açılmış bir perden gerçek Okey taşını yer değiştirerek alın.,Retrieve a real Okey wildcard from an opened table meld.
+ACH_OKEY101_KATLAMALI_OPENER_TITLE,Katlamalı Açıcı,Folding Opener
+ACH_OKEY101_KATLAMALI_OPENER_DESC,Katlamalı 101 modunda en az 130 puanla seri açın.,Open in Katlamalı mode with at least 130 series points.
+ACH_OKEY101_FIVE_PAIRS_OPEN_TITLE,Beş Çift Açılışı,Five Pairs Opener
+ACH_OKEY101_FIVE_PAIRS_OPEN_DESC,101 Okeyde 5 veya daha fazla çift ile el açın.,Open a 101 Okey hand with 5 or more pairs.
+ACH_OKEY101_VETERAN_10_TITLE,101 Okey Kıdemlisi,101 Veteran
+ACH_OKEY101_VETERAN_10_DESC,Toplam 10 adet 101 Okey eli kazanın.,Win 10 rounds of 101 Okey.
+ACH_PARTNERSHIP_SYNERGY_TITLE,Ortaklık Uyumu,Partnership Synergy
+ACH_PARTNERSHIP_SYNERGY_DESC,2v2 Ortili modda bir el kazanın.,Win a 2v2 Partnership round in Klasik or 101 Okey.
+ACH_PARTNERSHIP_CHAMPIONS_10_TITLE,2v2 Ortili Şampiyonları,Partnership Champions
+ACH_PARTNERSHIP_CHAMPIONS_10_DESC,2v2 Ortili modda 10 el kazanın.,Win 10 rounds in 2v2 Partnership mode.
+ACH_ONLINE_FIRST_VICTORY_TITLE,İlk Çevrimiçi Zafer,First Online Victory
+ACH_ONLINE_FIRST_VICTORY_DESC,Sunucu doğrulamalı ilk çevrimiçi elinizi kazanın.,Win your first server-verified online round.
+ACH_ONLINE_WIN_STREAK_3_TITLE,3 Galibiyet Serisi,3-Win Streak
+ACH_ONLINE_WIN_STREAK_3_DESC,Çevrimiçi masalarda art arda 3 el kazanın.,Win 3 consecutive server-verified online rounds.
+ACH_ONLINE_WIN_STREAK_5_TITLE,5 Galibiyet Serisi,5-Win Streak
+ACH_ONLINE_WIN_STREAK_5_DESC,Çevrimiçi masalarda art arda 5 el kazanın.,Win 5 consecutive server-verified online rounds.
+ACH_ONLINE_VETERAN_50_TITLE,Çevrimiçi Kıdemli (50),Online Veteran 50
+ACH_ONLINE_VETERAN_50_DESC,Sunucu doğrulamalı 50 çevrimiçi el kazanın.,Win 50 server-verified online rounds.
+ACH_ONLINE_SOCIAL_HOST_TITLE,Arkadaş Masası Kurucusu,Social Table Host
+ACH_ONLINE_SOCIAL_HOST_DESC,Bir çevrimiçi arkadaş masası (OKY-XXXX) elini tamamlayın.,Complete a server-verified online friend-table round.
+ACH_ONLINE_SOCIAL_REGULAR_10_TITLE,Arkadaş Masası Müdavimi,Friend Table Regular
+ACH_ONLINE_SOCIAL_REGULAR_10_DESC,Arkadaş masalarında 10 çevrimiçi el tamamlayın.,Complete 10 server-verified online friend-table rounds.
+ACH_ONLINE_RANKED_PLACEMENT_TITLE,Dereceli Yerleştirme,Ranked Placement
+ACH_ONLINE_RANKED_PLACEMENT_DESC,Dereceli oyun için 10 eğitim/yerleştirme maçını tamamlayın.,Complete 10 placement matches for Ranked play.
+ACH_ONLINE_RANKED_FIRST_WIN_TITLE,İlk Dereceli Galibiyet,First Ranked Win
+ACH_ONLINE_RANKED_FIRST_WIN_DESC,İlk sunucu doğrulamalı Dereceli elinizi kazanın.,Win your first server-verified Ranked round.
+ACH_SINGLEPLAYER_HARD_AI_WIN_TITLE,Zor Yapay Zeka Fatihi,Hard AI Conqueror
+ACH_SINGLEPLAYER_HARD_AI_WIN_DESC,Çevrimdışı tek oyunculuda Zor yapay zekayı yenin.,Defeat Hard AI opponents in an offline single-player round.
+ACH_TUTORIAL_GRADUATE_TITLE,Öğretici Mezunu,Tutorial Graduate
+ACH_TUTORIAL_GRADUATE_DESC,Yerel etkileşimli öğretici serisini tamamlayın.,Complete an interactive tutorial track locally.
+ONLINE_ERR_INVALID_LAYOFF,Seçili taş bu pere işlenemiyor.,The selected tile cannot be laid off on this meld.

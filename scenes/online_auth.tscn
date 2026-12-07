@@ -1,0 +1,464 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/online_auth.gd" id="2_script"]
+[ext_resource type="Texture2D" path="res://assets/branding/libreokey.svg" id="3_logo"]
+
+[node name="OnlineAuth" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.117647, 0.141176, 0.168627, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="RootVBox" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+
+[node name="HeaderHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/HeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "← Ana Menü"
+
+[node name="LogoTexture" type="TextureRect" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeaderTitleVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="PageTitleLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/HeaderTitleVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Çevrimiçi Sunucu ve Hesap"
+
+[node name="PageSubtitleLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/HeaderTitleVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "E-posta gerekmez • Resmî veya kendi sunucunuzu seçin"
+
+[node name="ConnectionPill" type="PanelContainer" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="ConnectionPillLabel" type="Label" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/ConnectionPill"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Bağlı değil"
+
+[node name="LangTrButton" type="Button" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "TR"
+
+[node name="LangEnButton" type="Button" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "EN"
+
+[node name="BodyScroll" type="ScrollContainer" parent="MarginContainer/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BodyVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="ServerPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
+layout_mode = 2
+
+[node name="ServerVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ServerSectionTitle" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Sunucu Seçici (Resmî / Özel Sunucu)"
+
+[node name="PresetRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ServerPresetLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox/PresetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kayıtlı Sunucu:"
+
+[node name="ServerPresetOption" type="OptionButton" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox/PresetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RemoveBookmarkButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox/PresetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sil"
+
+[node name="CustomServerRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CustomServerNameInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox/CustomServerRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+placeholder_text = "Sunucu adı (ör. Ev Sunucum)"
+
+[node name="CustomServerUrlInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox/CustomServerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "wss://play.libreokey.org/ws veya ws://127.0.0.1:8080/ws"
+
+[node name="SaveBookmarkButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox/CustomServerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kaydet"
+
+[node name="ConnectServerButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox/CustomServerRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Bağlan"
+
+[node name="ServerHelloLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="AuthPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
+layout_mode = 2
+
+[node name="AuthVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TabRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SignInTabButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/TabRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Giriş Yap"
+
+[node name="RegisterTabButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/TabRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Hesap Oluştur"
+
+[node name="RecoverTabButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/TabRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Hesap Kurtar"
+
+[node name="TabSpacer" type="Control" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/TabRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ResumeSessionButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/TabRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Oturumu Sürdür"
+
+[node name="FeedbackBanner" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="FeedbackLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/FeedbackBanner"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="SignInForm" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SignInUsernameLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kullanıcı Adı"
+
+[node name="SignInUsernameInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "kullanici_adi"
+
+[node name="SignInPasswordLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Parola"
+
+[node name="SignInPasswordInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm"]
+unique_name_in_owner = true
+layout_mode = 2
+secret = true
+placeholder_text = "••••••••"
+
+[node name="SignInSubmitButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Giriş Yap →"
+
+[node name="RegisterForm" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RegisterPrivacyHint" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = "E-posta adresi istenmez. Kayıt sırasında bot koruması (PoW) otomatik çözülür ve tek seferlik kurtarma kodu verilir."
+
+[node name="RegisterUsernameLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kullanıcı Adı"
+
+[node name="RegisterUsernameInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "yeni_oyuncu"
+
+[node name="SuggestionsBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SuggestionsLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm/SuggestionsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Bu kullanıcı adı dolu. Tek tıkla alternatif seçin:"
+
+[node name="SuggestionsFlow" type="HFlowContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm/SuggestionsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="RegisterPasswordLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Parola (en az 8 karakter)"
+
+[node name="RegisterPasswordInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+layout_mode = 2
+secret = true
+placeholder_text = "••••••••"
+
+[node name="RegisterConfirmLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Parola (Tekrar)"
+
+[node name="RegisterConfirmInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+layout_mode = 2
+secret = true
+placeholder_text = "••••••••"
+
+[node name="PowStatusRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PowProgressBar" type="ProgressBar" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm/PowStatusRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 18)
+layout_mode = 2
+max_value = 100.0
+value = 30.0
+show_percentage = false
+
+[node name="PowStatusLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm/PowStatusRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Kayıt kanıtı (PoW) hesaplanıyor..."
+
+[node name="RegisterSubmitButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 44)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Hesap Oluştur →"
+
+[node name="RecoverForm" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RecoverUsernameLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kullanıcı Adı"
+
+[node name="RecoverUsernameInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "kullanici_adi"
+
+[node name="RecoverCodeLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Tek Seferlik Kurtarma Kodu"
+
+[node name="RecoverCodeInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "XXXX-XXXX-XXXX-XXXX"
+
+[node name="RecoverNewPasswordLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Yeni Parola"
+
+[node name="RecoverNewPasswordInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
+unique_name_in_owner = true
+layout_mode = 2
+secret = true
+placeholder_text = "••••••••"
+
+[node name="RecoverSubmitButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 44)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Parolayı Sıfırla ve Gir →"
+
+[node name="RecoveryModalOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.07, 0.09, 0.85)
+
+[node name="RecoveryModalCenter" type="CenterContainer" parent="RecoveryModalOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RecoveryModalPanel" type="PanelContainer" parent="RecoveryModalOverlay/RecoveryModalCenter"]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+
+[node name="RecoveryModalVBox" type="VBoxContainer" parent="RecoveryModalOverlay/RecoveryModalCenter/RecoveryModalPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RecoveryModalTitle" type="Label" parent="RecoveryModalOverlay/RecoveryModalCenter/RecoveryModalPanel/RecoveryModalVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Tek Seferlik Kurtarma Kodunuz"
+
+[node name="RecoveryModalWarning" type="Label" parent="RecoveryModalOverlay/RecoveryModalCenter/RecoveryModalPanel/RecoveryModalVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+text = "Bu kod yalnızca bir kez gösterilir. Parolanızı unutursanız hesabınızı yalnızca bu kod ile kurtarabilirsiniz."
+
+[node name="RecoveryCodeRow" type="HBoxContainer" parent="RecoveryModalOverlay/RecoveryModalCenter/RecoveryModalPanel/RecoveryModalVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RecoveryCodeValue" type="LineEdit" parent="RecoveryModalOverlay/RecoveryModalCenter/RecoveryModalPanel/RecoveryModalVBox/RecoveryCodeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+editable = false
+alignment = 1
+
+[node name="CopyRecoveryCodeButton" type="Button" parent="RecoveryModalOverlay/RecoveryModalCenter/RecoveryModalPanel/RecoveryModalVBox/RecoveryCodeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "Kopyala"
+
+[node name="RecoveryConfirmCheck" type="CheckBox" parent="RecoveryModalOverlay/RecoveryModalCenter/RecoveryModalPanel/RecoveryModalVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kurtarma kodumu güvenli bir yere kaydettim."
+
+[node name="RecoveryContinueButton" type="Button" parent="RecoveryModalOverlay/RecoveryModalCenter/RecoveryModalPanel/RecoveryModalVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+disabled = true
+text = "Lobiye Devam Et →"

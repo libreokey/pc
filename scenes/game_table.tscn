@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/game_table.gd" id="2_script"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/shortcuts_overlay.tscn" id="5_shortcuts_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/hotseat_curtain.tscn" id="6_hotseat_curtain"]
 [ext_resource type="PackedScene" path="res://scenes/win_celebration.tscn" id="7_win_celebration"]
+[ext_resource type="PackedScene" path="res://scenes/quick_chat_panel.tscn" id="8_quick_chat_panel"]
 
 [node name="GameTable" type="Control"]
 layout_mode = 3
@@ -111,6 +112,18 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Yeni El"
 
+[node name="ReconnectBannerPanel" type="PanelContainer" parent="RootMargin/RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ReconnectBannerLabel" type="Label" parent="RootMargin/RootVBox/ReconnectBannerPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 13
+text = "Bağlantı yeniden kuruluyor..."
+
 [node name="FeltTablePanel" type="PanelContainer" parent="RootMargin/RootVBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -172,6 +185,45 @@ horizontal_alignment = 1
 theme_override_font_sizes/font_size = 12
 text = "14 taş • Puan: 20"
 
+[node name="NorthBadgesRow" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="NorthRarestBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthBadgesRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="NorthRarestBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthBadgesRow/NorthRarestBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="NorthConnBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthBadgesRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="NorthConnBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthBadgesRow/NorthConnBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="NorthChatBubble" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="NorthChatBubbleLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthChatBubble"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = ""
+
 [node name="NorthDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -216,6 +268,43 @@ horizontal_alignment = 1
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 12
 text = "14 taş"
+
+[node name="WestRarestBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="WestRarestBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestRarestBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="WestConnBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="WestConnBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestConnBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="WestChatBubble" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="WestChatBubbleLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestChatBubble"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 11
+text = ""
 
 [node name="WestDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
 unique_name_in_owner = true
@@ -399,6 +488,43 @@ autowrap_mode = 3
 theme_override_font_sizes/font_size = 12
 text = "14 taş"
 
+[node name="EastRarestBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="EastRarestBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastRarestBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="EastConnBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="EastConnBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastConnBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="EastChatBubble" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="EastChatBubbleLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastChatBubble"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+
 [node name="EastDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -524,6 +650,42 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "15 taş • Puan: 20"
 
+[node name="SouthRarestBadge" type="PanelContainer" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="SouthRarestBadgeLabel" type="Label" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox/SouthRarestBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="SouthConnBadge" type="PanelContainer" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="SouthConnBadgeLabel" type="Label" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox/SouthConnBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = ""
+
+[node name="SouthChatBubble" type="PanelContainer" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="SouthChatBubbleLabel" type="Label" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox/SouthChatBubble"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = ""
+
 [node name="FocusedTileInfoLabel" type="Label" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -609,6 +771,52 @@ unique_name_in_owner = true
 
 [node name="WinCelebration" parent="." instance=ExtResource("7_win_celebration")]
 unique_name_in_owner = true
+
+[node name="QuickChatPanel" parent="." instance=ExtResource("8_quick_chat_panel")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -336.0
+offset_top = -360.0
+offset_right = -18.0
+offset_bottom = -58.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="AchievementToastPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 64.0
+offset_right = -20.0
+offset_bottom = 136.0
+grow_horizontal = 0
+
+[node name="AchievementToastVBox" type="VBoxContainer" parent="AchievementToastPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="AchievementToastTitleLabel" type="Label" parent="AchievementToastPanel/AchievementToastVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Başarım Kazanıldı!"
+
+[node name="AchievementToastBodyLabel" type="Label" parent="AchievementToastPanel/AchievementToastVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = ""
 
 [node name="OpponentStepTimer" type="Timer" parent="."]
 unique_name_in_owner = true
