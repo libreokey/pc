@@ -7,6 +7,7 @@ extends Control
 
 const BRIDGE_CLASS_NAME := &"LibreOkeyBridge"
 const MAIN_SCENE_PATH := "res://scenes/main.tscn"
+const ONLINE_LOBBY_SCENE_PATH := "res://scenes/online_lobby.tscn"
 
 const SEATS_CCW: PackedStringArray = ["south", "east", "north", "west"]
 
@@ -116,6 +117,42 @@ const AI_DIFF_KEYS: Dictionary = {
 @onready var _shortcuts_overlay: Control = %ShortcutsOverlay
 @onready var _hotseat_curtain: Control = %HotseatCurtain
 @onready var _win_celebration: Control = %WinCelebration
+@onready var _reconnect_banner_panel: PanelContainer = %ReconnectBannerPanel
+@onready var _reconnect_banner_label: Label = %ReconnectBannerLabel
+
+@onready var _north_rarest_badge: PanelContainer = %NorthRarestBadge
+@onready var _north_rarest_badge_label: Label = %NorthRarestBadgeLabel
+@onready var _north_conn_badge: PanelContainer = %NorthConnBadge
+@onready var _north_conn_badge_label: Label = %NorthConnBadgeLabel
+@onready var _north_chat_bubble: PanelContainer = %NorthChatBubble
+@onready var _north_chat_bubble_label: Label = %NorthChatBubbleLabel
+
+@onready var _west_rarest_badge: PanelContainer = %WestRarestBadge
+@onready var _west_rarest_badge_label: Label = %WestRarestBadgeLabel
+@onready var _west_conn_badge: PanelContainer = %WestConnBadge
+@onready var _west_conn_badge_label: Label = %WestConnBadgeLabel
+@onready var _west_chat_bubble: PanelContainer = %WestChatBubble
+@onready var _west_chat_bubble_label: Label = %WestChatBubbleLabel
+
+@onready var _east_rarest_badge: PanelContainer = %EastRarestBadge
+@onready var _east_rarest_badge_label: Label = %EastRarestBadgeLabel
+@onready var _east_conn_badge: PanelContainer = %EastConnBadge
+@onready var _east_conn_badge_label: Label = %EastConnBadgeLabel
+@onready var _east_chat_bubble: PanelContainer = %EastChatBubble
+@onready var _east_chat_bubble_label: Label = %EastChatBubbleLabel
+
+@onready var _south_rarest_badge: PanelContainer = %SouthRarestBadge
+@onready var _south_rarest_badge_label: Label = %SouthRarestBadgeLabel
+@onready var _south_conn_badge: PanelContainer = %SouthConnBadge
+@onready var _south_conn_badge_label: Label = %SouthConnBadgeLabel
+@onready var _south_chat_bubble: PanelContainer = %SouthChatBubble
+@onready var _south_chat_bubble_label: Label = %SouthChatBubbleLabel
+
+@onready var _quick_chat_panel: PanelContainer = %QuickChatPanel
+@onready var _achievement_toast_panel: PanelContainer = %AchievementToastPanel
+@onready var _achievement_toast_title_label: Label = %AchievementToastTitleLabel
+@onready var _achievement_toast_body_label: Label = %AchievementToastBodyLabel
+
 @onready var _opponent_step_timer: Timer = %OpponentStepTimer
 
 var _bridge: RefCounted = null
@@ -136,6 +173,8 @@ var _focused_guard_report: Dictionary = {}
 var _recommended_tile_id: int = -1
 var _last_hint_data: Dictionary = {}
 var _banner_tone: String = "info"
+var _chat_bubble_timers: Dictionary = {"top": 0.0, "left": 0.0, "right": 0.0, "bottom": 0.0}
+var _achievement_toast_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -154,6 +193,26 @@ func _ready() -> void:
 	_sync_settings_controls()
 	_refresh_localized_labels()
 	_start_new_session()
+
+
+func _is_online_mode() -> bool:
+	return _session_kind == ShortcutManager.SESSION_KIND_ONLINE
+
+
+func _process(delta: float) -> void:
+	if not _is_online_mode():
+		return
+	for slot in ["top", "left", "right", "bottom"]:
+		var remaining := float(_chat_bubble_timers.get(slot, 0.0))
+		if remaining > 0.0:
+			remaining -= delta
+			_chat_bubble_timers[slot] = maxf(0.0, remaining)
+			if remaining <= 0.0:
+				_set_slot_chat_bubble_visible(slot, false)
+	if _achievement_toast_timer > 0.0:
+		_achievement_toast_timer -= delta
+		if _achievement_toast_timer <= 0.0:
+			_hide_achievement_toast()
 
 
 func _apply_static_styles() -> void:
@@ -189,6 +248,22 @@ func _apply_static_styles() -> void:
 	_table_melds_empty_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_guard_modal_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
 	_guard_modal_penalty_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_DANGER)
+	_reconnect_banner_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_WARN)
+	)
+	_reconnect_banner_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+	_achievement_toast_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_TABLE_FELT_DEEP, ThemeManager.COLOR_STATUS_WARN)
+	)
+	_achievement_toast_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+	_achievement_toast_body_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_PRIMARY)
+	for bubble in [_north_chat_bubble, _west_chat_bubble, _east_chat_bubble, _south_chat_bubble]:
+		bubble.add_theme_stylebox_override(
+			"panel",
+			ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_PANEL, ThemeManager.COLOR_TILE_IVORY)
+		)
 
 
 func _connect_signals() -> void:
@@ -271,6 +346,16 @@ func _connect_signals() -> void:
 		_sync_settings_controls()
 		_refresh_focused_tile_info()
 	)
+	if _is_online_mode():
+		OnlineClient.match_state_synced.connect(_on_online_match_state_synced)
+		OnlineClient.reconnected.connect(_on_online_reconnected)
+		OnlineClient.table_updated.connect(_on_online_table_updated)
+		OnlineClient.player_connection_changed.connect(_on_online_player_connection_changed)
+		OnlineClient.quick_chat_received.connect(_on_online_quick_chat_received)
+		OnlineClient.achievements_unlocked.connect(_on_online_achievements_unlocked)
+		OnlineClient.connection_state_changed.connect(_on_online_connection_state_changed)
+		OnlineClient.protocol_error.connect(_on_online_protocol_error)
+		OnlineClient.table_left.connect(_on_online_table_left)
 
 
 func _initialize_bridge() -> void:
@@ -377,6 +462,15 @@ func _start_new_session() -> void:
 		_update_action_button_states()
 		return
 
+	if _is_online_mode():
+		_quick_chat_panel.visible = true
+		_new_round_button.visible = false
+		_sync_from_online_client()
+		_update_online_reconnect_banner()
+		return
+
+	_quick_chat_panel.visible = false
+	_new_round_button.visible = true
 	var raw := ""
 	if _session_kind == ShortcutManager.SESSION_KIND_HOTSEAT and not _hotseat_config.is_empty():
 		var cfg := _hotseat_config.duplicate(true)
@@ -427,7 +521,9 @@ func _render_snapshot() -> void:
 	var variant_name := tr("VARIANT_101_NAME") if is_101 else tr("VARIANT_CLASSIC_NAME")
 	var mode_name := tr("PLAY_MODE_PARTNERSHIP") if is_partnership else tr("PLAY_MODE_SOLO")
 	var extra_tag := ""
-	if is_hotseat:
+	if _is_online_mode():
+		extra_tag = tr("ONLINE_TABLE_BADGE")
+	elif is_hotseat:
 		extra_tag = tr("HOTSEAT_BADGE_MODE")
 	else:
 		var diff_key := String(AI_DIFF_KEYS.get(ai_diff_str, "AI_DIFFICULTY_MEDIUM"))
@@ -489,6 +585,11 @@ func _render_snapshot() -> void:
 			if _snapshot_has_winner():
 				AudioManager.play_round_win()
 			_win_celebration.call("present_round_outcome", _snapshot, _seat_portraits)
+	elif _is_online_mode():
+		var viewer := _resolve_viewer_seat()
+		if current_turn != viewer:
+			var actor_label := current_turn_name if not current_turn_name.is_empty() else tr(String(SEAT_LABEL_KEYS.get(current_turn, current_turn)))
+			_set_banner(tr("ONLINE_WAITING_TURN_BANNER") % actor_label, "info")
 	elif not current_turn_is_human:
 		var seat_info := _find_seat_entry(current_turn)
 		var seat_diff := String(seat_info.get("ai_difficulty", ai_diff_str))
@@ -636,6 +737,8 @@ func _render_seats(
 	_west_meta_label.text = _format_seat_meta(left, is_101)
 	_east_meta_label.text = _format_seat_meta(right, is_101)
 	_south_stats_label.text = _format_seat_meta(bottom, is_101)
+	if _is_online_mode():
+		_render_online_seat_overlays(bottom_key, right_key, top_key, left_key)
 
 	if is_partnership:
 		var team_scores: Variant = _snapshot.get("team_scores", null)
@@ -822,7 +925,8 @@ func _update_action_button_states() -> void:
 	var current_turn_is_human := bool(_snapshot.get("current_turn_is_human", false))
 	var phase := String(_snapshot.get("turn_phase", ""))
 	var viewer_unlocked := has_bridge and not curtain_required and _snapshot.get("viewer_seat", null) != null
-	var is_human_discard := viewer_unlocked and current_turn_is_human and phase == "must_discard"
+	var is_my_turn := String(_snapshot.get("current_turn", "")) == _resolve_viewer_seat()
+	var is_human_discard := viewer_unlocked and current_turn_is_human and is_my_turn and phase == "must_discard"
 	var focused_id := _rack_view.get_focused_tile_id()
 
 	_draw_stock_button.disabled = not (viewer_unlocked and bool(_snapshot.get("can_draw_from_stock", false)))
@@ -877,7 +981,8 @@ func _refresh_focused_tile_info() -> void:
 	var text_color := ThemeManager.COLOR_TEXT_PRIMARY
 
 	if _bridge != null and tid >= 0:
-		var guard_raw := String(_bridge.call("check_discard_guard_json", tid))
+		var guard_fn := "check_online_discard_guard_json" if _is_online_mode() else "check_discard_guard_json"
+		var guard_raw := String(_bridge.call(guard_fn, tid))
 		var guard_data := _parse_json_dict(guard_raw)
 		if bool(guard_data.get("ok", false)):
 			_focused_guard_report = guard_data
@@ -1028,6 +1133,10 @@ func _on_hide_hand_pressed() -> void:
 func _on_back_to_menu_pressed() -> void:
 	AudioManager.play_tile_select()
 	_opponent_step_timer.stop()
+	if _is_online_mode():
+		OnlineClient.leave_table()
+		get_tree().change_scene_to_file(ONLINE_LOBBY_SCENE_PATH)
+		return
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
 
@@ -1042,7 +1151,8 @@ func _on_new_round_pressed() -> void:
 func _on_rack_tile_move_requested(from_row: int, from_col: int, to_row: int, to_col: int) -> void:
 	if _bridge == null:
 		return
-	var raw := String(_bridge.call("move_rack_tile_json", from_row, from_col, to_row, to_col))
+	var move_fn := "move_online_rack_tile_json" if _is_online_mode() else "move_rack_tile_json"
+	var raw := String(_bridge.call(move_fn, from_row, from_col, to_row, to_col))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
 		_snapshot = parsed
@@ -1069,6 +1179,13 @@ func _on_draw_stock_pressed() -> void:
 	_stock_button.release_focus()
 	if _bridge == null:
 		return
+	if _is_online_mode():
+		AudioManager.play_tile_draw()
+		_highlighted_meld_ids.clear()
+		_recommended_tile_id = -1
+		_clear_hint_banner()
+		OnlineClient.submit_game_action(_variant_id, {"type": "draw_from_stock"})
+		return
 	var raw := String(_bridge.call("draw_from_stock_json"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
@@ -1087,6 +1204,13 @@ func _on_draw_stock_pressed() -> void:
 func _on_draw_discard_pressed() -> void:
 	_draw_discard_button.release_focus()
 	if _bridge == null:
+		return
+	if _is_online_mode():
+		AudioManager.play_tile_draw()
+		_highlighted_meld_ids.clear()
+		_recommended_tile_id = -1
+		_clear_hint_banner()
+		OnlineClient.submit_game_action(_variant_id, {"type": "draw_from_discard"})
 		return
 	var raw := String(_bridge.call("draw_from_discard_json"))
 	var parsed := _parse_json_dict(raw)
@@ -1126,6 +1250,20 @@ func _attempt_discard(tile_id: int, force_override: bool = false) -> void:
 	var guard_mode := ShortcutManager.get_guard_mode()
 	var should_force := force_override or (_variant_id == "okey101" and guard_mode == ShortcutManager.GUARD_MODE_OFF)
 
+	if _is_online_mode():
+		if _variant_id == "okey101" and not should_force:
+			var guard_raw := String(_bridge.call("check_online_discard_guard_json", tile_id))
+			var guard_data := _parse_json_dict(guard_raw)
+			if bool(guard_data.get("ok", false)) and not bool(guard_data.get("is_safe", true)):
+				_handle_101_guard_block(tile_id, guard_data, guard_mode)
+				return
+		_highlighted_meld_ids.clear()
+		_recommended_tile_id = -1
+		_pending_guard_tile_id = -1
+		_clear_hint_banner()
+		AudioManager.play_tile_discard()
+		OnlineClient.submit_game_action(_variant_id, {"type": "discard", "tile_id": tile_id})
+		return
 	var raw := String(_bridge.call("discard_tile_json", tile_id, should_force))
 	var parsed := _parse_json_dict(raw)
 	if not bool(parsed.get("ok", false)):
@@ -1218,6 +1356,11 @@ func _on_declare_indicator_pressed() -> void:
 	_declare_indicator_button.release_focus()
 	if _bridge == null:
 		return
+	if _is_online_mode():
+		AudioManager.play_indicator_declare()
+		_clear_hint_banner()
+		OnlineClient.submit_game_action("classic", {"type": "declare_indicator"})
+		return
 	var raw := String(_bridge.call("declare_indicator_json"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
@@ -1238,6 +1381,10 @@ func _on_finish_classic_pressed() -> void:
 	var focused_id := _rack_view.get_focused_tile_id()
 	if focused_id < 0:
 		return
+	if _is_online_mode():
+		_clear_hint_banner()
+		OnlineClient.submit_game_action("classic", {"type": "finish_round", "discard_tile": focused_id})
+		return
 	var raw := String(_bridge.call("finish_classic_round_json", focused_id))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
@@ -1257,6 +1404,12 @@ func _on_open_series_pressed() -> void:
 	if groups.is_empty():
 		AudioManager.play_guard_warn()
 		_set_banner(tr("TABLE_101_GROUP_SERIES_HINT"), "warn")
+		return
+	if _is_online_mode():
+		AudioManager.play_meld_open()
+		_highlighted_meld_ids.clear()
+		_clear_hint_banner()
+		OnlineClient.submit_game_action("okey101", {"type": "open_series", "melds": groups})
 		return
 	var raw := String(_bridge.call("open_101_series_json", JSON.stringify(groups)))
 	var parsed := _parse_json_dict(raw)
@@ -1280,6 +1433,12 @@ func _on_open_pairs_pressed() -> void:
 	if pairs.is_empty():
 		AudioManager.play_guard_warn()
 		_set_banner(tr("TABLE_101_GROUP_PAIRS_HINT"), "warn")
+		return
+	if _is_online_mode():
+		AudioManager.play_meld_open()
+		_highlighted_meld_ids.clear()
+		_clear_hint_banner()
+		OnlineClient.submit_game_action("okey101", {"type": "open_pairs", "pairs": pairs})
 		return
 	var raw := String(_bridge.call("open_101_pairs_json", JSON.stringify(pairs)))
 	var parsed := _parse_json_dict(raw)
@@ -1321,6 +1480,29 @@ func _on_table_meld_clicked(meld_id: int) -> void:
 func _perform_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
 	if _bridge == null or tile_id < 0 or meld_id < 0:
 		return
+	if _is_online_mode():
+		var resolved_placement := placement
+		if resolved_placement == "auto":
+			resolved_placement = ""
+			for target in _focused_guard_report.get("playable_targets", []):
+				if target is Dictionary and int(target.get("meld_id", -1)) == meld_id:
+					resolved_placement = String(target.get("placement", ""))
+					break
+		if resolved_placement.is_empty():
+			AudioManager.play_guard_warn()
+			_set_banner(tr("ONLINE_ERR_INVALID_LAYOFF"), "warn")
+			return
+		AudioManager.play_meld_open()
+		_highlighted_meld_ids.clear()
+		_recommended_tile_id = -1
+		_clear_hint_banner()
+		OnlineClient.submit_game_action("okey101", {
+			"type": "lay_off",
+			"tile_id": tile_id,
+			"target_meld_id": meld_id,
+			"placement": resolved_placement,
+		})
+		return
 	var raw := String(_bridge.call("lay_off_101_json", tile_id, meld_id, placement))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
@@ -1340,7 +1522,8 @@ func _on_sort_runs_pressed() -> void:
 	_sort_runs_button.release_focus()
 	if _bridge == null:
 		return
-	var raw := String(_bridge.call("sort_rack_json", "runs"))
+	var sort_fn := "sort_online_rack_json" if _is_online_mode() else "sort_rack_json"
+	var raw := String(_bridge.call(sort_fn, "runs"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
 		AudioManager.play_tile_sort()
@@ -1353,7 +1536,8 @@ func _on_sort_sets_pressed() -> void:
 	_sort_sets_button.release_focus()
 	if _bridge == null:
 		return
-	var raw := String(_bridge.call("sort_rack_json", "sets"))
+	var sort_fn := "sort_online_rack_json" if _is_online_mode() else "sort_rack_json"
+	var raw := String(_bridge.call(sort_fn, "sets"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
 		AudioManager.play_tile_sort()
@@ -1366,7 +1550,8 @@ func _on_hint_pressed() -> void:
 	_hint_button.release_focus()
 	if _bridge == null:
 		return
-	var raw := String(_bridge.call("get_hint_json"))
+	var hint_fn := "get_online_hint_json" if _is_online_mode() else "get_hint_json"
+	var raw := String(_bridge.call(hint_fn))
 	var parsed := _parse_json_dict(raw)
 	if not bool(parsed.get("ok", false)):
 		AudioManager.play_guard_warn()
@@ -1545,3 +1730,276 @@ func _set_banner(message: String, tone: String = "info") -> void:
 func _parse_json_dict(raw: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(raw)
 	return parsed if parsed is Dictionary else {"ok": false, "error": "Invalid JSON response"}
+
+
+# -----------------------------------------------------------------------------
+# Online Match Sync, Seat Badges, Connection Status, Quick Chat & Achievements
+# -----------------------------------------------------------------------------
+
+func _sync_from_online_client() -> void:
+	if _bridge == null:
+		return
+	var table_snap := OnlineClient.get_current_table()
+	var player_view := OnlineClient.get_last_player_view()
+	if table_snap.is_empty() or player_view.is_empty():
+		return
+
+	var raw := String(_bridge.call(
+		"sync_online_match_view_json",
+		JSON.stringify(table_snap),
+		JSON.stringify(player_view)
+	))
+	var parsed := _parse_json_dict(raw)
+	if not bool(parsed.get("ok", false)):
+		_set_banner(String(parsed.get("error", tr("TABLE_SESSION_ERROR"))), "danger")
+		return
+
+	_snapshot = parsed
+	_configure_online_quick_chat(table_snap)
+	_render_snapshot()
+
+
+func _configure_online_quick_chat(table_snap: Dictionary) -> void:
+	var names := {}
+	for seat_entry in table_snap.get("seats", []):
+		if not (seat_entry is Dictionary):
+			continue
+		var seat_id := String(seat_entry.get("seat", "")).to_lower()
+		var occ: Dictionary = seat_entry.get("occupant", {})
+		var occ_type := String(occ.get("type", "empty"))
+		if occ_type == "human":
+			names[seat_id] = String(occ.get("username", seat_id.capitalize()))
+		elif occ_type == "ai_bot":
+			names[seat_id] = tr("ONLINE_AI_BOT_LABEL")
+		else:
+			names[seat_id] = tr(String(SEAT_LABEL_KEYS.get(seat_id, seat_id)))
+	_quick_chat_panel.call("configure_seats", _resolve_viewer_seat(), names)
+
+
+func _render_online_seat_overlays(bottom_key: String, right_key: String, top_key: String, left_key: String) -> void:
+	var table_snap := OnlineClient.get_current_table()
+	var occ_by_seat := {}
+	for entry in table_snap.get("seats", []):
+		if entry is Dictionary:
+			occ_by_seat[String(entry.get("seat", "")).to_lower()] = entry.get("occupant", {})
+	var conn_statuses := OnlineClient.get_seat_connection_statuses()
+
+	_apply_online_seat_badges(bottom_key, occ_by_seat, conn_statuses, _south_rarest_badge, _south_rarest_badge_label, _south_conn_badge, _south_conn_badge_label)
+	_apply_online_seat_badges(right_key, occ_by_seat, conn_statuses, _east_rarest_badge, _east_rarest_badge_label, _east_conn_badge, _east_conn_badge_label)
+	_apply_online_seat_badges(top_key, occ_by_seat, conn_statuses, _north_rarest_badge, _north_rarest_badge_label, _north_conn_badge, _north_conn_badge_label)
+	_apply_online_seat_badges(left_key, occ_by_seat, conn_statuses, _west_rarest_badge, _west_rarest_badge_label, _west_conn_badge, _west_conn_badge_label)
+
+
+func _apply_online_seat_badges(
+	seat_key: String,
+	occ_by_seat: Dictionary,
+	conn_statuses: Dictionary,
+	rarest_panel: PanelContainer,
+	rarest_label: Label,
+	conn_panel: PanelContainer,
+	conn_label: Label
+) -> void:
+	var occ: Dictionary = occ_by_seat.get(seat_key, {})
+	var occ_type := String(occ.get("type", "empty"))
+
+	# 1) Rarest online achievement badge
+	var badge_val: Variant = occ.get("rarest_badge", null) if occ_type == "human" else null
+	if badge_val is Dictionary and not badge_val.is_empty():
+		var formatted := OnlineClient.format_rarest_badge(badge_val)
+		if bool(formatted.get("ok", false)):
+			var ach_id := String(formatted.get("achievement_id", ""))
+			var rarity := String(formatted.get("rarity", "common"))
+			var pct_text := String(formatted.get("unlock_percentage_text", ""))
+			var color := OnlineClient.get_rarity_color(rarity)
+			rarest_panel.add_theme_stylebox_override(
+				"panel",
+				ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, color)
+			)
+			rarest_label.add_theme_color_override("font_color", color)
+			rarest_label.text = "★ %s (%s)" % [OnlineClient.get_achievement_title(ach_id), pct_text]
+			rarest_panel.visible = true
+		else:
+			rarest_panel.visible = false
+	else:
+		rarest_panel.visible = false
+
+	# 2) Connection / AI-takeover status badge
+	var status_dict: Dictionary = conn_statuses.get(seat_key, {})
+	var status_kind := String(status_dict.get("status", "connected"))
+	if status_kind == "disconnected_grace":
+		conn_panel.add_theme_stylebox_override(
+			"panel",
+			ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_WARN)
+		)
+		conn_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+		conn_label.text = tr("ONLINE_SEAT_DISCONNECTED_GRACE")
+		conn_panel.visible = true
+	elif status_kind == "ai_takeover":
+		conn_panel.add_theme_stylebox_override(
+			"panel",
+			ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_DANGER)
+		)
+		conn_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_DANGER)
+		conn_label.text = tr("ONLINE_SEAT_AI_TAKEOVER")
+		conn_panel.visible = true
+	elif status_kind == "reclaimed":
+		conn_panel.add_theme_stylebox_override(
+			"panel",
+			ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_OK)
+		)
+		conn_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
+		conn_label.text = tr("ONLINE_SEAT_RECLAIMED")
+		conn_panel.visible = true
+	else:
+		conn_panel.visible = false
+
+
+func _update_online_reconnect_banner() -> void:
+	if not _is_online_mode():
+		_reconnect_banner_panel.visible = false
+		return
+	var state := OnlineClient.get_connection_state()
+	if state == OnlineClient.CONN_RECONNECTING or state == OnlineClient.CONN_CONNECTING or state == OnlineClient.CONN_HANDSHAKING:
+		_reconnect_banner_label.text = tr("ONLINE_RECONNECTING_BANNER")
+		_reconnect_banner_panel.visible = true
+	elif state == OnlineClient.CONN_DISCONNECTED:
+		_reconnect_banner_label.text = tr("ONLINE_DISCONNECTED_BANNER")
+		_reconnect_banner_panel.visible = true
+	else:
+		_reconnect_banner_panel.visible = false
+
+
+func _on_online_match_state_synced(_table_id: String, _turn_seq: int, _view: Dictionary, _deadline_ms: int) -> void:
+	_sync_from_online_client()
+
+
+func _on_online_reconnected(_table_snap: Dictionary, _your_seat: String, _turn_seq: int, _view: Dictionary, _deadline_ms: int) -> void:
+	_reconnect_banner_panel.visible = false
+	_sync_from_online_client()
+	_set_banner(tr("ONLINE_RECONNECTED_BANNER"), "ok")
+	AudioManager.play_meld_open()
+
+
+func _on_online_table_updated(_table_snap: Dictionary) -> void:
+	_sync_from_online_client()
+
+
+func _on_online_player_connection_changed(_table_id: String, seat: String, status: Dictionary) -> void:
+	var viewer_seat := _resolve_viewer_seat()
+	_render_online_seat_overlays(
+		viewer_seat,
+		_seat_offset(viewer_seat, 1),
+		_seat_offset(viewer_seat, 2),
+		_seat_offset(viewer_seat, 3)
+	)
+	var status_kind := String(status.get("status", ""))
+	var seat_name := tr(String(SEAT_LABEL_KEYS.get(seat, seat)))
+	if status_kind == "disconnected_grace":
+		_set_banner(tr("ONLINE_BANNER_SEAT_GRACE") % seat_name, "warn")
+	elif status_kind == "ai_takeover":
+		_set_banner(tr("ONLINE_BANNER_SEAT_AI_TAKEOVER") % seat_name, "warn")
+	elif status_kind == "reclaimed":
+		_set_banner(tr("ONLINE_BANNER_SEAT_RECLAIMED") % seat_name, "ok")
+
+
+func _on_online_quick_chat_received(payload: Dictionary) -> void:
+	var from_seat := String(payload.get("from_seat", "")).to_lower()
+	if OnlineClient.is_seat_muted(from_seat):
+		return
+	var phrase_id := String(payload.get("phrase", ""))
+	var phrase_text := OnlineClient.get_phrase_text(phrase_id)
+	var slot := _seat_to_visual_slot(from_seat)
+	_show_slot_chat_bubble(slot, phrase_text)
+	AudioManager.play_tile_select()
+
+
+func _seat_to_visual_slot(seat_key: String) -> String:
+	var viewer := _resolve_viewer_seat()
+	if seat_key == viewer:
+		return "bottom"
+	if seat_key == _seat_offset(viewer, 1):
+		return "right"
+	if seat_key == _seat_offset(viewer, 2):
+		return "top"
+	return "left"
+
+
+func _show_slot_chat_bubble(slot: String, text: String) -> void:
+	match slot:
+		"top":
+			_north_chat_bubble_label.text = text
+		"left":
+			_west_chat_bubble_label.text = text
+		"right":
+			_east_chat_bubble_label.text = text
+		_:
+			_south_chat_bubble_label.text = text
+	_set_slot_chat_bubble_visible(slot, true)
+	_chat_bubble_timers[slot] = 3.6
+
+
+func _set_slot_chat_bubble_visible(slot: String, is_visible: bool) -> void:
+	match slot:
+		"top":
+			_north_chat_bubble.visible = is_visible
+		"left":
+			_west_chat_bubble.visible = is_visible
+		"right":
+			_east_chat_bubble.visible = is_visible
+		_:
+			_south_chat_bubble.visible = is_visible
+
+
+func _on_online_achievements_unlocked(unlocks: Array, _updated_badge: Dictionary) -> void:
+	if unlocks.is_empty():
+		return
+	var titles := PackedStringArray()
+	for item in unlocks:
+		if item is Dictionary:
+			var ach_id := String(item.get("achievement_id", ""))
+			if not ach_id.is_empty():
+				titles.append(OnlineClient.get_achievement_title(ach_id))
+	if titles.is_empty():
+		return
+	_achievement_toast_title_label.text = "★ %s" % tr("ACH_UNLOCKED_TOAST_TITLE")
+	_achievement_toast_body_label.text = ", ".join(titles)
+	_achievement_toast_panel.visible = true
+	_achievement_toast_timer = 5.0
+	if ThemeManager.is_reduced_motion():
+		_achievement_toast_panel.modulate = Color(1, 1, 1, 1)
+	else:
+		_achievement_toast_panel.modulate = Color(1, 1, 1, 0)
+		var tw := create_tween()
+		tw.tween_property(_achievement_toast_panel, "modulate:a", 1.0, 0.25)
+	AudioManager.play_round_win()
+	var viewer_seat := _resolve_viewer_seat()
+	_render_online_seat_overlays(
+		viewer_seat,
+		_seat_offset(viewer_seat, 1),
+		_seat_offset(viewer_seat, 2),
+		_seat_offset(viewer_seat, 3)
+	)
+
+
+func _hide_achievement_toast() -> void:
+	if ThemeManager.is_reduced_motion():
+		_achievement_toast_panel.visible = false
+		return
+	var tw := create_tween()
+	tw.tween_property(_achievement_toast_panel, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(func() -> void:
+		_achievement_toast_panel.visible = false
+	)
+
+
+func _on_online_connection_state_changed(_state: String, _detail: String) -> void:
+	_update_online_reconnect_banner()
+
+
+func _on_online_protocol_error(payload: Dictionary) -> void:
+	AudioManager.play_guard_warn()
+	_set_banner(OnlineClient.format_error_message(payload), "danger")
+
+
+func _on_online_table_left(_table_id: String) -> void:
+	get_tree().change_scene_to_file(ONLINE_LOBBY_SCENE_PATH)

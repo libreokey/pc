@@ -1,0 +1,72 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://theme/libreokey_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/quick_chat_panel.gd" id="2_script"]
+
+[node name="QuickChatPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(310, 0)
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="RootVBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeaderHBox" type="HBoxContainer" parent="RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ChatTitleLabel" type="Label" parent="RootVBox/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Kalıp Sohbet"
+
+[node name="CooldownLabel" type="Label" parent="RootVBox/HeaderHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "3.0s"
+
+[node name="ToggleExpandButton" type="Button" parent="RootVBox/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Aç"
+
+[node name="CooldownBar" type="ProgressBar" parent="RootVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+max_value = 3000.0
+value = 0.0
+show_percentage = false
+
+[node name="BodyVBox" type="VBoxContainer" parent="RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PhrasesGrid" type="GridContainer" parent="RootVBox/BodyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="MuteDivider" type="HSeparator" parent="RootVBox/BodyVBox"]
+layout_mode = 2
+
+[node name="MuteHeadingLabel" type="Label" parent="RootVBox/BodyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Koltuk Susturma:"
+
+[node name="MuteButtonsRow" type="HBoxContainer" parent="RootVBox/BodyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6

@@ -215,6 +215,54 @@ size_flags_vertical = 4
 theme_override_font_sizes/font_size = 16
 text = "Masaya Otur →"
 
+[node name="OnlineHubPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
+layout_mode = 2
+
+[node name="OnlineHubHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="OnlineHubVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="OnlineHubTitleRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox/OnlineHubVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OnlineHubTitle" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox/OnlineHubVBox/OnlineHubTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Çevrimiçi Oyna"
+
+[node name="OnlineStatusBadge" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox/OnlineHubVBox/OnlineHubTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="OnlineStatusLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox/OnlineHubVBox/OnlineHubTitleRow/OnlineStatusBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Resmî veya Kendi Sunucun"
+
+[node name="OnlineHubDesc" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox/OnlineHubVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = "E-postasız hesapla çevrimiçi lobiye girin, OKY-XXXX arkadaş masası kurun, kalıp sohbet ve nadir başarım rozetleriyle oynayın."
+
+[node name="OpenOnlineButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 56)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 16
+text = "Çevrimiçi Oyna →"
+
 [node name="ModeHubHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 theme_override_constants/separation = 16

@@ -1,6 +1,6 @@
 extends Node
 ## Manages visible keyboard shortcut hint preferences, 101 move-guard mode persistence,
-## shortcut metadata for the help overlay, and pending table / hotseat / tutorial launch state.
+## shortcut metadata for the help overlay, and pending table / hotseat / tutorial / online launch state.
 
 signal shortcut_hints_changed(visible: bool)
 signal guard_mode_changed(mode: String)
@@ -24,6 +24,7 @@ const VALID_AI_DIFFICULTIES: PackedStringArray = [AI_DIFFICULTY_EASY, AI_DIFFICU
 
 const SESSION_KIND_SINGLE_PLAYER := "single_player"
 const SESSION_KIND_HOTSEAT := "hotseat"
+const SESSION_KIND_ONLINE := "online"
 
 ## Canonical shortcut table rendered in the `?` Shortcuts Help Overlay.
 const SHORTCUT_ENTRIES: Array[Dictionary] = [
@@ -155,6 +156,14 @@ func set_pending_hotseat(config: Dictionary) -> void:
 	pending_folding_mode = String(config.get("folding_mode", "non_folding"))
 	pending_seed = int(config.get("seed", pending_seed))
 	pending_hotseat_config = config.duplicate(true)
+
+
+func set_pending_online(variant_id: String = "classic", play_mode: String = "solo", folding_mode: String = "non_folding") -> void:
+	pending_session_kind = SESSION_KIND_ONLINE
+	pending_variant_id = variant_id
+	pending_play_mode = play_mode
+	pending_folding_mode = folding_mode
+	pending_hotseat_config = {}
 
 
 func set_pending_tutorial(tutorial_id: String) -> void:

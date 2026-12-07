@@ -10,6 +10,8 @@ const BRIDGE_CLASS_NAME := &"LibreOkeyBridge"
 const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
 const HOTSEAT_SETUP_SCENE_PATH := "res://scenes/hotseat_setup.tscn"
 const TUTORIAL_MENU_SCENE_PATH := "res://scenes/tutorial_menu.tscn"
+const ONLINE_AUTH_SCENE_PATH := "res://scenes/online_auth.tscn"
+const ONLINE_LOBBY_SCENE_PATH := "res://scenes/online_lobby.tscn"
 
 const SAMPLE_TILE_NUMBERS: Dictionary = {
 	"red": 7,
@@ -43,6 +45,12 @@ const COLOR_LABEL_KEYS: Dictionary = {
 @onready var _launch_ai_medium_button: Button = %LaunchAiMediumButton
 @onready var _launch_ai_hard_button: Button = %LaunchAiHardButton
 @onready var _launch_table_button: Button = %LaunchTableButton
+
+@onready var _online_hub_title: Label = %OnlineHubTitle
+@onready var _online_status_badge: PanelContainer = %OnlineStatusBadge
+@onready var _online_status_label: Label = %OnlineStatusLabel
+@onready var _online_hub_desc: Label = %OnlineHubDesc
+@onready var _open_online_button: Button = %OpenOnlineButton
 
 @onready var _hotseat_hub_title: Label = %HotseatHubTitle
 @onready var _hotseat_hub_desc: Label = %HotseatHubDesc
@@ -123,6 +131,12 @@ func _apply_static_styles() -> void:
 	_tutorial_progress_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
 	_subtitle_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_ai_difficulty_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_online_status_badge.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_WARN)
+	)
+	_online_status_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+	_online_hub_desc.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_hotseat_hub_desc.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_tutorial_hub_desc.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_portrait_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
@@ -195,6 +209,7 @@ func _connect_signals() -> void:
 	)
 	_launch_table_button.pressed.connect(_on_launch_table_pressed)
 
+	_open_online_button.pressed.connect(_on_open_online_pressed)
 	_open_hotseat_button.pressed.connect(_on_open_hotseat_pressed)
 	_open_tutorial_button.pressed.connect(_on_open_tutorial_pressed)
 
@@ -308,6 +323,14 @@ func _refresh_launcher_section() -> void:
 
 
 func _refresh_mode_hub_cards() -> void:
+	_online_hub_title.text = tr("SECTION_ONLINE_TITLE")
+	_online_hub_desc.text = tr("SECTION_ONLINE_DESC")
+	_open_online_button.text = "%s →" % tr("ACTION_PLAY_ONLINE")
+	if OnlineClient.is_authenticated():
+		_online_status_label.text = tr("ONLINE_SIGNED_IN_AS") % OnlineClient.get_username()
+	else:
+		_online_status_label.text = tr("ONLINE_HUB_BADGE")
+
 	_hotseat_hub_title.text = tr("SECTION_HOTSEAT_TITLE")
 	_hotseat_hub_desc.text = tr("SECTION_HOTSEAT_DESC")
 	_open_hotseat_button.text = "%s →" % tr("ACTION_OPEN_HOTSEAT")
@@ -399,6 +422,14 @@ func _on_launch_table_pressed() -> void:
 		_deal_seed
 	)
 	get_tree().change_scene_to_file(GAME_TABLE_SCENE_PATH)
+
+
+func _on_open_online_pressed() -> void:
+	AudioManager.play_tile_select()
+	if OnlineClient.is_authenticated():
+		get_tree().change_scene_to_file(ONLINE_LOBBY_SCENE_PATH)
+	else:
+		get_tree().change_scene_to_file(ONLINE_AUTH_SCENE_PATH)
 
 
 func _on_open_hotseat_pressed() -> void:
