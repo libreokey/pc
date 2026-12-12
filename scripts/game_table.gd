@@ -177,6 +177,7 @@ var _focused_guard_report: Dictionary = {}
 var _recommended_tile_id: int = -1
 var _last_hint_data: Dictionary = {}
 var _banner_tone: String = "info"
+var _banner_builder: Callable = Callable()
 var _chat_bubble_timers: Dictionary = {"top": 0.0, "left": 0.0, "right": 0.0, "bottom": 0.0}
 var _achievement_toast_timer: float = 0.0
 var _telemetry_online_active: bool = false
@@ -357,6 +358,7 @@ func _connect_signals() -> void:
 		_sync_settings_controls()
 		_refresh_localized_labels()
 		_refresh_hint_banner_text()
+		_refresh_banner_text()
 		_render_snapshot()
 	)
 	ShortcutManager.shortcut_hints_changed.connect(func(_visible: bool) -> void:
@@ -480,7 +482,7 @@ func _start_new_session() -> void:
 	_seat_portraits = _resolve_seat_portraits()
 
 	if _bridge == null:
-		_set_banner(tr("CORE_FALLBACK_HINT"), "warn")
+		_set_banner_localized(func() -> String: return tr("CORE_FALLBACK_HINT"), "warn")
 		_update_action_button_states()
 		return
 
@@ -518,7 +520,7 @@ func _start_new_session() -> void:
 	_snapshot = parsed
 	_render_snapshot()
 	if not bool(_snapshot.get("curtain_required", false)):
-		_set_banner(tr("TABLE_BANNER_READY"), "info")
+		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_READY"), "info")
 
 
 func _render_snapshot() -> void:
@@ -590,7 +592,7 @@ func _render_snapshot() -> void:
 		_clear_hint_banner()
 		var turn_portrait := String(_seat_portraits.get(current_turn, PortraitCatalog.get_player_portrait_id()))
 		_hotseat_curtain.call("present_for_seat", current_turn, current_turn_name, current_turn_has_pin, turn_portrait)
-		_set_banner(tr("HOTSEAT_CURTAIN_LOCKED_BANNER"), "warn")
+		_set_banner_localized(func() -> String: return tr("HOTSEAT_CURTAIN_LOCKED_BANNER"), "warn")
 	else:
 		_hotseat_curtain.call("hide_curtain")
 		var dims: Dictionary = _snapshot.get("rack_dimensions", {"rows": 2, "cols": 14})
@@ -625,13 +627,13 @@ func _render_snapshot() -> void:
 		var viewer := _resolve_viewer_seat()
 		if current_turn != viewer:
 			var actor_label := current_turn_name if not current_turn_name.is_empty() else tr(String(SEAT_LABEL_KEYS.get(current_turn, current_turn)))
-			_set_banner(tr("ONLINE_WAITING_TURN_BANNER") % actor_label, "info")
+			_set_banner_localized(func() -> String: return tr("ONLINE_WAITING_TURN_BANNER") % actor_label, "info")
 	elif not current_turn_is_human:
 		var seat_info := _find_seat_entry(current_turn)
 		var seat_diff := String(seat_info.get("ai_difficulty", ai_diff_str))
 		var seat_diff_label := tr(String(AI_DIFF_KEYS.get(seat_diff, "AI_DIFFICULTY_MEDIUM")))
 		var actor_label := current_turn_name if not current_turn_name.is_empty() else tr(String(SEAT_LABEL_KEYS.get(current_turn, current_turn)))
-		_set_banner(tr("AI_THINKING_BANNER") % [actor_label, seat_diff_label], "info")
+		_set_banner_localized(func() -> String: return tr("AI_THINKING_BANNER") % [actor_label, seat_diff_label], "info")
 		if _opponent_step_timer.is_stopped():
 			_opponent_step_timer.start()
 
@@ -1143,7 +1145,7 @@ func _on_hotseat_curtain_unlock_requested(seat: String, pin: String) -> void:
 		# Verify zero-leakage PlayerView access is unlocked for this seat.
 		var _seat_view_raw := String(_bridge.call("get_seat_view_json", seat))
 		_render_snapshot()
-		_set_banner(tr("TABLE_BANNER_READY"), "info")
+		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_READY"), "info")
 	else:
 		var err_key := String(parsed.get("error_key", "HOTSEAT_PIN_WRONG"))
 		if err_key.is_empty():
@@ -1237,7 +1239,7 @@ func _on_draw_stock_pressed() -> void:
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
-		_set_banner(tr("TABLE_BANNER_DRAWN_STOCK"), "info")
+		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_DRAWN_STOCK"), "info")
 	else:
 		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
@@ -1264,7 +1266,7 @@ func _on_draw_discard_pressed() -> void:
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
-		_set_banner(tr("TABLE_BANNER_DRAWN_DISCARD"), "info")
+		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_DRAWN_DISCARD"), "info")
 	else:
 		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
@@ -1275,7 +1277,7 @@ func _on_discard_focused_pressed() -> void:
 	var focused_id := _rack_view.get_focused_tile_id()
 	if focused_id < 0:
 		AudioManager.play_guard_warn()
-		_set_banner(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
+		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
 		return
 	# In Classic mode, if focused tile is a legal winning finish tile, finish the round cleanly!
 	if _variant_id == "classic":
@@ -1337,9 +1339,9 @@ func _attempt_discard(tile_id: int, force_override: bool = false) -> void:
 
 	if not bool(_snapshot.get("curtain_required", false)):
 		if penalty > 0:
-			_set_banner(tr("TABLE_BANNER_DISCARDED_WITH_PENALTY") % penalty, "danger")
+			_set_banner_localized(func() -> String: return tr("TABLE_BANNER_DISCARDED_WITH_PENALTY") % penalty, "danger")
 		elif bool(_snapshot.get("current_turn_is_human", false)) and String(_snapshot.get("turn_phase", "")) != "finished":
-			_set_banner(tr("TABLE_BANNER_DISCARDED"), "info")
+			_set_banner_localized(func() -> String: return tr("TABLE_BANNER_DISCARDED"), "info")
 
 
 func _handle_101_guard_block(tile_id: int, report: Dictionary, guard_mode: String) -> void:
@@ -1360,7 +1362,7 @@ func _handle_101_guard_block(tile_id: int, report: Dictionary, guard_mode: Strin
 	var penalty_pts := int(report.get("expected_penalty", 101))
 
 	if guard_mode == ShortcutManager.GUARD_MODE_BLOCK:
-		_set_banner("%s — %s" % [tr("GUARD_BLOCKED_PREFIX"), explanation], "danger")
+		_set_banner_localized(func() -> String: return "%s — %s" % [tr("GUARD_BLOCKED_PREFIX"), explanation], "danger")
 		return
 
 	# Default: "warn" mode -> show confirmation modal with Cancel focused by default!
@@ -1385,7 +1387,7 @@ func _on_guard_cancel_pressed() -> void:
 	AudioManager.play_tile_select()
 	_guard_modal_backdrop.visible = false
 	_pending_guard_tile_id = -1
-	_set_banner(tr("GUARD_CANCELLED_BANNER"), "info")
+	_set_banner_localized(func() -> String: return tr("GUARD_CANCELLED_BANNER"), "info")
 
 
 func _on_guard_force_discard_pressed() -> void:
@@ -1413,7 +1415,7 @@ func _on_declare_indicator_pressed() -> void:
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
-		_set_banner(tr("TABLE_BANNER_INDICATOR_DECLARED"), "ok")
+		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_INDICATOR_DECLARED"), "ok")
 	else:
 		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
@@ -1449,7 +1451,7 @@ func _on_open_series_pressed() -> void:
 	var groups := _rack_view.collect_contiguous_groups(3)
 	if groups.is_empty():
 		AudioManager.play_guard_warn()
-		_set_banner(tr("TABLE_101_GROUP_SERIES_HINT"), "warn")
+		_set_banner_localized(func() -> String: return tr("TABLE_101_GROUP_SERIES_HINT"), "warn")
 		return
 	if _is_online_mode():
 		AudioManager.play_meld_open()
@@ -1466,7 +1468,7 @@ func _on_open_series_pressed() -> void:
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
-		_set_banner(tr("TABLE_101_OPENED_SERIES"), "ok")
+		_set_banner_localized(func() -> String: return tr("TABLE_101_OPENED_SERIES"), "ok")
 	else:
 		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
@@ -1479,7 +1481,7 @@ func _on_open_pairs_pressed() -> void:
 	var pairs := _rack_view.collect_contiguous_pairs()
 	if pairs.is_empty():
 		AudioManager.play_guard_warn()
-		_set_banner(tr("TABLE_101_GROUP_PAIRS_HINT"), "warn")
+		_set_banner_localized(func() -> String: return tr("TABLE_101_GROUP_PAIRS_HINT"), "warn")
 		return
 	if _is_online_mode():
 		AudioManager.play_meld_open()
@@ -1496,7 +1498,7 @@ func _on_open_pairs_pressed() -> void:
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
-		_set_banner(tr("TABLE_101_OPENED_PAIRS"), "ok")
+		_set_banner_localized(func() -> String: return tr("TABLE_101_OPENED_PAIRS"), "ok")
 	else:
 		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
@@ -1520,7 +1522,7 @@ func _on_table_meld_clicked(meld_id: int) -> void:
 	var focused_id := _rack_view.get_focused_tile_id()
 	if focused_id < 0:
 		AudioManager.play_guard_warn()
-		_set_banner(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
+		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
 		return
 	_perform_lay_off(focused_id, meld_id, "auto")
 
@@ -1538,7 +1540,7 @@ func _perform_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
 					break
 		if resolved_placement.is_empty():
 			AudioManager.play_guard_warn()
-			_set_banner(tr("ONLINE_ERR_INVALID_LAYOFF"), "warn")
+			_set_banner_localized(func() -> String: return tr("ONLINE_ERR_INVALID_LAYOFF"), "warn")
 			return
 		AudioManager.play_meld_open()
 		_highlighted_meld_ids.clear()
@@ -1561,7 +1563,7 @@ func _perform_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
-		_set_banner(tr("TABLE_101_LAID_OFF") % meld_id, "ok")
+		_set_banner_localized(func() -> String: return tr("TABLE_101_LAID_OFF") % meld_id, "ok")
 	else:
 		AudioManager.play_guard_warn()
 		_set_banner(String(parsed.get("error", "")), "warn")
@@ -1578,7 +1580,7 @@ func _on_sort_runs_pressed() -> void:
 		AudioManager.play_tile_sort()
 		_snapshot = parsed
 		_render_snapshot()
-		_set_banner(tr("TABLE_BANNER_SORTED_RUNS"), "info")
+		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_SORTED_RUNS"), "info")
 
 
 func _on_sort_sets_pressed() -> void:
@@ -1592,7 +1594,7 @@ func _on_sort_sets_pressed() -> void:
 		AudioManager.play_tile_sort()
 		_snapshot = parsed
 		_render_snapshot()
-		_set_banner(tr("TABLE_BANNER_SORTED_SETS"), "info")
+		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_SORTED_SETS"), "info")
 
 
 func _on_hint_pressed() -> void:
@@ -1735,7 +1737,7 @@ func _format_tile_data(tile_data: Dictionary) -> String:
 func _render_round_outcome_banner() -> void:
 	var outcome: Variant = _snapshot.get("outcome", null)
 	if not (outcome is Dictionary):
-		_set_banner(tr("ROUND_FINISHED_GENERIC"), "ok")
+		_set_banner_localized(func() -> String: return tr("ROUND_FINISHED_GENERIC"), "ok")
 		return
 	var inner: Variant = outcome.get("outcome", {})
 	if inner is Dictionary:
@@ -1746,15 +1748,30 @@ func _render_round_outcome_banner() -> void:
 			var winner_name := String(seat_info.get("display_name", "")).strip_edges()
 			if winner_name.is_empty():
 				winner_name = tr(String(SEAT_LABEL_KEYS.get(winner, winner)))
-			_set_banner(tr("ROUND_FINISHED_WINNER") % winner_name, "ok")
+			_set_banner_localized(func() -> String: return tr("ROUND_FINISHED_WINNER") % winner_name, "ok")
 			return
 		if kind == "draw_stock_exhausted" or kind == "draw":
-			_set_banner(tr("ROUND_FINISHED_DRAW"), "warn")
+			_set_banner_localized(func() -> String: return tr("ROUND_FINISHED_DRAW"), "warn")
 			return
-	_set_banner(tr("ROUND_FINISHED_GENERIC"), "ok")
+	_set_banner_localized(func() -> String: return tr("ROUND_FINISHED_GENERIC"), "ok")
+
+
+func _set_banner_localized(builder: Callable, tone: String = "info") -> void:
+	_banner_builder = builder
+	_apply_banner_visual(String(builder.call()), tone)
+
+
+func _refresh_banner_text() -> void:
+	if _banner_builder.is_valid():
+		_apply_banner_visual(String(_banner_builder.call()), _banner_tone)
 
 
 func _set_banner(message: String, tone: String = "info") -> void:
+	_banner_builder = Callable()
+	_apply_banner_visual(message, tone)
+
+
+func _apply_banner_visual(message: String, tone: String = "info") -> void:
 	_banner_tone = tone
 	_status_banner_label.text = message
 	var border_color := ThemeManager.COLOR_UI_BORDER
@@ -1926,7 +1943,7 @@ func _on_online_match_state_synced(_table_id: String, _turn_seq: int, _view: Dic
 func _on_online_reconnected(_table_snap: Dictionary, _your_seat: String, _turn_seq: int, _view: Dictionary, _deadline_ms: int) -> void:
 	_reconnect_banner_panel.visible = false
 	_sync_from_online_client()
-	_set_banner(tr("ONLINE_RECONNECTED_BANNER"), "ok")
+	_set_banner_localized(func() -> String: return tr("ONLINE_RECONNECTED_BANNER"), "ok")
 	AudioManager.play_meld_open()
 
 
@@ -1945,11 +1962,11 @@ func _on_online_player_connection_changed(_table_id: String, seat: String, statu
 	var status_kind := String(status.get("status", ""))
 	var seat_name := tr(String(SEAT_LABEL_KEYS.get(seat, seat)))
 	if status_kind == "disconnected_grace":
-		_set_banner(tr("ONLINE_BANNER_SEAT_GRACE") % seat_name, "warn")
+		_set_banner_localized(func() -> String: return tr("ONLINE_BANNER_SEAT_GRACE") % seat_name, "warn")
 	elif status_kind == "ai_takeover":
-		_set_banner(tr("ONLINE_BANNER_SEAT_AI_TAKEOVER") % seat_name, "warn")
+		_set_banner_localized(func() -> String: return tr("ONLINE_BANNER_SEAT_AI_TAKEOVER") % seat_name, "warn")
 	elif status_kind == "reclaimed":
-		_set_banner(tr("ONLINE_BANNER_SEAT_RECLAIMED") % seat_name, "ok")
+		_set_banner_localized(func() -> String: return tr("ONLINE_BANNER_SEAT_RECLAIMED") % seat_name, "ok")
 
 
 func _on_online_quick_chat_received(payload: Dictionary) -> void:
