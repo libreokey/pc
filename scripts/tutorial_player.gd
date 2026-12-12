@@ -23,6 +23,7 @@ const SEAT_LABEL_KEYS: Dictionary = {
 	"west": "SEAT_WEST",
 }
 
+@onready var _top_bar_panel: PanelContainer = %TopBarPanel
 @onready var _back_to_list_button: Button = %BackToListButton
 @onready var _scenario_title_label: Label = %ScenarioTitleLabel
 @onready var _step_progress_label: Label = %StepProgressLabel
@@ -39,6 +40,7 @@ const SEAT_LABEL_KEYS: Dictionary = {
 @onready var _feedback_panel: PanelContainer = %FeedbackPanel
 @onready var _feedback_label: Label = %FeedbackLabel
 
+@onready var _table_stage: Control = %TableStage
 @onready var _felt_table_panel: PanelContainer = %FeltTablePanel
 @onready var _north_portrait_frame: PanelContainer = %NorthPortraitFrame
 @onready var _north_portrait_texture: TextureRect = %NorthPortraitTexture
@@ -111,7 +113,16 @@ func _ready() -> void:
 
 
 func _apply_static_styles() -> void:
-	_felt_table_panel.add_theme_stylebox_override("panel", ThemeManager.create_table_stylebox())
+	var top_style := ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_PANEL, ThemeManager.COLOR_UI_BORDER)
+	top_style.content_margin_left = 10.0
+	top_style.content_margin_right = 10.0
+	top_style.content_margin_top = 4.0
+	top_style.content_margin_bottom = 4.0
+	_top_bar_panel.add_theme_stylebox_override("panel", top_style)
+	var table_style := ThemeManager.create_table_stylebox()
+	table_style.content_margin_top = 8.0
+	table_style.content_margin_bottom = 8.0
+	_felt_table_panel.add_theme_stylebox_override("panel", table_style)
 	_instruction_panel.add_theme_stylebox_override(
 		"panel",
 		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_PANEL, ThemeManager.COLOR_FOCUS_RING)
@@ -176,6 +187,9 @@ func _connect_signals() -> void:
 	_win_celebration.connect("tutorial_menu_requested", _on_back_to_list_pressed)
 
 	get_viewport().size_changed.connect(func() -> void:
+		call_deferred("_refresh_spotlight")
+	)
+	_table_stage.resized.connect(func() -> void:
 		call_deferred("_refresh_spotlight")
 	)
 
@@ -352,7 +366,7 @@ func _render_indicator_and_stock(table: Dictionary) -> void:
 			"number": ind.get("number", 1),
 		}
 		var widget := TileWidget.new()
-		widget.configure(ind_tile, false, false)
+		widget.configure(ind_tile, true, false)
 		widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_indicator_tile_holder.add_child(widget)
 
@@ -381,21 +395,21 @@ func _render_seats(table: Dictionary, is_101: bool, is_partnership: bool) -> voi
 		_north_portrait_frame,
 		_north_portrait_texture,
 		String(_seat_portraits.get("north", PortraitCatalog.DEFAULT_PORTRAIT_ID)),
-		36,
+		32,
 		current_turn == "north"
 	)
 	PortraitCatalog.style_portrait_frame(
 		_west_portrait_frame,
 		_west_portrait_texture,
 		String(_seat_portraits.get("west", PortraitCatalog.DEFAULT_PORTRAIT_ID)),
-		36,
+		32,
 		current_turn == "west"
 	)
 	PortraitCatalog.style_portrait_frame(
 		_east_portrait_frame,
 		_east_portrait_texture,
 		String(_seat_portraits.get("east", PortraitCatalog.DEFAULT_PORTRAIT_ID)),
-		36,
+		32,
 		current_turn == "east"
 	)
 
@@ -596,6 +610,12 @@ func _extract_spotlight_tile_ids(spot: Dictionary) -> Array:
 		return [int(spot["tile_id"])]
 	if target_kind == "rack_tiles" and spot.has("tile_ids") and spot["tile_ids"] is Array:
 		return spot["tile_ids"]
+	var canonical_tile_id := _get_canonical_tile_id()
+	if canonical_tile_id >= 0:
+		if target_kind == "partner_badge" or target_kind == "table_meld":
+			return [canonical_tile_id]
+		if target_kind == "discard_pile" and String(spot.get("seat", "west")) != "west":
+			return [canonical_tile_id]
 	return []
 
 
@@ -613,77 +633,132 @@ func _refresh_spotlight() -> void:
 		_spotlight_overlay.clear_spotlight()
 		return
 
-	var rect := _resolve_spotlight_rect(spot)
-	var is_tr := I18nManager.get_locale() == "tr"
-	var step: Variant = _state.get("current_step", null)
-	var cta := tr("TUTORIAL_PRESS_CTA_DEFAULT")
-	if step is Dictionary:
-		var step_cta := String(step.get("prompt_cta_tr", "")) if is_tr else String(step.get("prompt_cta_en", ""))
-		if not step_cta.strip_edges().is_empty():
-			cta = step_cta
+	var resolved := _resolve_spotlight_target(spot)
+	var rect: Rect2 = resolved.get("rect", Rect2())
+	var cta := String(resolved.get("cta", ""))
+	if cta.strip_edges().is_empty():
+		var is_tr := I18nManager.get_locale() == "tr"
+		var step: Variant = _state.get("current_step", null)
+		cta = tr("TUTORIAL_PRESS_CTA_DEFAULT")
+		if step is Dictionary:
+			var step_cta := String(step.get("prompt_cta_tr", "")) if is_tr else String(step.get("prompt_cta_en", ""))
+			if not step_cta.strip_edges().is_empty():
+				cta = step_cta
 
 	_spotlight_overlay.set_spotlight(rect, cta)
 
 
-func _resolve_spotlight_rect(spot: Dictionary) -> Rect2:
+func _resolve_spotlight_target(spot: Dictionary) -> Dictionary:
 	var target_kind := String(spot.get("target", ""))
+	var canonical_name := _get_canonical_action_name()
+	var canonical_tile_id := _get_canonical_tile_id()
+	var tile_cta := (
+		tr("TUTORIAL_CTA_DOUBLE_CLICK_FINISH")
+		if canonical_name == "finish_round"
+		else tr("TUTORIAL_CTA_DOUBLE_CLICK_DISCARD")
+	)
+
 	match target_kind:
 		"rack_tile":
-			return _rack_view.get_tile_global_rect(int(spot.get("tile_id", -1)))
+			return {
+				"rect": _rack_view.get_tile_global_rect(int(spot.get("tile_id", -1))),
+				"cta": tile_cta,
+			}
 		"rack_tiles":
+			# Highlighted tiles stay outlined on the rack; point the clickable spotlight at the action button.
+			if canonical_name == "open_series" and _open_series_button.visible:
+				return {
+					"rect": _open_series_button.get_global_rect(),
+					"cta": tr("TUTORIAL_CTA_CLICK_OPEN_SERIES"),
+				}
+			if canonical_name == "open_pairs" and _open_pairs_button.visible:
+				return {
+					"rect": _open_pairs_button.get_global_rect(),
+					"cta": tr("TUTORIAL_CTA_CLICK_OPEN_PAIRS"),
+				}
 			var ids: Array = spot.get("tile_ids", [])
 			var union_rect := _rack_view.get_tiles_union_global_rect(ids)
 			if union_rect.size.x > 0.0:
-				return union_rect
-			return _open_series_button.get_global_rect() if _open_series_button.visible else _rack_view.get_global_rect()
+				return {"rect": union_rect, "cta": tile_cta}
+			return {
+				"rect": _open_series_button.get_global_rect() if _open_series_button.visible else _rack_view.get_global_rect(),
+				"cta": tr("TUTORIAL_CTA_CLICK_OPEN_SERIES") if _open_series_button.visible else tile_cta,
+			}
 		"stock_pile":
-			return _stock_button.get_global_rect()
+			return {
+				"rect": _stock_button.get_global_rect(),
+				"cta": tr("TUTORIAL_CTA_CLICK_DRAW_STOCK"),
+			}
 		"discard_pile":
 			var seat := String(spot.get("seat", "west"))
+			if seat == "west":
+				return {
+					"rect": _west_discard_zone.get_global_rect(),
+					"cta": tr("TUTORIAL_CTA_CLICK_DRAW_DISCARD"),
+				}
+			# Non-west discard piles are informational only; point the interactive spotlight to the tile to discard.
+			if (canonical_name == "discard" or canonical_name == "finish_round") and canonical_tile_id >= 0:
+				return {
+					"rect": _rack_view.get_tile_global_rect(canonical_tile_id),
+					"cta": tile_cta,
+				}
 			match seat:
-				"west":
-					return _west_discard_zone.get_global_rect()
 				"east":
-					return _east_discard_zone.get_global_rect()
+					return {"rect": _east_discard_zone.get_global_rect(), "cta": ""}
 				"north":
-					return _north_discard_zone.get_global_rect()
+					return {"rect": _north_discard_zone.get_global_rect(), "cta": ""}
 				_:
-					return _south_discard_zone.get_global_rect()
+					return {"rect": _south_discard_zone.get_global_rect(), "cta": ""}
 		"indicator_tile":
-			return _indicator_tile_holder.get_global_rect()
+			return {
+				"rect": _indicator_tile_holder.get_global_rect(),
+				"cta": tr("TUTORIAL_CTA_CLICK_DECLARE_INDICATOR"),
+			}
 		"table_meld":
 			var mid := int(spot.get("meld_id", -1))
 			if _meld_card_nodes.has(mid):
 				var card: Control = _meld_card_nodes[mid]
 				if is_instance_valid(card):
-					return card.get_global_rect()
-			return _table_melds_section.get_global_rect()
+					return {
+						"rect": card.get_global_rect(),
+						"cta": tr("TUTORIAL_CTA_CLICK_LAY_OFF"),
+					}
+			return {
+				"rect": _table_melds_section.get_global_rect(),
+				"cta": tr("TUTORIAL_CTA_CLICK_LAY_OFF"),
+			}
 		"action_button":
 			var action_id := String(spot.get("action_id", ""))
 			match action_id:
 				"declare_indicator":
-					return _declare_indicator_button.get_global_rect()
+					return {"rect": _declare_indicator_button.get_global_rect(), "cta": tr("TUTORIAL_CTA_CLICK_DECLARE_INDICATOR")}
 				"finish_round":
-					return _finish_classic_button.get_global_rect()
+					return {"rect": _finish_classic_button.get_global_rect(), "cta": tr("TUTORIAL_CTA_CLICK_FINISH")}
 				"draw_stock":
-					return _draw_stock_button.get_global_rect()
+					return {"rect": _draw_stock_button.get_global_rect(), "cta": tr("TUTORIAL_CTA_CLICK_DRAW_STOCK")}
 				"draw_discard":
-					return _draw_discard_button.get_global_rect()
+					return {"rect": _draw_discard_button.get_global_rect(), "cta": tr("TUTORIAL_CTA_CLICK_DRAW_DISCARD")}
 				"open_series":
-					return _open_series_button.get_global_rect()
+					return {"rect": _open_series_button.get_global_rect(), "cta": tr("TUTORIAL_CTA_CLICK_OPEN_SERIES")}
 				"open_pairs":
-					return _open_pairs_button.get_global_rect()
+					return {"rect": _open_pairs_button.get_global_rect(), "cta": tr("TUTORIAL_CTA_CLICK_OPEN_PAIRS")}
 				"lay_off":
-					return _lay_off_button.get_global_rect()
+					return {"rect": _lay_off_button.get_global_rect(), "cta": tr("TUTORIAL_CTA_CLICK_LAY_OFF")}
 				"discard":
-					return _discard_button.get_global_rect()
+					return {"rect": _discard_button.get_global_rect(), "cta": tr("TUTORIAL_CTA_CLICK_BUTTON")}
 				_:
-					return _rack_view.get_global_rect()
+					return {"rect": _rack_view.get_global_rect(), "cta": tr("TUTORIAL_CTA_CLICK_BUTTON")}
 		"partner_badge":
+			# Partner badge is informational; aim the interactive spotlight at the canonical tile to discard.
+			if (canonical_name == "discard" or canonical_name == "finish_round") and canonical_tile_id >= 0:
+				return {
+					"rect": _rack_view.get_tile_global_rect(canonical_tile_id),
+					"cta": tile_cta,
+				}
 			if _north_partner_badge.visible:
-				return _north_partner_badge.get_global_rect()
-			return _north_seat_name_label.get_global_rect()
-	return Rect2()
+				return {"rect": _north_partner_badge.get_global_rect(), "cta": ""}
+			return {"rect": _north_seat_name_label.get_global_rect(), "cta": ""}
+	return {"rect": Rect2(), "cta": ""}
 
 
 # -----------------------------------------------------------------------------
@@ -790,7 +865,7 @@ func _on_finish_classic_pressed() -> void:
 	var table: Dictionary = _state.get("table", {})
 	var finish_ids: Array = table.get("legal_finish_tile_ids", [])
 	var tile_id := _rack_view.get_focused_tile_id()
-	if not finish_ids.has(tile_id) and not finish_ids.is_empty():
+	if not _array_contains_int(finish_ids, tile_id) and not finish_ids.is_empty():
 		tile_id = int(finish_ids[0])
 	if tile_id < 0:
 		AudioManager.play_guard_warn()
@@ -826,7 +901,7 @@ func _submit_tile_discard_or_finish(tile_id: int) -> void:
 	if variant == "classic":
 		var finish_ids: Array = table.get("legal_finish_tile_ids", [])
 		var canonical_action_name := _get_canonical_action_name()
-		if finish_ids.has(tile_id) and canonical_action_name == "finish_round":
+		if _array_contains_int(finish_ids, tile_id) and canonical_action_name == "finish_round":
 			_submit_tutorial_action({
 				"variant": "classic",
 				"action": {"action": "finish_round", "payload": {"discard_tile": tile_id}},
@@ -841,13 +916,15 @@ func _on_open_series_pressed() -> void:
 	var canonical := _get_canonical_action()
 	var canonical_inner: Dictionary = canonical.get("action", {})
 	if String(canonical_inner.get("action", "")) == "open_series":
-		# If rack hasn't been split into separate 3+ groups with gaps, use the guided melds cleanly!
-		if groups.size() <= 1:
-			var canonical_payload: Variant = canonical_inner.get("payload", null)
-			if canonical_payload is Dictionary and canonical_payload.has("melds"):
+		var canonical_payload: Variant = canonical_inner.get("payload", null)
+		if canonical_payload is Dictionary and canonical_payload.has("melds"):
+			var guided_melds := _normalize_int_groups(canonical_payload["melds"])
+			# In guided tutorial steps, use the highlighted melds cleanly unless the learner
+			# already separated the exact same number of rack groups with empty-slot gaps.
+			if groups.size() != guided_melds.size():
 				_submit_tutorial_action({
 					"variant": "okey101",
-					"action": {"action": "open_series", "payload": {"melds": canonical_payload["melds"]}},
+					"action": {"action": "open_series", "payload": {"melds": guided_melds}},
 				})
 				return
 	if groups.is_empty():
@@ -865,14 +942,16 @@ func _on_open_pairs_pressed() -> void:
 	var pairs := _rack_view.collect_contiguous_pairs()
 	var canonical := _get_canonical_action()
 	var canonical_inner: Dictionary = canonical.get("action", {})
-	if String(canonical_inner.get("action", "")) == "open_pairs" and pairs.is_empty():
+	if String(canonical_inner.get("action", "")) == "open_pairs":
 		var canonical_payload: Variant = canonical_inner.get("payload", null)
 		if canonical_payload is Dictionary and canonical_payload.has("pairs"):
-			_submit_tutorial_action({
-				"variant": "okey101",
-				"action": {"action": "open_pairs", "payload": {"pairs": canonical_payload["pairs"]}},
-			})
-			return
+			var guided_pairs := _normalize_int_groups(canonical_payload["pairs"])
+			if pairs.size() != guided_pairs.size():
+				_submit_tutorial_action({
+					"variant": "okey101",
+					"action": {"action": "open_pairs", "payload": {"pairs": guided_pairs}},
+				})
+				return
 	if pairs.is_empty():
 		AudioManager.play_guard_warn()
 		_show_feedback(tr("TABLE_101_GROUP_PAIRS_HINT"), "warn")
@@ -1013,6 +1092,10 @@ func _on_tutorial_hint_pressed() -> void:
 	var spot: Variant = hint.get("spotlight", null)
 	if spot is Dictionary:
 		_override_spotlight = spot
+		var spot_tile_ids := _extract_spotlight_tile_ids(spot)
+		_rack_view.set_spotlight_tiles(spot_tile_ids)
+		if not spot_tile_ids.is_empty():
+			_rack_view.focus_tile_by_id(int(spot_tile_ids[0]))
 		call_deferred("_refresh_spotlight")
 
 	var is_tr := I18nManager.get_locale() == "tr"
@@ -1102,6 +1185,22 @@ func _get_canonical_action_name() -> String:
 	return ""
 
 
+func _get_canonical_tile_id() -> int:
+	var canonical := _get_canonical_action()
+	var inner: Variant = canonical.get("action", null)
+	if not (inner is Dictionary):
+		return -1
+	var payload: Variant = inner.get("payload", null)
+	if payload is int or payload is float:
+		return int(payload)
+	if payload is Dictionary:
+		if payload.has("discard_tile"):
+			return int(payload["discard_tile"])
+		if payload.has("tile_id"):
+			return int(payload["tile_id"])
+	return -1
+
+
 func _show_feedback(message: String, tone: String = "info") -> void:
 	_feedback_label.text = message
 	_feedback_panel.visible = true
@@ -1122,11 +1221,13 @@ func _show_feedback(message: String, tone: String = "info") -> void:
 		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, border)
 	)
 	_feedback_label.add_theme_color_override("font_color", text_col)
+	call_deferred("_refresh_spotlight")
 
 
 func _hide_feedback() -> void:
 	_feedback_panel.visible = false
 	_feedback_label.text = ""
+	call_deferred("_refresh_spotlight")
 
 
 func _play_instruction_shake() -> void:
@@ -1155,6 +1256,26 @@ func _format_face(face: Dictionary) -> String:
 	if ThemeManager.is_colorblind_mode():
 		return "%s %s %d" % [ThemeManager.get_tile_symbol(color_key), color_label, number]
 	return "%s %d" % [color_label, number]
+
+
+func _array_contains_int(arr: Array, target: int) -> bool:
+	for item in arr:
+		if (item is int or item is float) and int(item) == target:
+			return true
+	return false
+
+
+func _normalize_int_groups(raw_groups: Variant) -> Array:
+	var out: Array = []
+	if not (raw_groups is Array):
+		return out
+	for group in raw_groups:
+		if group is Array:
+			var ints: Array = []
+			for item in group:
+				ints.append(int(item))
+			out.append(ints)
+	return out
 
 
 func _parse_json_dict(raw: String) -> Dictionary:
