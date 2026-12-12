@@ -1,8 +1,10 @@
 extends Node
-## Manages TR (default) and EN runtime localization backed by assets/i18n/translations.csv.
+## Manages TR (default) and EN runtime localization backed by assets/i18n/translations.csv
+## (in development) or Godot's compiled .translation resources (in exported builds).
 
 signal locale_changed(new_locale: String)
 
+const TRANSLATIONS_DIR := "res://assets/i18n/"
 const TRANSLATIONS_CSV_PATH := "res://assets/i18n/translations.csv"
 const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_SECTION := "i18n"
@@ -15,7 +17,7 @@ var _locale: String = DEFAULT_LOCALE
 
 
 func _ready() -> void:
-	_load_csv_translations()
+	_load_translations()
 	_load_preferences()
 	TranslationServer.set_locale(_locale)
 
@@ -45,20 +47,41 @@ func translate_key(key: String) -> String:
 	return TranslationServer.translate(key)
 
 
-func _load_csv_translations() -> void:
-	if not FileAccess.file_exists(TRANSLATIONS_CSV_PATH):
-		push_warning("LibreOkey I18nManager: missing translation file at %s" % TRANSLATIONS_CSV_PATH)
+func _load_translations() -> void:
+	# In local editor/dev runs, prefer the raw CSV so edits take effect immediately.
+	if FileAccess.file_exists(TRANSLATIONS_CSV_PATH):
+		if _load_csv_translations():
+			return
+	# In exported builds (AppImage, Windows installer, macOS DMG), Godot replaces
+	# imported .csv sources with compiled .translation resources inside the PCK.
+	if _load_compiled_translations():
 		return
+	push_warning("LibreOkey I18nManager: failed to load translations from CSV or compiled .translation resources")
 
+
+func _load_compiled_translations() -> bool:
+	var loaded_count := 0
+	for locale_code in SUPPORTED_LOCALES:
+		var res_path := "%stranslations.%s.translation" % [TRANSLATIONS_DIR, locale_code]
+		if not ResourceLoader.exists(res_path):
+			continue
+		var loaded := ResourceLoader.load(res_path)
+		if loaded is Translation:
+			TranslationServer.add_translation(loaded)
+			loaded_count += 1
+	return loaded_count > 0
+
+
+func _load_csv_translations() -> bool:
 	var file := FileAccess.open(TRANSLATIONS_CSV_PATH, FileAccess.READ)
 	if file == null:
 		push_warning("LibreOkey I18nManager: could not open %s" % TRANSLATIONS_CSV_PATH)
-		return
+		return false
 
 	var header: PackedStringArray = file.get_csv_line()
 	if header.size() < 2:
 		file.close()
-		return
+		return false
 
 	var translations_by_col: Array[Translation] = []
 	for col_index in range(1, header.size()):
@@ -81,6 +104,7 @@ func _load_csv_translations() -> void:
 
 	for translation in translations_by_col:
 		TranslationServer.add_translation(translation)
+	return not translations_by_col.is_empty()
 
 
 func _load_preferences() -> void:

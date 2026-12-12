@@ -65,12 +65,43 @@ const TILE_COLOR_SYMBOLS: Dictionary = {
 
 const TILE_COLOR_ORDER: PackedStringArray = ["red", "yellow", "blue", "black"]
 
+const MIN_WINDOW_SIZE := Vector2i(960, 600)
+
 var _colorblind_mode: bool = false
 var _reduced_motion: bool = false
 
 
 func _ready() -> void:
 	_load_preferences()
+	_configure_initial_window()
+
+
+func _configure_initial_window() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_min_size(MIN_WINDOW_SIZE)
+	var screen_idx := DisplayServer.window_get_current_screen()
+	var usable := DisplayServer.screen_get_usable_rect(screen_idx)
+	if usable.size.x <= 0 or usable.size.y <= 0:
+		return
+	var win_size := DisplayServer.window_get_size()
+	var max_w := int(floor(float(usable.size.x) * 0.94))
+	var max_h := int(floor(float(usable.size.y) * 0.92))
+	var target := win_size
+	if target.x > max_w or target.y > max_h:
+		var scale := minf(
+			float(max_w) / float(maxi(target.x, 1)),
+			float(max_h) / float(maxi(target.y, 1))
+		)
+		target = Vector2i(
+			maxi(MIN_WINDOW_SIZE.x, int(round(float(target.x) * scale))),
+			maxi(MIN_WINDOW_SIZE.y, int(round(float(target.y) * scale)))
+		)
+		target.x = mini(target.x, max_w)
+		target.y = mini(target.y, max_h)
+		DisplayServer.window_set_size(target)
+	var centered := usable.position + (usable.size - target) / 2
+	DisplayServer.window_set_position(centered)
 
 
 func is_colorblind_mode() -> bool:
