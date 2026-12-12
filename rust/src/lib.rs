@@ -1,16 +1,19 @@
 //! Godot 4 GDExtension entry point for `libreokey-core`, `libreokey-classic`, `libreokey-101`,
-//! `libreokey-view`, `libreokey-ai`, `libreokey-tutorial`, `libreokey-protocol`, and
-//! `libreokey-achievements`.
+//! `libreokey-view`, `libreokey-ai`, `libreokey-tutorial`, `libreokey-protocol`,
+//! `libreokey-achievements`, and `libreokey-telemetry`.
 
 pub mod core_logic;
 pub mod online;
+pub mod ranked;
 pub mod session;
+pub mod telemetry;
 pub mod tutorial;
 
 use godot::prelude::*;
 
 use crate::online::OnlineMatchViewState;
 use crate::session::TableSession;
+use crate::telemetry::DesktopTelemetryCollector;
 use crate::tutorial::TutorialController;
 
 struct LibreOkeyExtension;
@@ -19,7 +22,7 @@ struct LibreOkeyExtension;
 unsafe impl ExtensionLibrary for LibreOkeyExtension {}
 
 /// Godot-facing bridge to LibreOkey's Rust engines (Single-Player AI, Hotseat, Tutorial,
-/// Online Protocol, Quick Chat, and Achievements).
+/// Online Protocol, Quick Chat, Achievements, Ranked Helpers, and Online-Only Desktop Telemetry).
 #[derive(GodotClass)]
 #[class(init, base=RefCounted)]
 pub struct LibreOkeyBridge {
@@ -27,6 +30,7 @@ pub struct LibreOkeyBridge {
     session: TableSession,
     tutorial: TutorialController,
     online_view: OnlineMatchViewState,
+    telemetry: DesktopTelemetryCollector,
 }
 
 #[godot_api]
@@ -81,6 +85,7 @@ impl LibreOkeyBridge {
         folding_mode: GString,
         seed: i64,
     ) -> GString {
+        self.telemetry.set_offline();
         let variant = variant_id.to_string();
         let mode = play_mode.to_string();
         let folding = folding_mode.to_string();
@@ -102,6 +107,7 @@ impl LibreOkeyBridge {
         ai_difficulty: GString,
         seed: i64,
     ) -> GString {
+        self.telemetry.set_offline();
         let variant = variant_id.to_string();
         let mode = play_mode.to_string();
         let folding = folding_mode.to_string();
@@ -116,6 +122,7 @@ impl LibreOkeyBridge {
     /// Starts a Hotseat pass-and-play session (1..=4 Human + AI fill, optional per-seat PIN).
     #[func]
     pub fn start_hotseat_session_json(&mut self, config_json: GString) -> GString {
+        self.telemetry.set_offline();
         let raw = config_json.to_string();
         GString::from(self.session.start_hotseat_session_json(&raw).as_str())
     }
@@ -285,6 +292,7 @@ impl LibreOkeyBridge {
     /// Starts a deterministic interactive tutorial scenario by ID (e.g. `"classic_basics"`).
     #[func]
     pub fn start_tutorial_json(&mut self, tutorial_id: GString) -> GString {
+        self.telemetry.set_offline();
         let id = tutorial_id.to_string();
         GString::from(self.tutorial.start_tutorial_json(&id).as_str())
     }
@@ -440,5 +448,120 @@ impl LibreOkeyBridge {
     #[func]
     pub fn get_online_hint_json(&self) -> GString {
         GString::from(self.online_view.get_hint_json().as_str())
+    }
+
+    // -------------------------------------------------------------------------
+    // pc#6 Ranked Helpers, Localized Restriction Errors & Online-Only Telemetry
+    // -------------------------------------------------------------------------
+
+    /// Derives the HTTP(S) REST base URL from a configured WebSocket server URL
+    /// (`ws://host:port/ws` -> `http://host:port`, `wss://host:port/ws` -> `https://host:port`).
+    #[func]
+    pub fn derive_http_base_url(&self, ws_url: GString) -> GString {
+        let raw = ws_url.to_string();
+        GString::from(ranked::derive_http_base_url_or_empty(&raw).as_str())
+    }
+
+    /// Returns JSON metadata for all 4 ranked ladders and 3 rolling leaderboard windows (`7d`/`30d`/`365d`).
+    #[func]
+    pub fn list_ranked_metadata_json(&self) -> GString {
+        GString::from(ranked::list_ranked_metadata_json().as_str())
+    }
+
+    /// Validates whether `raw_uuid` is a canonical hyphenated UUID (`8-4-4-4-12`) for Duo partner input.
+    #[func]
+    pub fn validate_partner_uuid(&self, raw_uuid: GString) -> bool {
+        let raw = raw_uuid.to_string();
+        ranked::is_valid_uuid(&raw)
+    }
+
+    /// Formats a serialized `RankedApiErrorBody` or `ProtocolErrorPayload` into a human-friendly
+    /// localized TR or EN message with parameter interpolation.
+    #[func]
+    pub fn format_online_error_json(&self, error_json: GString, locale: GString) -> GString {
+        let raw_err = error_json.to_string();
+        let raw_locale = locale.to_string();
+        GString::from(ranked::format_online_error_json(&raw_err, &raw_locale).as_str())
+    }
+
+    /// Forces desktop telemetry strictly into `TelemetryMode::Offline`, dropping any active online
+    /// context and clearing all local accumulators.
+    #[func]
+    pub fn telemetry_set_offline(&mut self) -> GString {
+        GString::from(self.telemetry.set_offline_json().as_str())
+    }
+
+    /// Configures online-only desktop telemetry for an eligible match (`public_casual` or `ranked`).
+    ///
+    /// Offline modes and `friend_table` sessions remain strictly in `TelemetryMode::Offline`.
+    #[func]
+    pub fn telemetry_configure_online(
+        &mut self,
+        mode: GString,
+        table_kind: GString,
+        table_id: GString,
+        match_id: GString,
+        seat: GString,
+    ) -> GString {
+        let m = mode.to_string();
+        let tk = table_kind.to_string();
+        let tid = table_id.to_string();
+        let mid = match_id.to_string();
+        let s = seat.to_string();
+        GString::from(
+            self.telemetry
+                .configure_online_json(&m, &tk, &tid, &mid, &s)
+                .as_str(),
+        )
+    }
+
+    /// Records a single move think time (ms) during an active online match; dropped when offline.
+    #[func]
+    pub fn telemetry_record_move(
+        &mut self,
+        turn_seq: i64,
+        think_time_ms: i64,
+        action_kind: GString,
+    ) -> bool {
+        let seq = u64::try_from(turn_seq).unwrap_or(0);
+        let ms = u32::try_from(think_time_ms.clamp(0, i64::from(u32::MAX))).unwrap_or(0);
+        let kind = action_kind.to_string();
+        self.telemetry.record_move_timing(seq, ms, &kind)
+    }
+
+    /// Records an ephemeral desktop mouse pointer coordinate during an active online match;
+    /// dropped when offline and folded locally via `DesktopPointerAccumulator`.
+    #[func]
+    pub fn telemetry_record_pointer_point(&mut self, x: f64, y: f64, t_ms: i64) -> bool {
+        let ts = u64::try_from(t_ms).unwrap_or(0);
+        self.telemetry.record_pointer_point(x as f32, y as f32, ts)
+    }
+
+    /// Folds any in-flight desktop mouse pointer stroke into `DesktopPointerAccumulator` and clears
+    /// the ephemeral point buffer.
+    #[func]
+    pub fn telemetry_commit_pointer_stroke(&mut self) -> bool {
+        self.telemetry.commit_pointer_stroke()
+    }
+
+    /// Returns `true` when online telemetry has enough move timing and pointer stroke samples to
+    /// emit a validated `OnlineMatchTelemetryBatch`.
+    #[func]
+    pub fn telemetry_should_flush(&self, min_moves: i32) -> bool {
+        let threshold = usize::try_from(min_moves).unwrap_or(1);
+        self.telemetry.should_flush(threshold)
+    }
+
+    /// Flushes accumulated online move timing and desktop pointer kinematics into a validated
+    /// `OnlineMatchTelemetryBatch` JSON payload (always empty under `TelemetryMode::Offline`).
+    #[func]
+    pub fn telemetry_flush_batch_json(&mut self) -> GString {
+        GString::from(self.telemetry.flush_batch_json().as_str())
+    }
+
+    /// Returns aggregate telemetry mode and pending sample counts (never raw coordinates).
+    #[func]
+    pub fn telemetry_status_json(&self) -> GString {
+        GString::from(self.telemetry.status_json().as_str())
     }
 }

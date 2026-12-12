@@ -422,3 +422,52 @@ ACH_SINGLEPLAYER_HARD_AI_WIN_DESC,Çevrimdışı tek oyunculuda Zor yapay zekay�
 ACH_TUTORIAL_GRADUATE_TITLE,Öğretici Mezunu,Tutorial Graduate
 ACH_TUTORIAL_GRADUATE_DESC,Yerel etkileşimli öğretici serisini tamamlayın.,Complete an interactive tutorial track locally.
 ONLINE_ERR_INVALID_LAYOFF,Seçili taş bu pere işlenemiyor.,The selected tile cannot be laid off on this meld.
+LOBBY_TAB_RANKED,Dereceli Kuyruk,Ranked Queue
+LOBBY_TAB_LEADERBOARDS,Liderlik Tabloları (7/30/365),Leaderboards (7/30/365)
+LOBBY_TAB_TABLES,Açık ve Arkadaş Masaları,Public & Friend Tables
+RANKED_QUEUE_TITLE,Dereceli Eşleştirme,Ranked Matchmaking
+RANKED_TRAINING_TIER_TITLE,Eğitim Aşaması (10 Maç),Training Tier (10 Matches)
+RANKED_TRAINING_LOADING,Dereceli uygunluk durumu sunucudan yükleniyor...,Loading ranked eligibility from server...
+RANKED_TRAINING_ELIGIBLE,Dereceli eşleştirmeye hazırsınız! Dilediğiniz ligde kuyruğa katılabilirsiniz.,You are eligible for Ranked matchmaking! Select any ladder to queue.
+RANKED_TRAINING_LOCKED_HINT,Dereceli kilidini açmak için %d temiz çevrimiçi hazırlık maçı daha tamamlamanız gerekiyor (toplam %d maç).,Complete %d more clean casual online matches to unlock Ranked (%d total required).
+RANKED_SAME_NETWORK_NOTICE,Aynı Ağ Politikası: Bu sunucu Dereceli maçlarda aynı ağ veya cihazdan hesapların eşleşmesini engeller. Aile ve arkadaşlarınızla aynı ağdan oynamak için Arkadaş Masası (OKY-XXXX) veya açık masaları kullanabilirsiniz.,Same-Network Policy: This server restricts accounts on the same network or device from matching in Ranked. Use Friend Tables (OKY-XXXX) or casual tables to play together from the same network.
+RANKED_LADDER_HEADING,Dereceli Lig Seçimi (4 Lig),Select Ranked Ladder (4 Ladders)
+RANKED_LADDER_CLASSIC_SOLO,Klasik Okey • Tekli,Klasik Okey • Solo
+RANKED_LADDER_CLASSIC_PARTNERSHIP,Klasik Okey • 2v2 Ortili,Klasik Okey • 2v2 Partnership
+RANKED_LADDER_101_SOLO,101 Okey • Tekli,101 Okey • Solo
+RANKED_LADDER_101_PARTNERSHIP,101 Okey • 2v2 Ortili,101 Okey • 2v2 Partnership
+RANKED_LADDER_SHORT_CLASSIC_SOLO,Klasik Tekli,Classic Solo
+RANKED_LADDER_SHORT_CLASSIC_PARTNERSHIP,Klasik 2v2,Classic 2v2
+RANKED_LADDER_SHORT_101_SOLO,101 Tekli,101 Solo
+RANKED_LADDER_SHORT_101_PARTNERSHIP,101 2v2,101 2v2
+RANKED_DUO_MODE_HEADING,2v2 Kuyruk Tipi,2v2 Queue Mode
+RANKED_QUEUE_MODE_SOLO,Tekli Katılım,Solo Queue
+RANKED_QUEUE_MODE_DUO,Hazır İkili (Duo),Pre-Made Duo
+RANKED_DUO_PARTNER_UUID_PH,Ortak Hesap UUID (ör. 550e8400-e29b-41d4-a716-446655440000),Partner Account UUID (e.g. 550e8400-e29b-41d4-a716-446655440000)
+RANKED_OWN_ACCOUNT_ID_FMT,Senin Hesap ID: %s,Your Account ID: %s
+RANKED_COPY_ID_BTN,ID Kopyala,Copy ID
+RANKED_QUEUE_STATUS_TITLE,Kuyruk Durumu,Queue Status
+RANKED_QUEUE_STATUS_IDLE,Şu anda kuyrukta değilsiniz. Bir lig seçip kuyruğa katılabilirsiniz.,Not currently queued. Choose a ladder and join the queue.
+RANKED_QUEUE_STATUS_LOCKED,Dereceli kuyruk kilitli — %d hazırlık maçı kaldı.,Ranked queue locked — %d training matches remaining.
+RANKED_QUEUE_STATUS_QUEUED,%s (%s) aranıyor • Sıra: %d/%d • Bekleme: %d sn,Searching %s (%s) • Position: %d/%d • Wait: %ds
+RANKED_QUEUE_STATUS_MATCHED,%s maçı bulundu! Masaya otomatik bağlanılıyor...,%s match found! Connecting to table automatically...
+RANKED_JOIN_QUEUE_BTN,Dereceli Kuyruğa Katıl,Join Ranked Queue
+RANKED_LEAVE_QUEUE_BTN,Kuyruktan Çık,Leave Queue
+RANKED_ERR_PARTNER_UUID_REQUIRED,Hazır İkili (Duo) kuyruk için ortağınızın hesap UUID'sini girin.,Enter your partner's account UUID to queue as a Pre-Made Duo.
+RANKED_ERR_INVALID_PARTNER_UUID,Geçersiz ortak hesap UUID formatı. 36 karakterlik UUID (8-4-4-4-12) girin.,Invalid partner account UUID format. Enter a canonical 36-character UUID (8-4-4-4-12).
+RANKED_RATINGS_TITLE,Dereceli Puanların,Your Ranked Ratings
+RANKED_RATING_UNRANKED,Henüz dereceli maç oynanmadı,No ranked matches played yet
+RANKED_RATING_MMR_FMT,MMR: %d,MMR: %d
+RANKED_RATING_MATCHES_FMT,%d maç,%d matches
+RANKED_VIEW_LEADERBOARD_BTN,Sıralama,Leaderboard
+LB_TITLE,Liderlik Tabloları,Leaderboards
+LB_WINDOW_7D,7 Gün,7 Days
+LB_WINDOW_30D,30 Gün,30 Days
+LB_WINDOW_365D,365 Gün,365 Days
+LB_LOADING,Liderlik tablosu yükleniyor...,Loading leaderboard...
+LB_META_FORMAT,%s • Son %d Gün • En az %d maç • Toplam uygun oyuncu: %d,%s • Last %d Days • Min %d matches • Eligible players: %d
+LB_EMPTY_STATE,Bu dönemde en az %d dereceli maç tamamlayan oyuncu henüz yok.,No players have completed the minimum %d ranked matches in this window yet.
+LB_ROW_STATS_FMT,%d Galibiyet / %d Maç,%d Wins / %d Matches
+LB_NET_POINTS_LABEL,Net Puan,Net Pts
+LB_MMR_LABEL,MMR,MMR
+ONLINE_RANKED_BADGE,Çevrimiçi Dereceli,Online Ranked

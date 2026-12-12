@@ -10,6 +10,9 @@ const MAIN_SCENE_PATH := "res://scenes/main.tscn"
 const ONLINE_LOBBY_SCENE_PATH := "res://scenes/online_lobby.tscn"
 
 const SEATS_CCW: PackedStringArray = ["south", "east", "north", "west"]
+const TELEMETRY_FLUSH_MOVE_THRESHOLD := 4
+const POINTER_SAMPLE_INTERVAL_MS := 8
+const POINTER_STROKE_GAP_MS := 350
 
 const COLOR_LABEL_KEYS: Dictionary = {
 	"red": "TILE_COLOR_RED",
@@ -175,6 +178,11 @@ var _last_hint_data: Dictionary = {}
 var _banner_tone: String = "info"
 var _chat_bubble_timers: Dictionary = {"top": 0.0, "left": 0.0, "right": 0.0, "bottom": 0.0}
 var _achievement_toast_timer: float = 0.0
+var _telemetry_online_active: bool = false
+var _telemetry_configured_table_id: String = ""
+var _telemetry_turn_started_ms: int = 0
+var _telemetry_last_turn_key: String = ""
+var _last_pointer_sample_ms: int = 0
 
 
 func _ready() -> void:
@@ -197,6 +205,10 @@ func _ready() -> void:
 
 func _is_online_mode() -> bool:
 	return _session_kind == ShortcutManager.SESSION_KIND_ONLINE
+
+
+func _exit_tree() -> void:
+	_reset_telemetry_offline(true)
 
 
 func _process(delta: float) -> void:
@@ -469,6 +481,8 @@ func _start_new_session() -> void:
 		_update_online_reconnect_banner()
 		return
 
+	# Offline single-player & hotseat MUST stay strictly in TelemetryMode::Offline (zero telemetry).
+	_reset_telemetry_offline(false)
 	_quick_chat_panel.visible = false
 	_new_round_button.visible = true
 	var raw := ""
@@ -522,7 +536,8 @@ func _render_snapshot() -> void:
 	var mode_name := tr("PLAY_MODE_PARTNERSHIP") if is_partnership else tr("PLAY_MODE_SOLO")
 	var extra_tag := ""
 	if _is_online_mode():
-		extra_tag = tr("ONLINE_TABLE_BADGE")
+		var online_kind := String(OnlineClient.get_current_table().get("kind", "")).to_lower()
+		extra_tag = tr("ONLINE_RANKED_BADGE") if online_kind == "ranked" else tr("ONLINE_TABLE_BADGE")
 	elif is_hotseat:
 		extra_tag = tr("HOTSEAT_BADGE_MODE")
 	else:
@@ -576,6 +591,17 @@ func _render_snapshot() -> void:
 
 	_update_action_button_states()
 	_refresh_focused_tile_info()
+
+	if _is_online_mode() and _telemetry_online_active:
+		if phase == "finished":
+			_reset_telemetry_offline(true)
+		elif current_turn == viewer_seat:
+			var turn_key := "%d:%s:%s" % [OnlineClient.get_last_turn_seq(), current_turn, phase]
+			if turn_key != _telemetry_last_turn_key:
+				_telemetry_last_turn_key = turn_key
+				_telemetry_turn_started_ms = Time.get_ticks_msec()
+		else:
+			_telemetry_turn_started_ms = 0
 
 	if phase == "finished":
 		_opponent_step_timer.stop()
@@ -1005,6 +1031,7 @@ func _refresh_focused_tile_info() -> void:
 # -----------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
+	_record_online_pointer_event(event)
 	if not (event is InputEventKey):
 		return
 	var key_event := event as InputEventKey
@@ -1134,6 +1161,7 @@ func _on_back_to_menu_pressed() -> void:
 	AudioManager.play_tile_select()
 	_opponent_step_timer.stop()
 	if _is_online_mode():
+		_reset_telemetry_offline(true)
 		OnlineClient.leave_table()
 		get_tree().change_scene_to_file(ONLINE_LOBBY_SCENE_PATH)
 		return
@@ -1184,6 +1212,7 @@ func _on_draw_stock_pressed() -> void:
 		_highlighted_meld_ids.clear()
 		_recommended_tile_id = -1
 		_clear_hint_banner()
+		_record_online_move_telemetry("draw_from_stock")
 		OnlineClient.submit_game_action(_variant_id, {"type": "draw_from_stock"})
 		return
 	var raw := String(_bridge.call("draw_from_stock_json"))
@@ -1210,6 +1239,7 @@ func _on_draw_discard_pressed() -> void:
 		_highlighted_meld_ids.clear()
 		_recommended_tile_id = -1
 		_clear_hint_banner()
+		_record_online_move_telemetry("draw_from_discard")
 		OnlineClient.submit_game_action(_variant_id, {"type": "draw_from_discard"})
 		return
 	var raw := String(_bridge.call("draw_from_discard_json"))
@@ -1262,6 +1292,7 @@ func _attempt_discard(tile_id: int, force_override: bool = false) -> void:
 		_pending_guard_tile_id = -1
 		_clear_hint_banner()
 		AudioManager.play_tile_discard()
+		_record_online_move_telemetry("discard")
 		OnlineClient.submit_game_action(_variant_id, {"type": "discard", "tile_id": tile_id})
 		return
 	var raw := String(_bridge.call("discard_tile_json", tile_id, should_force))
@@ -1359,6 +1390,7 @@ func _on_declare_indicator_pressed() -> void:
 	if _is_online_mode():
 		AudioManager.play_indicator_declare()
 		_clear_hint_banner()
+		_record_online_move_telemetry("declare_indicator")
 		OnlineClient.submit_game_action("classic", {"type": "declare_indicator"})
 		return
 	var raw := String(_bridge.call("declare_indicator_json"))
@@ -1383,6 +1415,7 @@ func _on_finish_classic_pressed() -> void:
 		return
 	if _is_online_mode():
 		_clear_hint_banner()
+		_record_online_move_telemetry("finish_round")
 		OnlineClient.submit_game_action("classic", {"type": "finish_round", "discard_tile": focused_id})
 		return
 	var raw := String(_bridge.call("finish_classic_round_json", focused_id))
@@ -1409,6 +1442,7 @@ func _on_open_series_pressed() -> void:
 		AudioManager.play_meld_open()
 		_highlighted_meld_ids.clear()
 		_clear_hint_banner()
+		_record_online_move_telemetry("open_series")
 		OnlineClient.submit_game_action("okey101", {"type": "open_series", "melds": groups})
 		return
 	var raw := String(_bridge.call("open_101_series_json", JSON.stringify(groups)))
@@ -1438,6 +1472,7 @@ func _on_open_pairs_pressed() -> void:
 		AudioManager.play_meld_open()
 		_highlighted_meld_ids.clear()
 		_clear_hint_banner()
+		_record_online_move_telemetry("open_pairs")
 		OnlineClient.submit_game_action("okey101", {"type": "open_pairs", "pairs": pairs})
 		return
 	var raw := String(_bridge.call("open_101_pairs_json", JSON.stringify(pairs)))
@@ -1496,6 +1531,7 @@ func _perform_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
 		_highlighted_meld_ids.clear()
 		_recommended_tile_id = -1
 		_clear_hint_banner()
+		_record_online_move_telemetry("lay_off")
 		OnlineClient.submit_game_action("okey101", {
 			"type": "lay_off",
 			"tile_id": tile_id,
@@ -1756,6 +1792,7 @@ func _sync_from_online_client() -> void:
 
 	_snapshot = parsed
 	_configure_online_quick_chat(table_snap)
+	_configure_online_telemetry_from_table(table_snap)
 	_render_snapshot()
 
 
@@ -1992,7 +2029,9 @@ func _hide_achievement_toast() -> void:
 	)
 
 
-func _on_online_connection_state_changed(_state: String, _detail: String) -> void:
+func _on_online_connection_state_changed(state: String, _detail: String) -> void:
+	if state == OnlineClient.CONN_DISCONNECTED or state == OnlineClient.CONN_RECONNECTING:
+		_flush_online_telemetry_if_ready(true)
 	_update_online_reconnect_banner()
 
 
@@ -2002,4 +2041,102 @@ func _on_online_protocol_error(payload: Dictionary) -> void:
 
 
 func _on_online_table_left(_table_id: String) -> void:
+	_reset_telemetry_offline(true)
 	get_tree().change_scene_to_file(ONLINE_LOBBY_SCENE_PATH)
+
+
+# -----------------------------------------------------------------------------
+# Strictly Online-Only Desktop Telemetry (`libreokey-telemetry`, ZERO Offline)
+# -----------------------------------------------------------------------------
+
+func _reset_telemetry_offline(flush_before_reset: bool = false) -> void:
+	if flush_before_reset and _telemetry_online_active:
+		_flush_online_telemetry_if_ready(true)
+	_telemetry_online_active = false
+	_telemetry_configured_table_id = ""
+	_telemetry_turn_started_ms = 0
+	_telemetry_last_turn_key = ""
+	_last_pointer_sample_ms = 0
+	if _bridge != null:
+		_bridge.call("telemetry_set_offline")
+
+
+func _configure_online_telemetry_from_table(table_snap: Dictionary) -> void:
+	if not _is_online_mode() or _bridge == null:
+		_reset_telemetry_offline(false)
+		return
+	var table_kind := String(table_snap.get("kind", "")).to_lower()
+	var table_id := String(table_snap.get("table_id", OnlineClient.get_active_table_id())).strip_edges()
+	# Friend tables and non-eligible tables stay strictly offline (matching server policy).
+	if table_kind != "public_casual" and table_kind != "ranked":
+		_reset_telemetry_offline(false)
+		return
+	if _telemetry_online_active and _telemetry_configured_table_id == table_id:
+		return
+	var seat := OnlineClient.get_your_seat().strip_edges().to_lower()
+	if seat.is_empty():
+		seat = _resolve_viewer_seat().to_lower()
+	var match_id := String(table_snap.get("match_id", table_id)).strip_edges()
+	var raw := String(_bridge.call(
+		"telemetry_configure_online",
+		"online",
+		table_kind,
+		table_id,
+		match_id,
+		seat
+	))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)) and bool(parsed.get("active", false)):
+		_telemetry_online_active = true
+		_telemetry_configured_table_id = table_id
+		_telemetry_turn_started_ms = 0
+		_telemetry_last_turn_key = ""
+		_last_pointer_sample_ms = 0
+	else:
+		_telemetry_online_active = false
+		_telemetry_configured_table_id = ""
+
+
+func _record_online_pointer_event(event: InputEvent) -> void:
+	if not _is_online_mode() or not _telemetry_online_active or _bridge == null:
+		return
+	if event is InputEventMouseMotion:
+		var now_ms := Time.get_ticks_msec()
+		if _last_pointer_sample_ms > 0 and (now_ms - _last_pointer_sample_ms) > POINTER_STROKE_GAP_MS:
+			_bridge.call("telemetry_commit_pointer_stroke")
+		if _last_pointer_sample_ms == 0 or (now_ms - _last_pointer_sample_ms) >= POINTER_SAMPLE_INTERVAL_MS:
+			_last_pointer_sample_ms = now_ms
+			var motion := event as InputEventMouseMotion
+			_bridge.call("telemetry_record_pointer_point", motion.position.x, motion.position.y, now_ms)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		var now_ms := Time.get_ticks_msec()
+		_last_pointer_sample_ms = now_ms
+		_bridge.call("telemetry_record_pointer_point", mb.position.x, mb.position.y, now_ms)
+		_bridge.call("telemetry_commit_pointer_stroke")
+
+
+func _record_online_move_telemetry(action_kind: String) -> void:
+	if not _is_online_mode() or not _telemetry_online_active or _bridge == null:
+		return
+	_bridge.call("telemetry_commit_pointer_stroke")
+	var now_ms := Time.get_ticks_msec()
+	var think_ms := maxi(0, now_ms - _telemetry_turn_started_ms) if _telemetry_turn_started_ms > 0 else 0
+	var turn_seq := OnlineClient.get_last_turn_seq()
+	_bridge.call("telemetry_record_move", turn_seq, think_ms, action_kind)
+	_telemetry_turn_started_ms = now_ms
+	_flush_online_telemetry_if_ready(false)
+
+
+func _flush_online_telemetry_if_ready(force: bool) -> void:
+	if not _is_online_mode() or not _telemetry_online_active or _bridge == null:
+		return
+	_bridge.call("telemetry_commit_pointer_stroke")
+	if not force and not bool(_bridge.call("telemetry_should_flush", TELEMETRY_FLUSH_MOVE_THRESHOLD)):
+		return
+	var raw := String(_bridge.call("telemetry_flush_batch_json"))
+	var parsed := _parse_json_dict(raw)
+	if bool(parsed.get("ok", false)) and bool(parsed.get("has_batch", false)):
+		var batch_json := String(parsed.get("batch_json", "")).strip_edges()
+		if not batch_json.is_empty():
+			OnlineClient.submit_online_telemetry_batch(batch_json)

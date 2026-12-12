@@ -1,10 +1,19 @@
 extends Control
-## Online Lobby, Public Table Browser, Friend Table (`OKY-XXXX`) Creator &
-## Waiting Room, plus 27-entry Achievements Drawer (`online_lobby.tscn`).
+## Online Lobby: 4-Ladder Ranked Queue (Solo + 2v2 Solo/Duo), 10-Match Training Tier
+## Indicator, Account Ratings Strip, 7/30/365 Rolling Leaderboards, Public Table Browser,
+## Friend Table (`OKY-XXXX`) Creator & Waiting Room, plus 27-entry Achievements Drawer
+## (`online_lobby.tscn`).
 
 const MAIN_SCENE_PATH := "res://scenes/main.tscn"
 const ONLINE_AUTH_SCENE_PATH := "res://scenes/online_auth.tscn"
 const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
+
+const RANKED_LADDERS_ORDER: PackedStringArray = [
+	"classic_solo",
+	"classic_partnership",
+	"okey101_solo",
+	"okey101_partnership",
+]
 
 const SEAT_PORTRAIT_FALLBACKS := {
 	"south": "avatar_amber",
@@ -30,8 +39,57 @@ const SEAT_PORTRAIT_FALLBACKS := {
 
 @onready var _lobby_feedback_banner: PanelContainer = %LobbyFeedbackBanner
 @onready var _lobby_feedback_label: Label = %LobbyFeedbackLabel
-@onready var _lobby_columns_hbox: HBoxContainer = %LobbyColumnsHBox
 
+@onready var _lobby_mode_tabs_hbox: HBoxContainer = %LobbyModeTabsHBox
+@onready var _lobby_tab_ranked_button: Button = %LobbyTabRankedButton
+@onready var _lobby_tab_leaderboards_button: Button = %LobbyTabLeaderboardsButton
+@onready var _lobby_tab_tables_button: Button = %LobbyTabTablesButton
+
+@onready var _ranked_view_hbox: HBoxContainer = %RankedViewHBox
+@onready var _ranked_queue_title_label: Label = %RankedQueueTitleLabel
+@onready var _training_tier_panel: PanelContainer = %TrainingTierPanel
+@onready var _training_tier_title_label: Label = %TrainingTierTitleLabel
+@onready var _training_tier_count_label: Label = %TrainingTierCountLabel
+@onready var _training_progress_bar: ProgressBar = %TrainingProgressBar
+@onready var _training_status_label: Label = %TrainingStatusLabel
+@onready var _same_network_notice_panel: PanelContainer = %SameNetworkNoticePanel
+@onready var _same_network_notice_label: Label = %SameNetworkNoticeLabel
+@onready var _ranked_ladder_heading_label: Label = %RankedLadderHeadingLabel
+@onready var _ladder_classic_solo_button: Button = %LadderClassicSoloButton
+@onready var _ladder_classic_part_button: Button = %LadderClassicPartButton
+@onready var _ladder_101_solo_button: Button = %Ladder101SoloButton
+@onready var _ladder_101_part_button: Button = %Ladder101PartButton
+@onready var _duo_queue_section: VBoxContainer = %DuoQueueSection
+@onready var _duo_mode_heading_label: Label = %DuoModeHeadingLabel
+@onready var _queue_mode_solo_button: Button = %QueueModeSoloButton
+@onready var _queue_mode_duo_button: Button = %QueueModeDuoButton
+@onready var _duo_partner_row: VBoxContainer = %DuoPartnerRow
+@onready var _duo_partner_uuid_input: LineEdit = %DuoPartnerUuidInput
+@onready var _own_account_id_label: Label = %OwnAccountIdLabel
+@onready var _copy_account_id_button: Button = %CopyAccountIdButton
+@onready var _queue_status_panel: PanelContainer = %QueueStatusPanel
+@onready var _queue_status_title_label: Label = %QueueStatusTitleLabel
+@onready var _queue_status_detail_label: Label = %QueueStatusDetailLabel
+@onready var _join_ranked_queue_button: Button = %JoinRankedQueueButton
+@onready var _leave_ranked_queue_button: Button = %LeaveRankedQueueButton
+@onready var _account_ratings_title_label: Label = %AccountRatingsTitleLabel
+@onready var _refresh_ranked_button: Button = %RefreshRankedButton
+@onready var _ratings_cards_vbox: VBoxContainer = %RatingsCardsVBox
+
+@onready var _leaderboards_view_panel: PanelContainer = %LeaderboardsViewPanel
+@onready var _leaderboards_title_label: Label = %LeaderboardsTitleLabel
+@onready var _refresh_leaderboard_button: Button = %RefreshLeaderboardButton
+@onready var _lb_ladder_classic_solo_btn: Button = %LbLadderClassicSoloBtn
+@onready var _lb_ladder_classic_part_btn: Button = %LbLadderClassicPartBtn
+@onready var _lb_ladder_101_solo_btn: Button = %LbLadder101SoloBtn
+@onready var _lb_ladder_101_part_btn: Button = %LbLadder101PartBtn
+@onready var _lb_window_7d_btn: Button = %LbWindow7dBtn
+@onready var _lb_window_30d_btn: Button = %LbWindow30dBtn
+@onready var _lb_window_365d_btn: Button = %LbWindow365dBtn
+@onready var _leaderboard_meta_label: Label = %LeaderboardMetaLabel
+@onready var _leaderboard_list_vbox: VBoxContainer = %LeaderboardListVBox
+
+@onready var _lobby_columns_hbox: HBoxContainer = %LobbyColumnsHBox
 @onready var _browser_title_label: Label = %BrowserTitleLabel
 @onready var _refresh_tables_button: Button = %RefreshTablesButton
 @onready var _filter_variant_option: OptionButton = %FilterVariantOption
@@ -88,6 +146,19 @@ const SEAT_PORTRAIT_FALLBACKS := {
 @onready var _password_cancel_button: Button = %PasswordCancelButton
 @onready var _password_confirm_button: Button = %PasswordConfirmButton
 
+var _active_lobby_tab: String = "ranked"
+var _selected_ranked_ladder: String = "classic_solo"
+var _selected_queue_duo: bool = false
+var _account_id_copied: bool = false
+var _ranked_eligibility: Dictionary = {}
+var _ranked_ratings: Dictionary = {}
+var _ranked_queue_state: Dictionary = {"status": "idle"}
+
+var _selected_lb_ladder: String = "classic_solo"
+var _selected_lb_window: String = "7d"
+var _cached_leaderboard: Dictionary = {}
+var _leaderboard_loaded: bool = false
+
 var _create_kind: String = "public_casual"
 var _create_variant_id: String = "classic"
 var _create_folding_mode: String = "non_folding"
@@ -103,6 +174,10 @@ func _ready() -> void:
 		call_deferred("_go_to_auth")
 		return
 
+	_ranked_eligibility = OnlineClient.get_ranked_eligibility()
+	_ranked_ratings = OnlineClient.get_ranked_ratings()
+	_ranked_queue_state = OnlineClient.get_ranked_queue_state()
+
 	_apply_static_styles()
 	_connect_ui_signals()
 	_connect_online_signals()
@@ -110,6 +185,11 @@ func _ready() -> void:
 	_refresh_all_texts()
 	_refresh_profile_header()
 	_refresh_create_controls()
+	_refresh_ranked_controls()
+	_render_training_tier()
+	_render_account_ratings()
+	_render_ranked_queue_status()
+	_refresh_leaderboard_controls()
 
 	if OnlineClient.has_active_match():
 		call_deferred("_enter_online_game_table")
@@ -118,7 +198,8 @@ func _ready() -> void:
 	if not OnlineClient.get_current_table().is_empty():
 		_show_waiting_room(OnlineClient.get_current_table())
 	else:
-		_show_browser_view()
+		_set_lobby_tab("ranked")
+		_request_ranked_data()
 		_request_table_list()
 
 
@@ -133,11 +214,28 @@ func _apply_static_styles() -> void:
 	_profile_server_sub_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_waiting_table_rules_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_waiting_hint_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_own_account_id_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_leaderboard_meta_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+
 	_room_code_share_panel.add_theme_stylebox_override(
 		"panel",
 		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_TABLE_FELT_DEEP, ThemeManager.COLOR_STATUS_WARN)
 	)
 	_room_code_share_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+
+	_training_tier_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_UI_BORDER)
+	)
+	_same_network_notice_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_WARN)
+	)
+	_same_network_notice_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+	_queue_status_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_UI_BORDER)
+	)
 
 
 func _connect_ui_signals() -> void:
@@ -163,6 +261,57 @@ func _connect_ui_signals() -> void:
 		_go_to_auth()
 	)
 
+	# Lobby top navigation tabs
+	_lobby_tab_ranked_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		_set_lobby_tab("ranked")
+	)
+	_lobby_tab_leaderboards_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		_set_lobby_tab("leaderboards")
+	)
+	_lobby_tab_tables_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		_set_lobby_tab("tables")
+	)
+
+	# Ranked queue ladder & mode controls
+	_ladder_classic_solo_button.pressed.connect(func() -> void: _select_ranked_ladder("classic_solo"))
+	_ladder_classic_part_button.pressed.connect(func() -> void: _select_ranked_ladder("classic_partnership"))
+	_ladder_101_solo_button.pressed.connect(func() -> void: _select_ranked_ladder("okey101_solo"))
+	_ladder_101_part_button.pressed.connect(func() -> void: _select_ranked_ladder("okey101_partnership"))
+	_queue_mode_solo_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		_selected_queue_duo = false
+		_refresh_ranked_controls()
+	)
+	_queue_mode_duo_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		_selected_queue_duo = true
+		_refresh_ranked_controls()
+	)
+	_copy_account_id_button.pressed.connect(_on_copy_account_id_pressed)
+	_join_ranked_queue_button.pressed.connect(_on_join_ranked_queue_pressed)
+	_leave_ranked_queue_button.pressed.connect(_on_leave_ranked_queue_pressed)
+	_refresh_ranked_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		_request_ranked_data()
+	)
+
+	# Leaderboard selector controls
+	_lb_ladder_classic_solo_btn.pressed.connect(func() -> void: _select_leaderboard("classic_solo", _selected_lb_window))
+	_lb_ladder_classic_part_btn.pressed.connect(func() -> void: _select_leaderboard("classic_partnership", _selected_lb_window))
+	_lb_ladder_101_solo_btn.pressed.connect(func() -> void: _select_leaderboard("okey101_solo", _selected_lb_window))
+	_lb_ladder_101_part_btn.pressed.connect(func() -> void: _select_leaderboard("okey101_partnership", _selected_lb_window))
+	_lb_window_7d_btn.pressed.connect(func() -> void: _select_leaderboard(_selected_lb_ladder, "7d"))
+	_lb_window_30d_btn.pressed.connect(func() -> void: _select_leaderboard(_selected_lb_ladder, "30d"))
+	_lb_window_365d_btn.pressed.connect(func() -> void: _select_leaderboard(_selected_lb_ladder, "365d"))
+	_refresh_leaderboard_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		_request_leaderboard()
+	)
+
+	# Public / Friend tables controls
 	_refresh_tables_button.pressed.connect(func() -> void:
 		AudioManager.play_tile_select()
 		_request_table_list()
@@ -244,6 +393,10 @@ func _connect_ui_signals() -> void:
 		_rebuild_filter_options()
 		_refresh_all_texts()
 		_refresh_profile_header()
+		_render_training_tier()
+		_render_account_ratings()
+		_render_ranked_queue_status()
+		_render_leaderboard()
 		_rebuild_tables_list()
 		if _waiting_room_panel.visible:
 			_show_waiting_room(OnlineClient.get_current_table())
@@ -262,6 +415,11 @@ func _connect_online_signals() -> void:
 	OnlineClient.reconnected.connect(_on_reconnected)
 	OnlineClient.achievements_unlocked.connect(_on_achievements_unlocked)
 	OnlineClient.protocol_error.connect(_on_protocol_error)
+	OnlineClient.ranked_eligibility_received.connect(_on_ranked_eligibility_received)
+	OnlineClient.ranked_ratings_received.connect(_on_ranked_ratings_received)
+	OnlineClient.ranked_leaderboard_received.connect(_on_ranked_leaderboard_received)
+	OnlineClient.ranked_queue_state_changed.connect(_on_ranked_queue_state_changed)
+	OnlineClient.ranked_error.connect(_on_ranked_error)
 
 
 func _rebuild_filter_options() -> void:
@@ -299,6 +457,44 @@ func _refresh_all_texts() -> void:
 	_switch_server_button.text = tr("ONLINE_SWITCH_SERVER")
 	_sign_out_button.text = tr("ONLINE_SIGN_OUT")
 
+	# Navigation tabs
+	_lobby_tab_ranked_button.text = tr("LOBBY_TAB_RANKED")
+	_lobby_tab_leaderboards_button.text = tr("LOBBY_TAB_LEADERBOARDS")
+	_lobby_tab_tables_button.text = tr("LOBBY_TAB_TABLES")
+
+	# Ranked Queue & Ratings
+	_ranked_queue_title_label.text = tr("RANKED_QUEUE_TITLE")
+	_training_tier_title_label.text = tr("RANKED_TRAINING_TIER_TITLE")
+	_same_network_notice_label.text = tr("RANKED_SAME_NETWORK_NOTICE")
+	_ranked_ladder_heading_label.text = tr("RANKED_LADDER_HEADING")
+	_ladder_classic_solo_button.text = tr("RANKED_LADDER_CLASSIC_SOLO")
+	_ladder_classic_part_button.text = tr("RANKED_LADDER_CLASSIC_PARTNERSHIP")
+	_ladder_101_solo_button.text = tr("RANKED_LADDER_101_SOLO")
+	_ladder_101_part_button.text = tr("RANKED_LADDER_101_PARTNERSHIP")
+	_duo_mode_heading_label.text = tr("RANKED_DUO_MODE_HEADING")
+	_queue_mode_solo_button.text = tr("RANKED_QUEUE_MODE_SOLO")
+	_queue_mode_duo_button.text = tr("RANKED_QUEUE_MODE_DUO")
+	_duo_partner_uuid_input.placeholder_text = tr("RANKED_DUO_PARTNER_UUID_PH")
+	_own_account_id_label.text = tr("RANKED_OWN_ACCOUNT_ID_FMT") % OnlineClient.get_account_id()
+	_copy_account_id_button.text = tr("ONLINE_COPIED_BTN") if _account_id_copied else tr("RANKED_COPY_ID_BTN")
+	_queue_status_title_label.text = tr("RANKED_QUEUE_STATUS_TITLE")
+	_join_ranked_queue_button.text = "%s →" % tr("RANKED_JOIN_QUEUE_BTN")
+	_leave_ranked_queue_button.text = tr("RANKED_LEAVE_QUEUE_BTN")
+	_account_ratings_title_label.text = tr("RANKED_RATINGS_TITLE")
+	_refresh_ranked_button.text = tr("ONLINE_REFRESH_BTN")
+
+	# Leaderboards
+	_leaderboards_title_label.text = tr("LB_TITLE")
+	_refresh_leaderboard_button.text = tr("ONLINE_REFRESH_BTN")
+	_lb_ladder_classic_solo_btn.text = tr("RANKED_LADDER_SHORT_CLASSIC_SOLO")
+	_lb_ladder_classic_part_btn.text = tr("RANKED_LADDER_SHORT_CLASSIC_PARTNERSHIP")
+	_lb_ladder_101_solo_btn.text = tr("RANKED_LADDER_SHORT_101_SOLO")
+	_lb_ladder_101_part_btn.text = tr("RANKED_LADDER_SHORT_101_PARTNERSHIP")
+	_lb_window_7d_btn.text = tr("LB_WINDOW_7D")
+	_lb_window_30d_btn.text = tr("LB_WINDOW_30D")
+	_lb_window_365d_btn.text = tr("LB_WINDOW_365D")
+
+	# Tables Browser & Create
 	_browser_title_label.text = tr("ONLINE_BROWSER_TITLE")
 	_refresh_tables_button.text = tr("ONLINE_REFRESH_BTN")
 	_filter_search_input.placeholder_text = tr("ONLINE_SEARCH_PH")
@@ -383,6 +579,510 @@ func _apply_rarest_badge_to_pill(panel: PanelContainer, label: Label, badge: Dic
 	]
 	panel.visible = true
 
+
+# -----------------------------------------------------------------------------
+# Lobby Navigation Tabs (Ranked / Leaderboards / Public & Friend Tables)
+# -----------------------------------------------------------------------------
+
+func _set_lobby_tab(tab_id: String) -> void:
+	_active_lobby_tab = tab_id
+	_waiting_room_panel.visible = false
+	_lobby_mode_tabs_hbox.visible = true
+
+	_lobby_tab_ranked_button.button_pressed = tab_id == "ranked"
+	_lobby_tab_leaderboards_button.button_pressed = tab_id == "leaderboards"
+	_lobby_tab_tables_button.button_pressed = tab_id == "tables"
+
+	_ranked_view_hbox.visible = tab_id == "ranked"
+	_leaderboards_view_panel.visible = tab_id == "leaderboards"
+	_lobby_columns_hbox.visible = tab_id == "tables"
+
+	if tab_id == "ranked":
+		_request_ranked_data()
+	elif tab_id == "leaderboards":
+		if not _leaderboard_loaded:
+			_request_leaderboard()
+	elif tab_id == "tables":
+		_request_table_list()
+
+
+func _show_lobby_tabs_view() -> void:
+	_set_lobby_tab(_active_lobby_tab)
+
+
+# -----------------------------------------------------------------------------
+# Ranked Queue (4 Ladders + Duo Support), 10-Match Training Tier & Ratings
+# -----------------------------------------------------------------------------
+
+func _request_ranked_data() -> void:
+	OnlineClient.fetch_ranked_eligibility()
+	OnlineClient.fetch_ranked_ratings()
+	OnlineClient.poll_ranked_queue_status()
+
+
+func _is_partnership_ladder(ladder_id: String) -> bool:
+	return ladder_id == "classic_partnership" or ladder_id == "okey101_partnership"
+
+
+func _ladder_display_name(ladder_id: String) -> String:
+	match ladder_id:
+		"classic_solo":
+			return tr("RANKED_LADDER_CLASSIC_SOLO")
+		"classic_partnership":
+			return tr("RANKED_LADDER_CLASSIC_PARTNERSHIP")
+		"okey101_solo":
+			return tr("RANKED_LADDER_101_SOLO")
+		"okey101_partnership":
+			return tr("RANKED_LADDER_101_PARTNERSHIP")
+		_:
+			return ladder_id
+
+
+func _select_ranked_ladder(ladder_id: String) -> void:
+	AudioManager.play_tile_select()
+	_selected_ranked_ladder = ladder_id
+	if not _is_partnership_ladder(ladder_id):
+		_selected_queue_duo = false
+	_refresh_ranked_controls()
+
+
+func _refresh_ranked_controls() -> void:
+	var queue_status := String(_ranked_queue_state.get("status", "idle"))
+	var busy := queue_status == "queued" or queue_status == "matched"
+	var supports_duo := _is_partnership_ladder(_selected_ranked_ladder)
+	if not supports_duo:
+		_selected_queue_duo = false
+
+	_ladder_classic_solo_button.button_pressed = _selected_ranked_ladder == "classic_solo"
+	_ladder_classic_part_button.button_pressed = _selected_ranked_ladder == "classic_partnership"
+	_ladder_101_solo_button.button_pressed = _selected_ranked_ladder == "okey101_solo"
+	_ladder_101_part_button.button_pressed = _selected_ranked_ladder == "okey101_partnership"
+
+	_ladder_classic_solo_button.disabled = busy
+	_ladder_classic_part_button.disabled = busy
+	_ladder_101_solo_button.disabled = busy
+	_ladder_101_part_button.disabled = busy
+
+	# Solo ladders strictly hide/disable duo partner input; partnership ladders allow Solo or Pre-Made Duo.
+	_duo_queue_section.visible = supports_duo
+	_queue_mode_solo_button.button_pressed = not _selected_queue_duo
+	_queue_mode_duo_button.button_pressed = _selected_queue_duo
+	_queue_mode_solo_button.disabled = busy
+	_queue_mode_duo_button.disabled = busy
+	_duo_partner_row.visible = supports_duo and _selected_queue_duo
+	_duo_partner_uuid_input.editable = not busy
+
+	var eligible := _is_ranked_eligible()
+	_join_ranked_queue_button.disabled = busy or not eligible
+	_leave_ranked_queue_button.visible = queue_status == "queued"
+	_leave_ranked_queue_button.disabled = queue_status != "queued"
+
+
+func _is_ranked_eligible() -> bool:
+	if _ranked_eligibility.is_empty():
+		return false
+	return bool(_ranked_eligibility.get("is_ranked_eligible", false))
+
+
+func _render_training_tier() -> void:
+	if _ranked_eligibility.is_empty():
+		_training_tier_count_label.text = "— / 10"
+		_training_progress_bar.max_value = 10.0
+		_training_progress_bar.value = 0.0
+		_training_status_label.text = tr("RANKED_TRAINING_LOADING")
+		_training_status_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+		_same_network_notice_panel.visible = false
+		_refresh_ranked_controls()
+		return
+
+	var completed := int(_ranked_eligibility.get("clean_training_matches", 0))
+	var required := maxi(1, int(_ranked_eligibility.get("training_matches_required", 10)))
+	var remaining := maxi(0, int(_ranked_eligibility.get("remaining_matches", maxi(0, required - completed))))
+	var eligible := bool(_ranked_eligibility.get("is_ranked_eligible", false))
+	var enforce_same_net := bool(_ranked_eligibility.get("enforce_same_network_ranked_block", false))
+
+	_training_tier_count_label.text = "%d / %d" % [completed, required]
+	_training_progress_bar.max_value = float(required)
+	_training_progress_bar.value = float(clampi(completed, 0, required))
+
+	var border_color := ThemeManager.COLOR_STATUS_OK if eligible else ThemeManager.COLOR_STATUS_WARN
+	_training_tier_panel.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, border_color)
+	)
+	_training_tier_count_label.add_theme_color_override("font_color", border_color)
+
+	if eligible:
+		_training_status_label.text = tr("RANKED_TRAINING_ELIGIBLE")
+		_training_status_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
+	else:
+		_training_status_label.text = tr("RANKED_TRAINING_LOCKED_HINT") % [remaining, required]
+		_training_status_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+
+	_same_network_notice_panel.visible = enforce_same_net
+	_refresh_ranked_controls()
+
+
+func _render_ranked_queue_status() -> void:
+	var status := String(_ranked_queue_state.get("status", "idle"))
+	if status == "queued":
+		var ladder := String(_ranked_queue_state.get("ladder", _selected_ranked_ladder))
+		var pos := int(_ranked_queue_state.get("position", 1))
+		var q_size := int(_ranked_queue_state.get("queue_size", pos))
+		var wait_secs := int(_ranked_queue_state.get("wait_secs", 0))
+		var is_duo := bool(_ranked_queue_state.get("is_duo", false))
+		var mode_tag := tr("RANKED_QUEUE_MODE_DUO") if is_duo else tr("RANKED_QUEUE_MODE_SOLO")
+		_queue_status_panel.add_theme_stylebox_override(
+			"panel",
+			ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_WARN)
+		)
+		_queue_status_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+		_queue_status_detail_label.text = tr("RANKED_QUEUE_STATUS_QUEUED") % [
+			_ladder_display_name(ladder),
+			mode_tag,
+			pos,
+			q_size,
+			wait_secs,
+		]
+		_queue_status_detail_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+	elif status == "matched":
+		var ladder := String(_ranked_queue_state.get("ladder", _selected_ranked_ladder))
+		_queue_status_panel.add_theme_stylebox_override(
+			"panel",
+			ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_OK)
+		)
+		_queue_status_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
+		_queue_status_detail_label.text = tr("RANKED_QUEUE_STATUS_MATCHED") % _ladder_display_name(ladder)
+		_queue_status_detail_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
+	else:
+		_queue_status_panel.add_theme_stylebox_override(
+			"panel",
+			ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_UI_BORDER)
+		)
+		_queue_status_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_PRIMARY)
+		if _ranked_eligibility.is_empty() or _is_ranked_eligible():
+			_queue_status_detail_label.text = tr("RANKED_QUEUE_STATUS_IDLE")
+			_queue_status_detail_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+		else:
+			var remaining := maxi(0, int(_ranked_eligibility.get("remaining_matches", 10)))
+			_queue_status_detail_label.text = tr("RANKED_QUEUE_STATUS_LOCKED") % remaining
+			_queue_status_detail_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+
+	_refresh_ranked_controls()
+
+
+func _render_account_ratings() -> void:
+	for child in _ratings_cards_vbox.get_children():
+		child.queue_free()
+
+	var ratings_by_ladder: Dictionary = {}
+	var raw_list: Variant = _ranked_ratings.get("ratings", [])
+	if raw_list is Array:
+		for item in raw_list:
+			if item is Dictionary:
+				var lid := String(item.get("ladder", "")).to_lower()
+				if not lid.is_empty():
+					ratings_by_ladder[lid] = item
+
+	for ladder_id in RANKED_LADDERS_ORDER:
+		var entry: Dictionary = ratings_by_ladder.get(ladder_id, {})
+		var matches_played := int(entry.get("matches_played", 0))
+		var display_mmr := int(entry.get("display_mmr", 1500))
+
+		var card := PanelContainer.new()
+		var border := ThemeManager.COLOR_STATUS_OK if matches_played > 0 else ThemeManager.COLOR_UI_BORDER
+		card.add_theme_stylebox_override(
+			"panel",
+			ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, border)
+		)
+
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 10)
+		card.add_child(hbox)
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 3)
+		hbox.add_child(info)
+
+		var name_lbl := Label.new()
+		name_lbl.text = _ladder_display_name(ladder_id)
+		name_lbl.add_theme_font_size_override("font_size", 14)
+		info.add_child(name_lbl)
+
+		var detail_lbl := Label.new()
+		detail_lbl.add_theme_font_size_override("font_size", 12)
+		if matches_played > 0:
+			detail_lbl.text = "%s • %s" % [
+				tr("RANKED_RATING_MMR_FMT") % display_mmr,
+				tr("RANKED_RATING_MATCHES_FMT") % matches_played,
+			]
+			detail_lbl.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+		else:
+			detail_lbl.text = tr("RANKED_RATING_UNRANKED")
+			detail_lbl.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+		info.add_child(detail_lbl)
+
+		var lb_btn := Button.new()
+		lb_btn.text = tr("RANKED_VIEW_LEADERBOARD_BTN")
+		lb_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var target_ladder := ladder_id
+		lb_btn.pressed.connect(func() -> void:
+			AudioManager.play_tile_select()
+			_selected_lb_ladder = target_ladder
+			_refresh_leaderboard_controls()
+			_set_lobby_tab("leaderboards")
+			_request_leaderboard()
+		)
+		hbox.add_child(lb_btn)
+
+		_ratings_cards_vbox.add_child(card)
+
+
+func _on_copy_account_id_pressed() -> void:
+	var acc_id := OnlineClient.get_account_id()
+	if acc_id.is_empty():
+		return
+	DisplayServer.clipboard_set(acc_id)
+	_account_id_copied = true
+	_copy_account_id_button.text = tr("ONLINE_COPIED_BTN")
+	AudioManager.play_tile_select()
+
+
+func _on_join_ranked_queue_pressed() -> void:
+	AudioManager.play_tile_select()
+	_clear_feedback()
+	if not _is_ranked_eligible():
+		var remaining := maxi(0, int(_ranked_eligibility.get("remaining_matches", 10)))
+		var required := maxi(1, int(_ranked_eligibility.get("training_matches_required", 10)))
+		_show_feedback(tr("RANKED_TRAINING_LOCKED_HINT") % [remaining, required], true)
+		return
+
+	var partner_uuid := ""
+	if _is_partnership_ladder(_selected_ranked_ladder) and _selected_queue_duo:
+		partner_uuid = _duo_partner_uuid_input.text.strip_edges()
+		if partner_uuid.is_empty():
+			_show_feedback(tr("RANKED_ERR_PARTNER_UUID_REQUIRED"), true)
+			return
+		if not OnlineClient.validate_partner_uuid(partner_uuid):
+			_show_feedback(tr("RANKED_ERR_INVALID_PARTNER_UUID"), true)
+			return
+
+	OnlineClient.join_ranked_queue(_selected_ranked_ladder, partner_uuid)
+
+
+func _on_leave_ranked_queue_pressed() -> void:
+	AudioManager.play_tile_select()
+	_clear_feedback()
+	OnlineClient.leave_ranked_queue()
+
+
+func _on_ranked_eligibility_received(eligibility: Dictionary) -> void:
+	_ranked_eligibility = eligibility.duplicate(true)
+	_render_training_tier()
+	_render_ranked_queue_status()
+
+
+func _on_ranked_ratings_received(ratings: Dictionary) -> void:
+	if String(ratings.get("account_id", "")) == OnlineClient.get_account_id() or _ranked_ratings.is_empty():
+		_ranked_ratings = ratings.duplicate(true)
+		_render_account_ratings()
+
+
+func _on_ranked_queue_state_changed(state: Dictionary) -> void:
+	_ranked_queue_state = state.duplicate(true)
+	var status := String(_ranked_queue_state.get("status", "idle"))
+	if status == "queued":
+		var queued_ladder := String(_ranked_queue_state.get("ladder", ""))
+		if not queued_ladder.is_empty():
+			_selected_ranked_ladder = queued_ladder
+		_selected_queue_duo = bool(_ranked_queue_state.get("is_duo", false))
+	_render_ranked_queue_status()
+
+
+func _on_ranked_error(payload: Dictionary) -> void:
+	AudioManager.play_guard_warn()
+	_show_feedback(OnlineClient.format_error_message(payload), true)
+
+
+# -----------------------------------------------------------------------------
+# Rolling 7 / 30 / 365-Day Leaderboards
+# -----------------------------------------------------------------------------
+
+func _select_leaderboard(ladder_id: String, window_id: String) -> void:
+	AudioManager.play_tile_select()
+	_selected_lb_ladder = ladder_id
+	_selected_lb_window = window_id
+	_refresh_leaderboard_controls()
+	_request_leaderboard()
+
+
+func _refresh_leaderboard_controls() -> void:
+	_lb_ladder_classic_solo_btn.button_pressed = _selected_lb_ladder == "classic_solo"
+	_lb_ladder_classic_part_btn.button_pressed = _selected_lb_ladder == "classic_partnership"
+	_lb_ladder_101_solo_btn.button_pressed = _selected_lb_ladder == "okey101_solo"
+	_lb_ladder_101_part_btn.button_pressed = _selected_lb_ladder == "okey101_partnership"
+
+	_lb_window_7d_btn.button_pressed = _selected_lb_window == "7d"
+	_lb_window_30d_btn.button_pressed = _selected_lb_window == "30d"
+	_lb_window_365d_btn.button_pressed = _selected_lb_window == "365d"
+
+
+func _request_leaderboard() -> void:
+	_leaderboard_meta_label.text = tr("LB_LOADING")
+	OnlineClient.fetch_leaderboard(_selected_lb_ladder, _selected_lb_window, 50, 0)
+
+
+func _on_ranked_leaderboard_received(board: Dictionary) -> void:
+	var board_ladder := String(board.get("ladder", _selected_lb_ladder))
+	var board_window := String(board.get("window", _selected_lb_window))
+	if board_ladder != _selected_lb_ladder or board_window != _selected_lb_window:
+		return
+	_cached_leaderboard = board.duplicate(true)
+	_leaderboard_loaded = true
+	_render_leaderboard()
+
+
+func _render_leaderboard() -> void:
+	for child in _leaderboard_list_vbox.get_children():
+		child.queue_free()
+
+	if _cached_leaderboard.is_empty():
+		_leaderboard_meta_label.text = tr("LB_LOADING")
+		return
+
+	var ladder := String(_cached_leaderboard.get("ladder", _selected_lb_ladder))
+	var window_days := int(_cached_leaderboard.get("window_days", _default_window_days(_selected_lb_window)))
+	var min_matches := int(_cached_leaderboard.get("min_matches_required", _default_min_matches(_selected_lb_window)))
+	var total_eligible := int(_cached_leaderboard.get("total_eligible", 0))
+	var entries: Array = _cached_leaderboard.get("entries", [])
+
+	_leaderboard_meta_label.text = tr("LB_META_FORMAT") % [
+		_ladder_display_name(ladder),
+		window_days,
+		min_matches,
+		total_eligible,
+	]
+
+	if entries.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = tr("LB_EMPTY_STATE") % min_matches
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_lbl.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+		_leaderboard_list_vbox.add_child(empty_lbl)
+		return
+
+	var my_account_id := OnlineClient.get_account_id()
+	for entry in entries:
+		if not (entry is Dictionary):
+			continue
+		var rank := int(entry.get("rank", 0))
+		var account_id := String(entry.get("account_id", ""))
+		var username := String(entry.get("username", ""))
+		var matches_played := int(entry.get("matches_played", 0))
+		var wins := int(entry.get("wins", 0))
+		var net_pts := int(entry.get("net_game_points", 0))
+		var display_mmr := int(entry.get("display_mmr", 1500))
+		var is_me := account_id == my_account_id
+
+		var card := PanelContainer.new()
+		var border := ThemeManager.COLOR_STATUS_OK if is_me else ThemeManager.COLOR_UI_BORDER
+		card.add_theme_stylebox_override(
+			"panel",
+			ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, border)
+		)
+
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 10)
+		card.add_child(hbox)
+
+		var rank_lbl := Label.new()
+		rank_lbl.custom_minimum_size = Vector2(46, 0)
+		rank_lbl.text = "#%d" % rank
+		rank_lbl.add_theme_font_size_override("font_size", 16)
+		var rank_color := ThemeManager.COLOR_STATUS_WARN if rank <= 3 else ThemeManager.COLOR_TILE_IVORY
+		rank_lbl.add_theme_color_override("font_color", rank_color)
+		hbox.add_child(rank_lbl)
+
+		var player_vbox := VBoxContainer.new()
+		player_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		player_vbox.add_theme_constant_override("separation", 3)
+		hbox.add_child(player_vbox)
+
+		var name_row := HBoxContainer.new()
+		name_row.add_theme_constant_override("separation", 8)
+		player_vbox.add_child(name_row)
+
+		var name_lbl := Label.new()
+		name_lbl.text = "%s (%s)" % [username, tr("ONLINE_YOU_TAG")] if is_me else username
+		name_lbl.add_theme_font_size_override("font_size", 15)
+		if is_me:
+			name_lbl.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
+		name_row.add_child(name_lbl)
+
+		var badge_val: Variant = entry.get("rarest_badge", null)
+		if badge_val is Dictionary and not badge_val.is_empty():
+			var pill := PanelContainer.new()
+			pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var pill_lbl := Label.new()
+			pill_lbl.add_theme_font_size_override("font_size", 11)
+			pill.add_child(pill_lbl)
+			_apply_rarest_badge_to_pill(pill, pill_lbl, badge_val)
+			name_row.add_child(pill)
+
+		var stats_lbl := Label.new()
+		stats_lbl.text = tr("LB_ROW_STATS_FMT") % [wins, matches_played]
+		stats_lbl.add_theme_font_size_override("font_size", 12)
+		stats_lbl.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+		player_vbox.add_child(stats_lbl)
+
+		var right_vbox := VBoxContainer.new()
+		right_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		right_vbox.add_theme_constant_override("separation", 2)
+		hbox.add_child(right_vbox)
+
+		var mmr_lbl := Label.new()
+		mmr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		mmr_lbl.text = "%s: %d" % [tr("LB_MMR_LABEL"), display_mmr]
+		mmr_lbl.add_theme_font_size_override("font_size", 14)
+		mmr_lbl.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+		right_vbox.add_child(mmr_lbl)
+
+		var net_prefix := "+" if net_pts > 0 else ""
+		var net_lbl := Label.new()
+		net_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		net_lbl.text = "%s: %s%d" % [tr("LB_NET_POINTS_LABEL"), net_prefix, net_pts]
+		net_lbl.add_theme_font_size_override("font_size", 12)
+		var net_color := ThemeManager.COLOR_STATUS_OK if net_pts > 0 else (ThemeManager.COLOR_STATUS_DANGER if net_pts < 0 else ThemeManager.COLOR_TEXT_MUTED)
+		net_lbl.add_theme_color_override("font_color", net_color)
+		right_vbox.add_child(net_lbl)
+
+		_leaderboard_list_vbox.add_child(card)
+
+
+func _default_window_days(window_id: String) -> int:
+	match window_id:
+		"30d":
+			return 30
+		"365d":
+			return 365
+		_:
+			return 7
+
+
+func _default_min_matches(window_id: String) -> int:
+	match window_id:
+		"30d":
+			return 10
+		"365d":
+			return 30
+		_:
+			return 3
+
+
+# -----------------------------------------------------------------------------
+# Public & Friend Tables Browser, Room Code Join & Table Creation
+# -----------------------------------------------------------------------------
 
 func _refresh_create_controls() -> void:
 	_kind_public_button.button_pressed = _create_kind == "public_casual"
@@ -546,12 +1246,10 @@ func _on_create_table_pressed() -> void:
 	)
 
 
-func _show_browser_view() -> void:
-	_lobby_columns_hbox.visible = true
-	_waiting_room_panel.visible = false
-
-
 func _show_waiting_room(table_snap: Dictionary) -> void:
+	_lobby_mode_tabs_hbox.visible = false
+	_ranked_view_hbox.visible = false
+	_leaderboards_view_panel.visible = false
 	_lobby_columns_hbox.visible = false
 	_waiting_room_panel.visible = true
 	_room_code_copied = false
@@ -800,7 +1498,8 @@ func _on_table_updated(table_snap: Dictionary) -> void:
 
 
 func _on_table_left(_table_id: String) -> void:
-	_show_browser_view()
+	_show_lobby_tabs_view()
+	_request_ranked_data()
 	_request_table_list()
 
 
@@ -840,7 +1539,6 @@ func _enter_online_game_table() -> void:
 		var o101: Dictionary = rules.get("okey101_config", {})
 		folding_mode = String(o101.get("folding", "non_folding"))
 	ShortcutManager.set_pending_online(
-		OnlineClient.get_active_table_id(),
 		variant_id,
 		play_mode,
 		folding_mode

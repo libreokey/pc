@@ -142,8 +142,393 @@ autowrap_mode = 3
 theme_override_font_sizes/font_size = 13
 text = ""
 
+[node name="LobbyModeTabsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LobbyTabRankedButton" type="Button" parent="MarginContainer/RootVBox/LobbyModeTabsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Dereceli Kuyruk"
+
+[node name="LobbyTabLeaderboardsButton" type="Button" parent="MarginContainer/RootVBox/LobbyModeTabsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Liderlik Tabloları (7/30/365)"
+
+[node name="LobbyTabTablesButton" type="Button" parent="MarginContainer/RootVBox/LobbyModeTabsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Açık ve Arkadaş Masaları"
+
+[node name="RankedViewHBox" type="HBoxContainer" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="RankedQueuePanel" type="PanelContainer" parent="MarginContainer/RootVBox/RankedViewHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.25
+
+[node name="RankedQueueScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RankedQueueVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="RankedQueueTitleLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Dereceli Eşleştirme"
+
+[node name="TrainingTierPanel" type="PanelContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TrainingTierVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/TrainingTierPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TrainingTierHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/TrainingTierPanel/TrainingTierVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TrainingTierTitleLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/TrainingTierPanel/TrainingTierVBox/TrainingTierHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "Eğitim Aşaması (10 Maç)"
+
+[node name="TrainingTierCountLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/TrainingTierPanel/TrainingTierVBox/TrainingTierHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "0 / 10"
+
+[node name="TrainingProgressBar" type="ProgressBar" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/TrainingTierPanel/TrainingTierVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+max_value = 10.0
+step = 1.0
+show_percentage = false
+
+[node name="TrainingStatusLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/TrainingTierPanel/TrainingTierVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="SameNetworkNoticePanel" type="PanelContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="SameNetworkNoticeLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/SameNetworkNoticePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="RankedLadderHeadingLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Dereceli Lig Seçimi"
+
+[node name="RankedLaddersGrid" type="GridContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="LadderClassicSoloButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/RankedLaddersGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Klasik Okey • Tekli"
+
+[node name="LadderClassicPartButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/RankedLaddersGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Klasik Okey • 2v2 Ortili"
+
+[node name="Ladder101SoloButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/RankedLaddersGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "101 Okey • Tekli"
+
+[node name="Ladder101PartButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/RankedLaddersGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "101 Okey • 2v2 Ortili"
+
+[node name="DuoQueueSection" type="VBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DuoModeHeadingLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/DuoQueueSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "2v2 Kuyruk Tipi"
+
+[node name="DuoModeRow" type="HBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/DuoQueueSection"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="QueueModeSoloButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/DuoQueueSection/DuoModeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "Tekli Katılım"
+
+[node name="QueueModeDuoButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/DuoQueueSection/DuoModeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Hazır İkili (Duo)"
+
+[node name="DuoPartnerRow" type="VBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/DuoQueueSection"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DuoPartnerUuidInput" type="LineEdit" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/DuoQueueSection/DuoPartnerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Ortak Hesap UUID (ör. 550e8400-e29b-41d4-a716-446655440000)"
+
+[node name="OwnAccountIdRow" type="HBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/DuoQueueSection/DuoPartnerRow"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OwnAccountIdLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/DuoQueueSection/DuoPartnerRow/OwnAccountIdRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+
+[node name="CopyAccountIdButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/DuoQueueSection/DuoPartnerRow/OwnAccountIdRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ID Kopyala"
+
+[node name="QueueStatusPanel" type="PanelContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="QueueStatusVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/QueueStatusPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="QueueStatusTitleLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/QueueStatusPanel/QueueStatusVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Kuyruk Durumu"
+
+[node name="QueueStatusDetailLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/QueueStatusPanel/QueueStatusVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="QueueActionsRow" type="HBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="JoinRankedQueueButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/QueueActionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Dereceli Kuyruğa Katıl →"
+
+[node name="LeaveRankedQueueButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/QueueActionsRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+text = "Kuyruktan Çık"
+
+[node name="AccountRatingsPanel" type="PanelContainer" parent="MarginContainer/RootVBox/RankedViewHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+
+[node name="AccountRatingsVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/AccountRatingsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RatingsHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/AccountRatingsPanel/AccountRatingsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AccountRatingsTitleLabel" type="Label" parent="MarginContainer/RootVBox/RankedViewHBox/AccountRatingsPanel/AccountRatingsVBox/RatingsHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "Dereceli Puanların"
+
+[node name="RefreshRankedButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/AccountRatingsPanel/AccountRatingsVBox/RatingsHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Yenile"
+
+[node name="RatingsScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/RankedViewHBox/AccountRatingsPanel/AccountRatingsVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RatingsCardsVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/RankedViewHBox/AccountRatingsPanel/AccountRatingsVBox/RatingsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="LeaderboardsViewPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LeaderboardsVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/LeaderboardsViewPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LeaderboardsHeaderRow" type="HBoxContainer" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LeaderboardsTitleLabel" type="Label" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LeaderboardsHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "Liderlik Tabloları"
+
+[node name="RefreshLeaderboardButton" type="Button" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LeaderboardsHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Yenile"
+
+[node name="LbControlsRow" type="HBoxContainer" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LbLadderClassicSoloBtn" type="Button" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LbControlsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Klasik Tekli"
+
+[node name="LbLadderClassicPartBtn" type="Button" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LbControlsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Klasik 2v2"
+
+[node name="LbLadder101SoloBtn" type="Button" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LbControlsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "101 Tekli"
+
+[node name="LbLadder101PartBtn" type="Button" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LbControlsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "101 2v2"
+
+[node name="LbControlsSpacer" type="Control" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LbControlsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LbWindow7dBtn" type="Button" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LbControlsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "7 Gün"
+
+[node name="LbWindow30dBtn" type="Button" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LbControlsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "30 Gün"
+
+[node name="LbWindow365dBtn" type="Button" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LbControlsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "365 Gün"
+
+[node name="LeaderboardMetaLabel" type="Label" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="LeaderboardScroll" type="ScrollContainer" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="LeaderboardListVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/LeaderboardsViewPanel/LeaderboardsVBox/LeaderboardScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
 [node name="LobbyColumnsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 14
