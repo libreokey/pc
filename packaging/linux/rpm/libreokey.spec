@@ -8,7 +8,7 @@ Name:           libreokey
 Version:        %{pkg_version}
 Release:        1%{?dist}
 Summary:        Modern open-source Turkish Okey (Classic & 101) desktop game
-License:        MIT OR Apache-2.0
+License:        GPL-3.0-or-later
 URL:            https://github.com/libreokey/pc
 ExclusiveArch:  x86_64
 
