@@ -610,7 +610,7 @@ func _render_snapshot() -> void:
 			_round_celebration_shown = true
 			if _snapshot_has_winner():
 				AudioManager.play_round_win()
-			_win_celebration.call("present_round_outcome", _snapshot, _seat_portraits)
+			_win_celebration.call("present_round_outcome", _snapshot, _seat_portraits, _is_online_mode())
 	elif _is_online_mode():
 		var viewer := _resolve_viewer_seat()
 		if current_turn != viewer:
@@ -1169,6 +1169,9 @@ func _on_back_to_menu_pressed() -> void:
 
 
 func _on_new_round_pressed() -> void:
+	if _is_online_mode():
+		_on_back_to_menu_pressed()
+		return
 	AudioManager.play_tile_select()
 	_new_round_button.release_focus()
 	_seed += 1
@@ -2064,6 +2067,8 @@ func _reset_telemetry_offline(flush_before_reset: bool = false) -> void:
 func _configure_online_telemetry_from_table(table_snap: Dictionary) -> void:
 	if not _is_online_mode() or _bridge == null:
 		_reset_telemetry_offline(false)
+		return
+	if String(_snapshot.get("turn_phase", "")) == "finished":
 		return
 	var table_kind := String(table_snap.get("kind", "")).to_lower()
 	var table_id := String(table_snap.get("table_id", OnlineClient.get_active_table_id())).strip_edges()

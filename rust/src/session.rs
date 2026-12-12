@@ -28,7 +28,7 @@ use libreokey_view::{PlayerView, project_classic_view, project_okey101_view};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::core_logic::BridgeErrorResponse;
+use crate::core_logic::{BridgeErrorResponse, parse_godot_json};
 
 const MAX_AI_SUBACTIONS_PER_TURN: usize = 24;
 const PIN_HASH_DOMAIN: &[u8] = b"libreokey.hotseat.pin.v1";
@@ -479,7 +479,7 @@ impl TableSession {
 
     /// Starts a Hotseat pass-and-play session (1..=4 Human seats + AI fill, optional per-seat PIN).
     pub fn start_hotseat_session_json(&mut self, config_json: &str) -> String {
-        let config: HotseatConfigInput = match serde_json::from_str(config_json) {
+        let config: HotseatConfigInput = match parse_godot_json(config_json) {
             Ok(parsed) => parsed,
             Err(err) => return serialize_error(format!("invalid hotseat config JSON: {err}")),
         };
@@ -635,7 +635,7 @@ impl TableSession {
             ));
         };
 
-        let action: SuggestedAction = match serde_json::from_str(action_json) {
+        let action: SuggestedAction = match parse_godot_json(action_json) {
             Ok(parsed) => parsed,
             Err(err) => return serialize_error(format!("invalid seat action JSON: {err}")),
         };
@@ -1108,7 +1108,7 @@ impl TableSession {
 
     /// Opens one or more runs/sets onto the 101 table from a JSON array of tile-ID arrays.
     pub fn open_101_series_json(&mut self, melds_json: &str) -> String {
-        let raw_melds: Vec<Vec<u8>> = match serde_json::from_str(melds_json) {
+        let raw_melds: Vec<Vec<u8>> = match parse_godot_json(melds_json) {
             Ok(melds) => melds,
             Err(err) => return serialize_error(format!("invalid melds_json: {err}")),
         };
@@ -1159,7 +1159,7 @@ impl TableSession {
 
     /// Opens one or more pairs (`çift`) onto the 101 table from a JSON array of `[id0, id1]` pairs.
     pub fn open_101_pairs_json(&mut self, pairs_json: &str) -> String {
-        let raw_pairs: Vec<[u8; 2]> = match serde_json::from_str(pairs_json) {
+        let raw_pairs: Vec<[u8; 2]> = match parse_godot_json(pairs_json) {
             Ok(pairs) => pairs,
             Err(err) => return serialize_error(format!("invalid pairs_json: {err}")),
         };
