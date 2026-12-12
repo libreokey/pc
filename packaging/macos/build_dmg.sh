@@ -48,9 +48,10 @@ if [[ -f "$DYLIB_SRC" && ! -f "${FRAMEWORKS_DIR}/liblibreokey_gdext.dylib" ]]; t
     cp "$DYLIB_SRC" "${FRAMEWORKS_DIR}/liblibreokey_gdext.dylib"
 fi
 
-# Include CREDITS alongside the app inside Resources
+# Include LICENSE and CREDITS alongside the app inside Resources
 mkdir -p "${DMG_STAGE}/${APP_NAME}/Contents/Resources"
 cp "${REPO_ROOT}/assets/CREDITS.md" "${DMG_STAGE}/${APP_NAME}/Contents/Resources/CREDITS.md"
+cp "${REPO_ROOT}/LICENSE" "${DMG_STAGE}/${APP_NAME}/Contents/Resources/LICENSE"
 
 # Create drag-and-drop /Applications symlink
 ln -s /Applications "${DMG_STAGE}/Applications"
@@ -62,8 +63,7 @@ hdiutil create \
     -volname "LibreOkey ${VERSION}" \
     -srcfolder "$DMG_STAGE" \
     -ov \
-    -format UDZO \
-    -imagekey zlib-level=9 \
+    -format ULMO \
     "$ARTIFACT"
 
 "${REPO_ROOT}/tools/check_bundle_size.sh" "$ARTIFACT"

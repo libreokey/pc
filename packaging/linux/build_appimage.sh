@@ -80,6 +80,7 @@ ln -sf "libreokey.svg" "${APPDIR}/.DirIcon"
 install -m 0644 "${SCRIPT_DIR}/io.libreokey.LibreOkey.metainfo.xml" \
     "${APPDIR}/usr/share/metainfo/io.libreokey.LibreOkey.metainfo.xml"
 install -m 0644 "${REPO_ROOT}/assets/CREDITS.md" "${APPDIR}/usr/share/doc/libreokey/CREDITS.md"
+install -m 0644 "${REPO_ROOT}/LICENSE" "${APPDIR}/usr/share/doc/libreokey/LICENSE"
 
 cat > "${APPDIR}/AppRun" <<'EOF'
 #!/usr/bin/env bash
