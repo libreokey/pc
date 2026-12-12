@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1](https://github.com/libreokey/pc/compare/v0.1.0...v0.1.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* load compiled translations in exported builds, prevent side clipping, and fit 1440x920 window ([f26e644](https://github.com/libreokey/pc/commit/f26e6449ee42323b9c9da65f5a3f08fb2ae98129))
+* load compiled translations in exported builds, prevent side clipping, and fit 1440x920 window ([8c23995](https://github.com/libreokey/pc/commit/8c239957f255b910f40b3bdfda5c792469985fc4))
+
 ## 0.1.0 (2026-12-12)
 
 
