@@ -19,7 +19,7 @@ use libreokey_tutorial::{
 use libreokey_view::{PlayerEvent, PlayerView};
 use serde::{Deserialize, Serialize};
 
-use crate::core_logic::BridgeErrorResponse;
+use crate::core_logic::{BridgeErrorResponse, parse_godot_json};
 use crate::session::{MeldSlotView, PairMeldView, TableMeldView, TileView};
 
 /// Serialized catalog listing all built-in tutorial scenarios grouped by tier.
@@ -201,7 +201,7 @@ impl TutorialController {
 
     /// Submits a serialized [`TutorialAction`] JSON payload to the active [`TutorialSession`].
     pub fn submit_tutorial_action_json(&mut self, action_json: &str) -> String {
-        let action: TutorialAction = match serde_json::from_str(action_json) {
+        let action: TutorialAction = match parse_godot_json(action_json) {
             Ok(parsed) => parsed,
             Err(err) => return serialize_error(format!("invalid tutorial action JSON: {err}")),
         };

@@ -45,6 +45,7 @@ const CONFETTI_COLORS: Array[Color] = [
 @onready var _dismiss_hint_label: Label = %DismissHintLabel
 
 var _mode: String = "round" # "round" or "tutorial"
+var _is_online_round: bool = false
 var _last_round_payload: Dictionary = {}
 var _last_tutorial_payload: Dictionary = {}
 var _confetti_items: Array[Dictionary] = []
@@ -97,13 +98,15 @@ func _apply_static_styles() -> void:
 
 
 ## Presents the celebration overlay for a completed Klasik or 101 Okey round.
-func present_round_outcome(snapshot: Dictionary, seat_portraits: Dictionary) -> void:
+func present_round_outcome(snapshot: Dictionary, seat_portraits: Dictionary, is_online: bool = false) -> void:
 	_mode = "round"
+	_is_online_round = is_online
 	_last_round_payload = {
 		"snapshot": snapshot.duplicate(true),
 		"seat_portraits": seat_portraits.duplicate(true),
+		"is_online": is_online,
 	}
-	_populate_round_view(snapshot, seat_portraits)
+	_populate_round_view(snapshot, seat_portraits, is_online)
 	_show_animated(not _is_draw_outcome(snapshot))
 
 
@@ -119,6 +122,7 @@ func present_tutorial_complete(
 	portrait_id: String
 ) -> void:
 	_mode = "tutorial"
+	_is_online_round = false
 	_last_tutorial_payload = {
 		"title_tr": title_tr,
 		"title_en": title_en,
@@ -280,7 +284,8 @@ func _refresh_current_view() -> void:
 	elif not _last_round_payload.is_empty():
 		_populate_round_view(
 			_last_round_payload.get("snapshot", {}),
-			_last_round_payload.get("seat_portraits", {})
+			_last_round_payload.get("seat_portraits", {}),
+			bool(_last_round_payload.get("is_online", false))
 		)
 
 
@@ -295,7 +300,7 @@ func _is_draw_outcome(snapshot: Dictionary) -> bool:
 	return true
 
 
-func _populate_round_view(snapshot: Dictionary, seat_portraits: Dictionary) -> void:
+func _populate_round_view(snapshot: Dictionary, seat_portraits: Dictionary, is_online: bool = false) -> void:
 	_clear_children(_finish_badges_flow)
 	_clear_children(_score_rows_vbox)
 	_tutorial_summary_label.visible = false
@@ -350,10 +355,15 @@ func _populate_round_view(snapshot: Dictionary, seat_portraits: Dictionary) -> v
 	_score_header_label.text = tr("WIN_CELEB_SCORE_HEADER")
 	_populate_score_deltas(snapshot, seat_map, seat_portraits, play_mode, winner_seat if is_win else "")
 
-	_primary_button.visible = true
-	_primary_button.text = tr("WIN_CELEB_PLAY_AGAIN")
-	_secondary_button.visible = true
-	_secondary_button.text = tr("WIN_CELEB_MAIN_MENU")
+	if is_online:
+		_primary_button.visible = true
+		_primary_button.text = tr("ONLINE_CONTINUE_LOBBY")
+		_secondary_button.visible = false
+	else:
+		_primary_button.visible = true
+		_primary_button.text = tr("WIN_CELEB_PLAY_AGAIN")
+		_secondary_button.visible = true
+		_secondary_button.text = tr("WIN_CELEB_MAIN_MENU")
 	_tertiary_button.visible = true
 	_tertiary_button.text = tr("WIN_CELEB_INSPECT_TABLE")
 	_dismiss_hint_label.text = tr("WIN_CELEB_DISMISS_HINT")
@@ -572,6 +582,8 @@ func _on_primary_pressed() -> void:
 	hide_silent()
 	if _mode == "tutorial":
 		next_tutorial_requested.emit()
+	elif _is_online_round:
+		main_menu_requested.emit()
 	else:
 		play_again_requested.emit()
 

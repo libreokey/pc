@@ -5,6 +5,10 @@
 //! catalog entry, and online view projection is directly verifiable via `cargo test`.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::time::Instant;
 
 use libreokey_101::{Okey101Action, TurnPhase as Okey101TurnPhase};
 use libreokey_achievements::{
@@ -25,7 +29,7 @@ use libreokey_view::PlayerView;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::core_logic::BridgeErrorResponse;
+use crate::core_logic::{BridgeErrorResponse, parse_godot_json};
 use crate::session::{
     DiscardGuardResponse, HintResponse, MeldSlotView, PairMeldView, SeatSnapshot, TableMeldView,
     TableSnapshot, TeamScoresView, TileView,
@@ -89,6 +93,28 @@ pub fn solve_pow_nonce(username: &str, difficulty: u8) -> u64 {
     unreachable!("256-bit SHA-256 search space always finds a nonce for difficulty <= 28")
 }
 
+/// Cancellable variant of [`solve_pow_nonce`] used by [`AsyncPowSolver`] on a pure-Rust worker
+/// thread (never touching Godot FFI bindings off the main thread).
+pub fn solve_pow_nonce_cancellable(
+    username: &str,
+    difficulty: u8,
+    cancel: &AtomicBool,
+) -> Option<u64> {
+    if difficulty == 0 {
+        return (!cancel.load(Ordering::Relaxed)).then_some(0);
+    }
+    let normalized = username.trim().to_ascii_lowercase();
+    for nonce in 0..=u64::MAX {
+        if (nonce & 0x0FFF) == 0 && cancel.load(Ordering::Relaxed) {
+            return None;
+        }
+        if verify_pow(&normalized, nonce, difficulty) {
+            return Some(nonce);
+        }
+    }
+    None
+}
+
 /// Bridge helper returning the decimal `pow_nonce` string (or empty string on invalid difficulty).
 pub fn solve_registration_pow(username: &str, difficulty: i32) -> String {
     if difficulty < 0 || difficulty > i32::from(MAX_SUPPORTED_POW_DIFFICULTY) {
@@ -96,6 +122,176 @@ pub fn solve_registration_pow(username: &str, difficulty: i32) -> String {
     }
     let nonce = solve_pow_nonce(username, difficulty as u8);
     nonce.to_string()
+}
+
+/// Response returned by [`AsyncPowSolver::start_json`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PowAsyncStartResponse {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// Response returned by [`AsyncPowSolver::poll_json`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PowAsyncPollResponse {
+    pub status: String,
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nonce: Option<String>,
+    pub elapsed_ms: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+#[derive(Debug)]
+struct PowJobOutcome {
+    nonce: Option<u64>,
+    elapsed_ms: u64,
+}
+
+/// Pure-Rust background registration PoW solver.
+///
+/// Runs SHA-256 nonce search on a standard Rust OS thread (`std::thread::Builder`) with zero
+/// Godot FFI calls off the main thread, and exposes non-blocking polling for `_process()`.
+#[derive(Debug, Default)]
+pub struct AsyncPowSolver {
+    cancel_flag: Option<Arc<AtomicBool>>,
+    receiver: Option<Receiver<PowJobOutcome>>,
+    started_at: Option<Instant>,
+}
+
+impl AsyncPowSolver {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Cancels any previous job and starts a new background PoW search on a pure-Rust thread.
+    pub fn start_json(&mut self, username: &str, difficulty: i32) -> String {
+        self.cancel();
+
+        if difficulty < 0 || difficulty > i32::from(MAX_SUPPORTED_POW_DIFFICULTY) {
+            return serde_json::to_string(&PowAsyncStartResponse {
+                ok: false,
+                error: Some(format!(
+                    "unsupported pow difficulty {difficulty} (expected 0..={MAX_SUPPORTED_POW_DIFFICULTY})"
+                )),
+            })
+            .expect("pow start error serializes");
+        }
+
+        let diff_u8 = difficulty as u8;
+        let user_owned = username.to_owned();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let worker_cancel = Arc::clone(&cancel);
+        let (tx, rx) = mpsc::channel();
+        let started = Instant::now();
+
+        match std::thread::Builder::new()
+            .name("libreokey-pow".to_owned())
+            .spawn(move || {
+                let nonce = solve_pow_nonce_cancellable(&user_owned, diff_u8, &worker_cancel);
+                let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+                let _ = tx.send(PowJobOutcome { nonce, elapsed_ms });
+            }) {
+            Ok(_) => {
+                self.cancel_flag = Some(cancel);
+                self.receiver = Some(rx);
+                self.started_at = Some(started);
+                serde_json::to_string(&PowAsyncStartResponse {
+                    ok: true,
+                    error: None,
+                })
+                .expect("pow start response serializes")
+            }
+            Err(err) => serde_json::to_string(&PowAsyncStartResponse {
+                ok: false,
+                error: Some(format!("failed to spawn PoW worker thread: {err}")),
+            })
+            .expect("pow start error serializes"),
+        }
+    }
+
+    /// Non-blocking poll invoked from Godot's main thread (`_process`).
+    pub fn poll_json(&mut self) -> String {
+        let Some(rx) = self.receiver.as_ref() else {
+            return serde_json::to_string(&PowAsyncPollResponse {
+                status: "idle".to_owned(),
+                ok: false,
+                nonce: None,
+                elapsed_ms: 0,
+                error: None,
+            })
+            .expect("pow poll idle serializes");
+        };
+
+        let elapsed_now = self
+            .started_at
+            .map(|t| u64::try_from(t.elapsed().as_millis()).unwrap_or(u64::MAX))
+            .unwrap_or(0);
+
+        match rx.try_recv() {
+            Ok(outcome) => {
+                self.cancel_flag = None;
+                self.receiver = None;
+                self.started_at = None;
+                match outcome.nonce {
+                    Some(nonce) => serde_json::to_string(&PowAsyncPollResponse {
+                        status: "done".to_owned(),
+                        ok: true,
+                        nonce: Some(nonce.to_string()),
+                        elapsed_ms: outcome.elapsed_ms,
+                        error: None,
+                    })
+                    .expect("pow poll done serializes"),
+                    None => serde_json::to_string(&PowAsyncPollResponse {
+                        status: "done".to_owned(),
+                        ok: false,
+                        nonce: None,
+                        elapsed_ms: outcome.elapsed_ms,
+                        error: Some("pow_cancelled".to_owned()),
+                    })
+                    .expect("pow poll cancelled serializes"),
+                }
+            }
+            Err(TryRecvError::Empty) => serde_json::to_string(&PowAsyncPollResponse {
+                status: "running".to_owned(),
+                ok: true,
+                nonce: None,
+                elapsed_ms: elapsed_now,
+                error: None,
+            })
+            .expect("pow poll running serializes"),
+            Err(TryRecvError::Disconnected) => {
+                self.cancel_flag = None;
+                self.receiver = None;
+                self.started_at = None;
+                serde_json::to_string(&PowAsyncPollResponse {
+                    status: "done".to_owned(),
+                    ok: false,
+                    nonce: None,
+                    elapsed_ms: elapsed_now,
+                    error: Some("pow_worker_disconnected".to_owned()),
+                })
+                .expect("pow poll disconnected serializes")
+            }
+        }
+    }
+
+    /// Signals any active background PoW thread to stop and detaches it.
+    pub fn cancel(&mut self) {
+        if let Some(flag) = self.cancel_flag.take() {
+            flag.store(true, Ordering::Relaxed);
+        }
+        self.receiver = None;
+        self.started_at = None;
+    }
+}
+
+impl Drop for AsyncPowSolver {
+    fn drop(&mut self) {
+        self.cancel();
+    }
 }
 
 /// Validates and normalizes an `OKY-XXXX` room code via [`RoomCode`], returning canonical uppercase
@@ -119,7 +315,7 @@ pub struct EncodedEnvelopeResponse {
 /// Validates a serialized [`ClientMessage`] and wraps it in a [`ClientEnvelope`] stamped with
 /// [`PROTOCOL_VERSION`].
 pub fn encode_client_envelope_json(request_id: i64, message_json: &str) -> String {
-    let message: ClientMessage = match serde_json::from_str(message_json) {
+    let message: ClientMessage = match parse_godot_json(message_json) {
         Ok(msg) => msg,
         Err(err) => {
             return serde_json::to_string(&BridgeErrorResponse {
@@ -337,7 +533,7 @@ pub struct FormattedRarestBadgeResponse {
 
 /// Formats a serialized [`RarestBadgeSelection`] with catalog metadata and rounded rarity percentage.
 pub fn format_rarest_badge_json(badge_json: &str) -> String {
-    let badge: RarestBadgeSelection = match serde_json::from_str(badge_json) {
+    let badge: RarestBadgeSelection = match parse_godot_json(badge_json) {
         Ok(value) => value,
         Err(err) => {
             return serde_json::to_string(&BridgeErrorResponse {
@@ -395,7 +591,7 @@ impl OnlineMatchViewState {
     /// reconciling the player's local 2-row rack layout and returning a [`TableSnapshot`] JSON
     /// compatible with `game_table.gd`.
     pub fn sync_view_json(&mut self, table_json: &str, view_json: &str) -> String {
-        let table: ProtocolTableSnapshot = match serde_json::from_str(table_json) {
+        let table: ProtocolTableSnapshot = match parse_godot_json(table_json) {
             Ok(t) => t,
             Err(err) => {
                 return serde_json::to_string(&BridgeErrorResponse {
@@ -406,7 +602,7 @@ impl OnlineMatchViewState {
             }
         };
 
-        let view: PlayerView = match serde_json::from_str(view_json) {
+        let view: PlayerView = match parse_godot_json(view_json) {
             Ok(v) => v,
             Err(err) => {
                 return serde_json::to_string(&BridgeErrorResponse {
@@ -1361,5 +1557,169 @@ mod tests {
             let env = ClientEnvelope::from_json(&wire).expect("valid wire envelope");
             assert_eq!(env.protocol_version, PROTOCOL_VERSION);
         }
+    }
+
+    #[test]
+    fn async_pow_solver_completes_off_thread_and_supports_cancellation() {
+        let mut solver = AsyncPowSolver::new();
+
+        // Idle before starting
+        let idle: PowAsyncPollResponse = serde_json::from_str(&solver.poll_json()).unwrap();
+        assert_eq!(idle.status, "idle");
+
+        // Rejects invalid difficulty
+        let bad: PowAsyncStartResponse =
+            serde_json::from_str(&solver.start_json("deniz", 99)).unwrap();
+        assert!(!bad.ok);
+
+        // Solves difficulty 8 asynchronously and matches synchronous solver
+        let started: PowAsyncStartResponse =
+            serde_json::from_str(&solver.start_json("  Deniz_PC  ", 8)).unwrap();
+        assert!(started.ok);
+
+        let mut finished: Option<PowAsyncPollResponse> = None;
+        for _ in 0..200 {
+            let poll: PowAsyncPollResponse = serde_json::from_str(&solver.poll_json()).unwrap();
+            if poll.status == "done" {
+                finished = Some(poll);
+                break;
+            }
+            assert_eq!(poll.status, "running");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+
+        let done = finished.expect("async PoW solver finished within timeout");
+        assert!(done.ok);
+        let nonce_str = done.nonce.expect("nonce present");
+        let nonce: u64 = nonce_str.parse().expect("decimal nonce");
+        assert!(verify_pow("deniz_pc", nonce, 8));
+        assert_eq!(nonce_str, solve_registration_pow("  Deniz_PC  ", 8));
+
+        // Returns to idle after completion
+        let after: PowAsyncPollResponse = serde_json::from_str(&solver.poll_json()).unwrap();
+        assert_eq!(after.status, "idle");
+
+        // Cancellation resets cleanly to idle
+        let started_hard: PowAsyncStartResponse =
+            serde_json::from_str(&solver.start_json("cancel_test", 24)).unwrap();
+        assert!(started_hard.ok);
+        solver.cancel();
+        let after_cancel: PowAsyncPollResponse = serde_json::from_str(&solver.poll_json()).unwrap();
+        assert_eq!(after_cancel.status, "idle");
+    }
+
+    #[test]
+    fn gdscript_float_encoded_online_payloads_sync_and_format_cleanly() {
+        fn convert_ints_to_floats(val: &mut serde_json::Value) {
+            match val {
+                serde_json::Value::Number(num) => {
+                    if let Some(i) = num.as_i64() {
+                        *num = serde_json::Number::from_f64(i as f64).unwrap();
+                    } else if let Some(u) = num.as_u64() {
+                        *num = serde_json::Number::from_f64(u as f64).unwrap();
+                    }
+                }
+                serde_json::Value::Array(items) => {
+                    for item in items {
+                        convert_ints_to_floats(item);
+                    }
+                }
+                serde_json::Value::Object(map) => {
+                    for v in map.values_mut() {
+                        convert_ints_to_floats(v);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        // 1. GDScript-round-tripped RarestBadgeSelection (unlocked_players: 5.0, active_players: 40.0)
+        let badge = RarestBadgeSelection {
+            achievement_id: AchievementId::Okey101EldenOkeyMaster,
+            badge_icon: std::borrow::Cow::Borrowed("badge_101_elden_okey"),
+            tier: AchievementTier::Bronze,
+            rarity: RarityTier::Uncommon,
+            unlock_rate: UnlockRate {
+                unlocked_players: 5,
+                active_players: 40,
+            },
+        };
+        let mut badge_val = serde_json::to_value(&badge).unwrap();
+        convert_ints_to_floats(&mut badge_val);
+        let gdscript_badge_json = serde_json::to_string(&badge_val).unwrap();
+        assert!(gdscript_badge_json.contains("40.0"));
+
+        let formatted_raw = format_rarest_badge_json(&gdscript_badge_json);
+        let formatted: FormattedRarestBadgeResponse = serde_json::from_str(&formatted_raw).unwrap();
+        assert!(formatted.ok);
+        assert_eq!(formatted.unlocked_players, 5);
+        assert_eq!(formatted.active_players, 40);
+        assert_eq!(formatted.unlock_percentage_text, "12.5%");
+
+        // 2. GDScript-round-tripped TableSnapshot + PlayerView (starting_score: 20.0, tile ids: 0.0, etc.)
+        let mut rng = SeededRng::from_u64(99);
+        let config = ClassicConfig::default();
+        let round_start = ClassicOkey
+            .start_round(&config, Seat::South, &mut rng)
+            .expect("round starts");
+        let view = PlayerView::from(project_classic_view(&round_start.state, Seat::South));
+        let proto_table = ProtocolTableSnapshot {
+            table_id: TableId::new("tbl-float").unwrap(),
+            room_code: None,
+            name: "Float Test".to_owned(),
+            kind: TableKind::PublicCasual,
+            rules: TableRuleConfig::classic(config),
+            has_password: false,
+            in_progress: true,
+            host_account_id: AccountId::new("acc-1").unwrap(),
+            seats: [
+                SeatOccupancy {
+                    seat: Seat::South,
+                    occupant: SeatOccupant::Human {
+                        account_id: AccountId::new("acc-1").unwrap(),
+                        username: "deniz".to_owned(),
+                        connected: true,
+                        rarest_badge: Some(badge),
+                    },
+                },
+                SeatOccupancy {
+                    seat: Seat::East,
+                    occupant: SeatOccupant::AiBot {
+                        difficulty: "medium".to_owned(),
+                        replacing_account_id: None,
+                    },
+                },
+                SeatOccupancy {
+                    seat: Seat::North,
+                    occupant: SeatOccupant::AiBot {
+                        difficulty: "medium".to_owned(),
+                        replacing_account_id: None,
+                    },
+                },
+                SeatOccupancy {
+                    seat: Seat::West,
+                    occupant: SeatOccupant::AiBot {
+                        difficulty: "medium".to_owned(),
+                        replacing_account_id: None,
+                    },
+                },
+            ],
+        };
+
+        let mut table_val = serde_json::to_value(&proto_table).unwrap();
+        let mut view_val = serde_json::to_value(&view).unwrap();
+        convert_ints_to_floats(&mut table_val);
+        convert_ints_to_floats(&mut view_val);
+        let gdscript_table_json = serde_json::to_string(&table_val).unwrap();
+        let gdscript_view_json = serde_json::to_string(&view_val).unwrap();
+        assert!(gdscript_table_json.contains("20.0"));
+
+        let mut online_state = OnlineMatchViewState::new();
+        let snap_raw = online_state.sync_view_json(&gdscript_table_json, &gdscript_view_json);
+        let snap: TableSnapshot = serde_json::from_str(&snap_raw)
+            .unwrap_or_else(|e| panic!("sync_view_json failed: {snap_raw} ({e})"));
+        assert!(snap.ok);
+        assert_eq!(snap.variant_id, "classic");
+        assert_eq!(snap.viewer_seat, Some(Seat::South));
     }
 }

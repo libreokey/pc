@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::core_logic::parse_godot_json;
+
 /// Metadata describing one of the 4 official competitive ranked ladders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct RankedLadderMeta {
@@ -255,7 +257,7 @@ pub struct FormattedOnlineErrorResponse {
 /// without ever surfacing or inferring Shadow Queue or trust score concepts.
 pub fn format_online_error_json(error_json: &str, locale: &str) -> String {
     let is_en = locale.trim().to_ascii_lowercase().starts_with("en");
-    let parsed: OnlineErrorInput = serde_json::from_str(error_json).unwrap_or_default();
+    let parsed: OnlineErrorInput = parse_godot_json(error_json).unwrap_or_default();
 
     let raw_code = parsed
         .code

@@ -11,7 +11,7 @@ pub mod tutorial;
 
 use godot::prelude::*;
 
-use crate::online::OnlineMatchViewState;
+use crate::online::{AsyncPowSolver, OnlineMatchViewState};
 use crate::session::TableSession;
 use crate::telemetry::DesktopTelemetryCollector;
 use crate::tutorial::TutorialController;
@@ -30,6 +30,7 @@ pub struct LibreOkeyBridge {
     session: TableSession,
     tutorial: TutorialController,
     online_view: OnlineMatchViewState,
+    pow_solver: AsyncPowSolver,
     telemetry: DesktopTelemetryCollector,
 }
 
@@ -355,6 +356,27 @@ impl LibreOkeyBridge {
     pub fn solve_registration_pow(&self, username: GString, difficulty: i32) -> GString {
         let user = username.to_string();
         GString::from(online::solve_registration_pow(&user, difficulty).as_str())
+    }
+
+    /// Starts solving the registration Proof-of-Work challenge on a pure-Rust background thread
+    /// (never touching Godot FFI off the main thread). Poll completion via `poll_registration_pow_json`.
+    #[func]
+    pub fn start_registration_pow_async(&mut self, username: GString, difficulty: i32) -> GString {
+        let user = username.to_string();
+        GString::from(self.pow_solver.start_json(&user, difficulty).as_str())
+    }
+
+    /// Non-blocking poll for an active background registration Proof-of-Work job started via
+    /// `start_registration_pow_async`. Must be called on Godot's main thread.
+    #[func]
+    pub fn poll_registration_pow_json(&mut self) -> GString {
+        GString::from(self.pow_solver.poll_json().as_str())
+    }
+
+    /// Cancels any active background registration Proof-of-Work worker thread.
+    #[func]
+    pub fn cancel_registration_pow(&mut self) {
+        self.pow_solver.cancel();
     }
 
     /// Validates a serialized `ClientMessage` JSON payload and encodes it into a versioned

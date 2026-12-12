@@ -93,7 +93,6 @@ var _attaching_ranked_table_id: String = ""
 var _chat_cooldown_remaining_ms: int = 0
 var _chat_cooldown_total_ms: int = DEFAULT_CHAT_COOLDOWN_MS
 
-var _pow_thread: Thread = null
 var _pow_pending_username: String = ""
 var _pow_pending_password: String = ""
 var _pow_in_progress: bool = false
@@ -109,13 +108,16 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_cleanup_pow_thread()
+	_cancel_pow_job()
 	if _socket != null:
 		_socket.close(1000, "client_shutdown")
 		_socket = null
 
 
 func _process(delta: float) -> void:
+	if _pow_in_progress:
+		_poll_pow_job()
+
 	if _chat_cooldown_remaining_ms > 0:
 		_chat_cooldown_remaining_ms = maxi(0, _chat_cooldown_remaining_ms - int(round(delta * 1000.0)))
 		chat_cooldown_updated.emit(_chat_cooldown_remaining_ms, _chat_cooldown_total_ms)
@@ -549,6 +551,8 @@ func connect_to_server(raw_url: String = "", auto_resume: bool = true) -> bool:
 
 
 func disconnect_from_server(clear_match: bool = false) -> void:
+	if _pow_in_progress:
+		_cancel_pow_job()
 	_auto_reconnect_enabled = false
 	_reconnect_attempt = 0
 	if _socket != null:
@@ -584,23 +588,34 @@ func register_account(username: String, password: String) -> void:
 	_pow_in_progress = true
 	pow_solving_started.emit(clean_user, difficulty)
 
-	_cleanup_pow_thread()
-	_pow_thread = Thread.new()
-	var err := _pow_thread.start(_pow_worker.bind(clean_user, difficulty))
-	if err != OK:
+	if _bridge != null:
+		var start_raw := String(_bridge.call("start_registration_pow_async", clean_user, difficulty))
+		var start_parsed: Variant = JSON.parse_string(start_raw)
+		if start_parsed is Dictionary and bool(start_parsed.get("ok", false)):
+			return
+	_solve_pow_synchronously(clean_user, difficulty)
+
+
+func _poll_pow_job() -> void:
+	if not _pow_in_progress:
+		return
+	if _bridge == null:
+		_on_pow_worker_finished("", 0)
+		return
+	var raw := String(_bridge.call("poll_registration_pow_json"))
+	var parsed: Variant = JSON.parse_string(raw)
+	if not (parsed is Dictionary):
+		return
+	var status := String(parsed.get("status", "idle"))
+	if status == "running":
+		return
+	if status == "done":
+		var nonce_str := String(parsed.get("nonce", "")).strip_edges() if bool(parsed.get("ok", false)) else ""
+		var elapsed_ms := int(parsed.get("elapsed_ms", 0))
+		_on_pow_worker_finished(nonce_str, elapsed_ms)
+	else:
 		_pow_in_progress = false
-		_solve_pow_synchronously(clean_user, difficulty)
-
-
-func _pow_worker(username: String, difficulty: int) -> void:
-	var started_ms := Time.get_ticks_msec()
-	var nonce_str := ""
-	if ClassDB.class_exists(BRIDGE_CLASS_NAME):
-		var worker_bridge: Variant = ClassDB.instantiate(BRIDGE_CLASS_NAME)
-		if worker_bridge is RefCounted:
-			nonce_str = String(worker_bridge.call("solve_registration_pow", username, difficulty)).strip_edges()
-	var elapsed_ms := maxi(0, Time.get_ticks_msec() - started_ms)
-	call_deferred("_on_pow_worker_finished", nonce_str, elapsed_ms)
+		_pow_pending_password = ""
 
 
 func _solve_pow_synchronously(username: String, difficulty: int) -> void:
@@ -613,9 +628,9 @@ func _solve_pow_synchronously(username: String, difficulty: int) -> void:
 
 
 func _on_pow_worker_finished(nonce_str: String, elapsed_ms: int) -> void:
-	_cleanup_pow_thread()
 	_pow_in_progress = false
 	if nonce_str.is_empty() or not nonce_str.is_valid_int():
+		_pow_pending_password = ""
 		var err_msg := "pow_failed"
 		pow_solving_finished.emit(false, 0, elapsed_ms, err_msg)
 		_emit_local_error("pow_failed", err_msg)
@@ -636,11 +651,11 @@ func _on_pow_worker_finished(nonce_str: String, elapsed_ms: int) -> void:
 	_pow_pending_password = ""
 
 
-func _cleanup_pow_thread() -> void:
-	if _pow_thread != null:
-		if _pow_thread.is_started():
-			_pow_thread.wait_to_finish()
-		_pow_thread = null
+func _cancel_pow_job() -> void:
+	_pow_in_progress = false
+	_pow_pending_password = ""
+	if _bridge != null:
+		_bridge.call("cancel_registration_pow")
 
 
 func login_account(username: String, password: String) -> void:

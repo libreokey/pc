@@ -8,7 +8,7 @@ use libreokey_core::{
     SeededRng, Tile, TileColor, TileFace, TileId, TileKind, TileNumber, VariantDescriptor,
     VariantId, VariantRegistry,
 };
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 /// Semantic version reported by the bridge crate (aligned with `libreokey-core`).
 pub const CORE_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -229,6 +229,51 @@ fn parse_tile_color(raw: &str) -> Option<TileColor> {
     }
 }
 
+/// Recursively converts integral floating-point JSON numbers (e.g. `20.0`, `0.0`, `-101.0`)
+/// emitted by GDScript's `JSON.parse_string()` -> `JSON.stringify()` round-trips back into
+/// integer `serde_json::Number` values so strongly-typed integer fields deserialize cleanly.
+///
+/// Non-integral floats (e.g. `12.5`) are preserved verbatim.
+pub fn normalize_godot_json_value(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Number(num) => {
+            if !num.is_i64()
+                && !num.is_u64()
+                && let Some(f) = num.as_f64()
+                && f.is_finite()
+                && f.fract() == 0.0
+            {
+                // `u64::MAX as f64` rounds up to 2^64, so strictly `< u64::MAX as f64` guarantees
+                // exact unsigned conversion without saturation. `i64::MIN as f64` is exact (-2^63).
+                if f >= 0.0 && f < (u64::MAX as f64) {
+                    *num = serde_json::Number::from(f as u64);
+                } else if f >= (i64::MIN as f64) && f < 0.0 {
+                    *num = serde_json::Number::from(f as i64);
+                }
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                normalize_godot_json_value(item);
+            }
+        }
+        serde_json::Value::Object(map) => {
+            for val in map.values_mut() {
+                normalize_godot_json_value(val);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Parses JSON originating from GDScript (where `JSON.parse_string()` decodes all numbers as
+/// `float`) into a strongly-typed Rust value by normalizing integral floats before deserializing.
+pub fn parse_godot_json<T: DeserializeOwned>(raw: &str) -> Result<T, serde_json::Error> {
+    let mut value: serde_json::Value = serde_json::from_str(raw)?;
+    normalize_godot_json_value(&mut value);
+    serde_json::from_value(value)
+}
+
 fn serialize_error(message: String) -> String {
     serde_json::to_string(&BridgeErrorResponse::new(message))
         .expect("error response serializes to JSON")
@@ -366,5 +411,35 @@ mod tests {
             serde_json::from_str(&resolve_indicator_json("black", 14)).expect("valid JSON");
         assert!(!bad_high.ok);
         assert!(bad_high.error.contains("invalid tile number"));
+    }
+
+    #[test]
+    fn parse_godot_json_normalizes_integral_floats_and_preserves_fractional_floats() {
+        #[derive(Debug, PartialEq, Deserialize)]
+        struct Sample {
+            count_u64: u64,
+            delta_i32: i32,
+            tile_id_u8: u8,
+            ratio_f64: f64,
+            whole_f64: f64,
+            nested: Vec<i32>,
+        }
+
+        let gdscript_json = r#"{
+            "count_u64": 40.0,
+            "delta_i32": -101.0,
+            "tile_id_u8": 0.0,
+            "ratio_f64": 12.5,
+            "whole_f64": 20.0,
+            "nested": [1.0, 2.0, 3.0]
+        }"#;
+
+        let parsed: Sample = parse_godot_json(gdscript_json).expect("normalizes GDScript floats");
+        assert_eq!(parsed.count_u64, 40);
+        assert_eq!(parsed.delta_i32, -101);
+        assert_eq!(parsed.tile_id_u8, 0);
+        assert!((parsed.ratio_f64 - 12.5).abs() < f64::EPSILON);
+        assert!((parsed.whole_f64 - 20.0).abs() < f64::EPSILON);
+        assert_eq!(parsed.nested, vec![1, 2, 3]);
     }
 }
