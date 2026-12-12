@@ -2,17 +2,30 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/release.yml"
+      - "packaging/**"
+      - "tools/check_bundle_size.sh"
+      - "libreokey_core.gdextension"
+      - "project.godot"
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version without leading v (e.g. 0.1.0)"
+        description: "Version for manual dry-run build (e.g. 0.1.0); defaults to version.txt"
         required: false
-        default: "0.1.0"
+        default: ""
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   GODOT_VERSION: "4.4.1"
@@ -20,14 +33,78 @@ env:
   GODOT_TEMPLATE_DIR: "4.4.1.stable"
 
 jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      should_build: ${{ steps.plan.outputs.should_build }}
+      should_publish: ${{ steps.plan.outputs.should_publish }}
+      version: ${{ steps.plan.outputs.version }}
+      tag_name: ${{ steps.plan.outputs.tag_name }}
+    steps:
+      - name: Run release-please
+        id: release
+        if: github.event_name == 'push'
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Checkout repository (dry-run version lookup)
+        if: github.event_name != 'push'
+        uses: actions/checkout@v4
+
+      - name: Resolve release build plan
+        id: plan
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_CREATED: ${{ steps.release.outputs.release_created }}
+          RP_VERSION: ${{ steps.release.outputs.version }}
+          RP_TAG_NAME: ${{ steps.release.outputs.tag_name }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [[ "${EVENT_NAME}" == "push" ]]; then
+            if [[ "${RELEASE_CREATED}" == "true" ]]; then
+              echo "should_build=true" >> "$GITHUB_OUTPUT"
+              echo "should_publish=true" >> "$GITHUB_OUTPUT"
+              echo "version=${RP_VERSION}" >> "$GITHUB_OUTPUT"
+              echo "tag_name=${RP_TAG_NAME}" >> "$GITHUB_OUTPUT"
+            else
+              echo "should_build=false" >> "$GITHUB_OUTPUT"
+              echo "should_publish=false" >> "$GITHUB_OUTPUT"
+              echo "version=" >> "$GITHUB_OUTPUT"
+              echo "tag_name=" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            VERSION="${INPUT_VERSION}"
+            if [[ -z "${VERSION}" && -f version.txt ]]; then
+              VERSION="$(tr -d '[:space:]' < version.txt)"
+            fi
+            VERSION="${VERSION:-0.1.0}"
+            VERSION="${VERSION#v}"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "tag_name=" >> "$GITHUB_OUTPUT"
+          fi
+
   build-linux:
-    name: Linux (AppImage, deb, Arch pkg.tar.zst, Fedora rpm)
+    name: Linux (AppImage)
+    needs: [release-please]
+    if: needs.release-please.outputs.should_build == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
 
-      - name: Configure Git credentials for private libreokey/core
+      - name: Configure Git credentials for libreokey/core (if private)
         shell: bash
         env:
           CORE_REPO_TOKEN: ${{ secrets.CORE_REPO_TOKEN }}
@@ -36,16 +113,6 @@ jobs:
             git config --global url."https://x-access-token:${CORE_REPO_TOKEN}@github.com/libreokey/core.git".insteadOf "https://github.com/libreokey/core.git"
           fi
 
-      - name: Resolve release version
-        id: meta
-        run: |
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-          else
-            VERSION="${{ github.event.inputs.version || '0.1.0' }}"
-          fi
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-
       - name: Install Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
 
@@ -53,6 +120,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust -> target
+          cache-on-failure: true
 
       - name: Build stripped Linux GDExtension (.so)
         working-directory: rust
@@ -60,12 +128,6 @@ jobs:
 
       - name: Verify project integrity
         run: python3 tools/verify_project.py
-
-      - name: Install Linux packaging tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            dpkg-dev rpm zstd curl unzip ca-certificates
 
       - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
         run: |
@@ -82,8 +144,10 @@ jobs:
           rm -rf .cache/godot/templates_tmp .cache/godot/templates.tpz .cache/godot/godot.zip
 
       - name: Export Godot Linux/X11 release build
+        env:
+          RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
         run: |
-          sed "s/@VERSION@/${{ steps.meta.outputs.version }}/g" packaging/export_presets.cfg.template > export_presets.cfg
+          sed "s/@VERSION@/${RELEASE_VERSION}/g" packaging/export_presets.cfg.template > export_presets.cfg
           mkdir -p build/linux
           GODOT_BIN=".cache/godot/Godot_v${GODOT_TAG}_linux.x86_64"
           "$GODOT_BIN" --headless --import --quit || true
@@ -96,35 +160,36 @@ jobs:
             "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           chmod +x .cache/appimagetool
 
-      - name: Package AppImage, .deb, Arch .pkg.tar.zst, and Fedora .rpm
+      - name: Package Linux AppImage
         env:
           APPIMAGETOOL: ${{ github.workspace }}/.cache/appimagetool
+          RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
         run: |
           mkdir -p dist/linux
-          VERSION="${{ steps.meta.outputs.version }}"
-          bash packaging/linux/build_appimage.sh "$VERSION" build/linux dist/linux
-          bash packaging/linux/build_deb.sh "$VERSION" build/linux dist/linux
-          bash packaging/linux/build_arch_pkg.sh "$VERSION" build/linux dist/linux
-          bash packaging/linux/build_rpm.sh "$VERSION" build/linux dist/linux
+          bash packaging/linux/build_appimage.sh "${RELEASE_VERSION}" build/linux dist/linux
 
-      - name: Enforce < 50 MiB budget on all Linux artifacts
+      - name: Enforce < 50 MiB budget on Linux AppImage
         run: bash tools/check_bundle_size.sh dist/linux
 
-      - name: Upload Linux release artifacts
+      - name: Upload Linux release artifact
         uses: actions/upload-artifact@v4
         with:
           name: libreokey-linux
-          path: dist/linux/*
+          path: dist/linux/*.AppImage
           if-no-files-found: error
 
   build-windows:
-    name: Windows (Inno Setup .exe)
+    name: Windows (Inno Setup Installer)
+    needs: [release-please]
+    if: needs.release-please.outputs.should_build == 'true'
     runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
 
-      - name: Configure Git credentials for private libreokey/core
+      - name: Configure Git credentials for libreokey/core (if private)
         shell: bash
         env:
           CORE_REPO_TOKEN: ${{ secrets.CORE_REPO_TOKEN }}
@@ -133,17 +198,6 @@ jobs:
             git config --global url."https://x-access-token:${CORE_REPO_TOKEN}@github.com/libreokey/core.git".insteadOf "https://github.com/libreokey/core.git"
           fi
 
-      - name: Resolve release version
-        id: meta
-        shell: bash
-        run: |
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-          else
-            VERSION="${{ github.event.inputs.version || '0.1.0' }}"
-          fi
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-
       - name: Install Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
 
@@ -151,29 +205,53 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust -> target
+          cache-on-failure: true
 
       - name: Build stripped Windows GDExtension (.dll)
         working-directory: rust
         run: cargo build --release
 
       - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
-        shell: bash
+        shell: pwsh
         run: |
-          mkdir -p .cache/godot "$APPDATA/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
-          curl -fSL -o .cache/godot/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_win64.exe.zip"
-          unzip -oq .cache/godot/godot.zip -d .cache/godot
+          $ErrorActionPreference = "Stop"
+          $templateRoot = Join-Path $env:APPDATA "Godot\export_templates\${env:GODOT_TEMPLATE_DIR}"
+          New-Item -ItemType Directory -Force -Path ".cache\godot", ".cache\godot\templates_tmp", $templateRoot | Out-Null
 
-          curl -fSL -o .cache/godot/templates.tpz \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
-          unzip -oq .cache/godot/templates.tpz -d .cache/godot/templates_tmp
-          cp -r .cache/godot/templates_tmp/templates/* "$APPDATA/Godot/export_templates/${GODOT_TEMPLATE_DIR}/"
-          rm -rf .cache/godot/templates_tmp .cache/godot/templates.tpz .cache/godot/godot.zip
+          $sevenZip = (Get-Command 7z -ErrorAction SilentlyContinue).Source
+          if (-not $sevenZip -and (Test-Path "C:\Program Files\7-Zip\7z.exe")) {
+            $sevenZip = "C:\Program Files\7-Zip\7z.exe"
+          }
+
+          function Extract-ZipFile($archive, $dest) {
+            if ($sevenZip) {
+              & $sevenZip x -tzip -y $archive "-o$dest" | Out-Null
+              if ($LASTEXITCODE -ne 0) { throw "7z failed extracting $archive (exit $LASTEXITCODE)" }
+            } else {
+              & tar.exe -xf $archive -C $dest
+              if ($LASTEXITCODE -ne 0) { throw "tar.exe failed extracting $archive (exit $LASTEXITCODE)" }
+            }
+          }
+
+          & curl.exe -fSL -o ".cache\godot\godot.zip" `
+            "https://github.com/godotengine/godot/releases/download/${env:GODOT_TAG}/Godot_v${env:GODOT_TAG}_win64.exe.zip"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download Godot Windows binary" }
+          Extract-ZipFile ".cache\godot\godot.zip" ".cache\godot"
+
+          & curl.exe -fSL -o ".cache\godot\templates.tpz" `
+            "https://github.com/godotengine/godot/releases/download/${env:GODOT_TAG}/Godot_v${env:GODOT_TAG}_export_templates.tpz"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download Godot export templates" }
+          Extract-ZipFile ".cache\godot\templates.tpz" ".cache\godot\templates_tmp"
+
+          Copy-Item -Recurse -Force ".cache\godot\templates_tmp\templates\*" "$templateRoot\"
+          Remove-Item -Recurse -Force ".cache\godot\templates_tmp", ".cache\godot\templates.tpz", ".cache\godot\godot.zip"
 
       - name: Export Godot Windows Desktop release build
         shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
         run: |
-          sed "s/@VERSION@/${{ steps.meta.outputs.version }}/g" packaging/export_presets.cfg.template > export_presets.cfg
+          sed "s/@VERSION@/${RELEASE_VERSION}/g" packaging/export_presets.cfg.template > export_presets.cfg
           mkdir -p build/windows dist/windows
           GODOT_BIN=".cache/godot/Godot_v${GODOT_TAG}_win64_console.exe"
           if [[ ! -f "$GODOT_BIN" ]]; then
@@ -185,7 +263,10 @@ jobs:
 
       - name: Build Inno Setup installer (.exe)
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
         run: |
+          $ErrorActionPreference = "Stop"
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) {
             $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
@@ -194,10 +275,11 @@ jobs:
             choco install -y innosetup
             $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           }
-          $version = "${{ steps.meta.outputs.version }}"
+          $version = $env:RELEASE_VERSION
           $exportDir = (Resolve-Path "build\windows").Path
           $outputDir = (Resolve-Path "dist\windows").Path
           & $iscc "/DMyAppVersion=$version" "/DExportDir=$exportDir" "/DOutputDir=$outputDir" "packaging\windows\libreokey.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
 
       - name: Enforce < 50 MiB budget on Windows installer
         shell: bash
@@ -207,17 +289,21 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: libreokey-windows
-          path: dist/windows/*
+          path: dist/windows/*-setup.exe
           if-no-files-found: error
 
   build-macos:
-    name: macOS (Universal /Applications .dmg)
+    name: macOS (Universal DMG)
+    needs: [release-please]
+    if: needs.release-please.outputs.should_build == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
 
-      - name: Configure Git credentials for private libreokey/core
+      - name: Configure Git credentials for libreokey/core (if private)
         shell: bash
         env:
           CORE_REPO_TOKEN: ${{ secrets.CORE_REPO_TOKEN }}
@@ -225,16 +311,6 @@ jobs:
           if [[ -n "${CORE_REPO_TOKEN}" ]]; then
             git config --global url."https://x-access-token:${CORE_REPO_TOKEN}@github.com/libreokey/core.git".insteadOf "https://github.com/libreokey/core.git"
           fi
-
-      - name: Resolve release version
-        id: meta
-        run: |
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-          else
-            VERSION="${{ github.event.inputs.version || '0.1.0' }}"
-          fi
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Install Rust stable toolchain (universal macOS targets)
         uses: dtolnay/rust-toolchain@stable
@@ -245,6 +321,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust -> target
+          cache-on-failure: true
 
       - name: Build universal stripped macOS GDExtension (.dylib)
         working-directory: rust
@@ -272,17 +349,21 @@ jobs:
           rm -rf .cache/godot/templates_tmp .cache/godot/templates.tpz .cache/godot/godot.zip
 
       - name: Export Godot macOS universal .app bundle
+        env:
+          RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
         run: |
-          sed "s/@VERSION@/${{ steps.meta.outputs.version }}/g" packaging/export_presets.cfg.template > export_presets.cfg
+          sed "s/@VERSION@/${RELEASE_VERSION}/g" packaging/export_presets.cfg.template > export_presets.cfg
           mkdir -p build/macos dist/macos
           GODOT_BIN=".cache/godot/Godot.app/Contents/MacOS/Godot"
           "$GODOT_BIN" --headless --import --quit || true
           "$GODOT_BIN" --headless --export-release "macOS" build/macos/LibreOkey.app
 
       - name: Package /Applications .dmg and enforce < 50 MiB budget
+        env:
+          RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
         run: |
           bash packaging/macos/build_dmg.sh \
-            "${{ steps.meta.outputs.version }}" \
+            "${RELEASE_VERSION}" \
             build/macos/LibreOkey.app \
             dist/macos
 
@@ -290,27 +371,32 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: libreokey-macos
-          path: dist/macos/*
+          path: dist/macos/*.dmg
           if-no-files-found: error
 
   publish-release:
-    name: Verify All 6 Artifacts & Publish GitHub Release
+    name: Verify Installers & Attach to GitHub Release
+    needs: [release-please, build-linux, build-windows, build-macos]
+    if: needs.release-please.outputs.should_build == 'true'
     runs-on: ubuntu-latest
-    needs: [build-linux, build-windows, build-macos]
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
 
-      - name: Download all platform artifacts
+      - name: Download all platform installers
         uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
-      - name: Verify all 6 target bundles exist and are strictly < 50 MiB
+      - name: Verify Windows installer, macOS DMG, and Linux AppImage exist and are < 50 MiB
         run: |
           ls -lh dist/
-          for pattern in "*.AppImage" "*.deb" "*.pkg.tar.zst" "*.rpm" "*-setup.exe" "*.dmg"; do
+          for pattern in "*-setup.exe" "*.dmg" "*.AppImage"; do
             if ! compgen -G "dist/${pattern}" >/dev/null; then
               echo "ERROR: expected release artifact matching dist/${pattern} was not produced" >&2
               exit 1
@@ -322,11 +408,17 @@ jobs:
         working-directory: dist
         run: sha256sum * > SHA256SUMS.txt
 
-      - name: Publish GitHub Release on tag push
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Upload consolidated release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libreokey-release-bundle-${{ needs.release-please.outputs.version }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Attach installers and checksums to release-please GitHub Release
+        if: needs.release-please.outputs.should_publish == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/* \
-            --title "LibreOkey ${GITHUB_REF_NAME}" \
-            --generate-notes
+          gh release upload "${TAG_NAME}" dist/* --clobber

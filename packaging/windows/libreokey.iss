@@ -56,6 +56,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#ExportDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ExportDir}\libreokey_gdext.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ExportDir}\*.pck"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\assets\CREDITS.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
