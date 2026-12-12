@@ -34,22 +34,23 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 10
+grow_vertical = 1
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
 
 [node name="RootVBox" type="VBoxContainer" parent="RootMargin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="TopBarPanel" type="PanelContainer" parent="RootMargin/RootVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="TopBarHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBarPanel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
 [node name="BackToMenuButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
@@ -59,15 +60,17 @@ text = "← Menü"
 [node name="TableModeLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Klasik Okey • Tekli"
 
 [node name="TurnStatusLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Sıra: Güney"
+text_overrun_behavior = 3
 
 [node name="HideHandButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
@@ -131,22 +134,22 @@ size_flags_vertical = 3
 
 [node name="TableVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="NorthStripHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="NorthPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 
 [node name="NorthPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthPortraitFrame"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(42, 42)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
@@ -154,7 +157,7 @@ stretch_mode = 5
 [node name="NorthInfoVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
 [node name="NorthTitleHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox"]
 layout_mode = 2
@@ -228,66 +231,80 @@ text = ""
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("3_discard_zone")
+compact_layout = true
+horizontal_layout = true
 
 [node name="MiddleHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="WestSeatVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox"]
-custom_minimum_size = Vector2(148, 0)
+custom_minimum_size = Vector2(156, 0)
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="WestHeaderHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 6
 
-[node name="WestPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+[node name="WestPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_vertical = 4
 
-[node name="WestPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestPortraitFrame"]
+[node name="WestPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox/WestPortraitFrame"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(42, 42)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="WestSeatNameLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+[node name="WestInfoVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 1
+
+[node name="WestSeatNameLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox/WestInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 13
 text = "Batı"
 
-[node name="WestMetaLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+[node name="WestMetaLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox/WestInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "14 taş"
 
-[node name="WestRarestBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+[node name="WestBadgesRow" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="WestRarestBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestBadgesRow"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_horizontal = 4
 
-[node name="WestRarestBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestRarestBadge"]
+[node name="WestRarestBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestBadgesRow/WestRarestBadge"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = ""
 
-[node name="WestConnBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+[node name="WestConnBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestBadgesRow"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_horizontal = 4
 
-[node name="WestConnBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestConnBadge"]
+[node name="WestConnBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestBadgesRow/WestConnBadge"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
@@ -302,7 +319,6 @@ size_flags_horizontal = 4
 [node name="WestChatBubbleLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestChatBubble"]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 3
 theme_override_font_sizes/font_size = 11
 text = ""
 
@@ -312,33 +328,34 @@ layout_mode = 2
 size_flags_horizontal = 4
 script = ExtResource("3_discard_zone")
 clickable_for_draw = true
+compact_layout = true
 
 [node name="CenterArenaVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="CenterDeckHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="IndicatorVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="IndicatorCaptionLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox/IndicatorVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "Gösterge"
 
 [node name="IndicatorTileHolder" type="CenterContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox/IndicatorVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 84)
+custom_minimum_size = Vector2(48, 64)
 layout_mode = 2
 
 [node name="RealOkeyInfoLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox/IndicatorVBox"]
@@ -350,16 +367,19 @@ text = "Okey: Kırmızı 5"
 
 [node name="StockButton" type="Button" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(138, 114)
+custom_minimum_size = Vector2(130, 86)
 layout_mode = 2
+size_flags_vertical = 4
 text = "Yığın\n48 taş [D]"
 
 [node name="SouthDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(126, 114)
+custom_minimum_size = Vector2(118, 86)
 layout_mode = 2
+size_flags_vertical = 4
 script = ExtResource("3_discard_zone")
 accept_drops = true
+compact_layout = true
 
 [node name="TableMeldsSection" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
 unique_name_in_owner = true
@@ -369,7 +389,7 @@ size_flags_vertical = 3
 
 [node name="MeldsVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 
 [node name="MeldsHeaderHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox"]
 layout_mode = 2
@@ -379,17 +399,17 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Açılmış 101 Perleri (İşleme için seçili taşla tıklayın)"
 
 [node name="TableMeldsThresholdLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox/MeldsHeaderHBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "Eşik: ≥101 / ≥5 çift"
 
 [node name="MeldsScroll" type="ScrollContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox"]
-custom_minimum_size = Vector2(0, 72)
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -454,59 +474,71 @@ theme_override_font_sizes/font_size = 13
 text = "Taşları sürükleyerek düzenleyin veya klavye kısayollarını kullanın."
 
 [node name="EastSeatVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox"]
-custom_minimum_size = Vector2(148, 0)
+custom_minimum_size = Vector2(156, 0)
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="EastHeaderHBox" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 6
 
-[node name="EastPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+[node name="EastPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_vertical = 4
 
-[node name="EastPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastPortraitFrame"]
+[node name="EastPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox/EastPortraitFrame"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(42, 42)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="EastSeatNameLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+[node name="EastInfoVBox" type="VBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 1
+
+[node name="EastSeatNameLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox/EastInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 13
 text = "Doğu"
 
-[node name="EastMetaLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+[node name="EastMetaLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox/EastInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "14 taş"
 
-[node name="EastRarestBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+[node name="EastBadgesRow" type="HBoxContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="EastRarestBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastBadgesRow"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_horizontal = 4
 
-[node name="EastRarestBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastRarestBadge"]
+[node name="EastRarestBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastBadgesRow/EastRarestBadge"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = ""
 
-[node name="EastConnBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+[node name="EastConnBadge" type="PanelContainer" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastBadgesRow"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_horizontal = 4
 
-[node name="EastConnBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastConnBadge"]
+[node name="EastConnBadgeLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastBadgesRow/EastConnBadge"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
@@ -521,7 +553,6 @@ size_flags_horizontal = 4
 [node name="EastChatBubbleLabel" type="Label" parent="RootMargin/RootVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastChatBubble"]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 3
 theme_override_font_sizes/font_size = 11
 text = ""
 
@@ -530,15 +561,16 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 script = ExtResource("3_discard_zone")
+compact_layout = true
 
 [node name="PlayerZoneVBox" type="VBoxContainer" parent="RootMargin/RootVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="ActionBarHBox" type="HBoxContainer" parent="RootMargin/RootVBox/PlayerZoneVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="DrawStockButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
 unique_name_in_owner = true
@@ -609,20 +641,21 @@ text = "Kısayollar [?]"
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("4_rack_view")
+compact_slots = true
 
 [node name="SouthFooterHBox" type="HBoxContainer" parent="RootMargin/RootVBox/PlayerZoneVBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="SouthPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(36, 36)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 size_flags_vertical = 4
 
 [node name="SouthPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox/SouthPortraitFrame"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
