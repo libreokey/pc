@@ -77,7 +77,7 @@ const COLOR_LABEL_KEYS: Dictionary = {
 @onready var _palette_mode_label: Label = %PaletteModeLabel
 @onready var _colorblind_hint_label: Label = %ColorblindHintLabel
 @onready var _tile_swatch_row: HBoxContainer = %TileSwatchRow
-@onready var _surface_swatch_row: HBoxContainer = %SurfaceSwatchRow
+@onready var _surface_swatch_row: HFlowContainer = %SurfaceSwatchRow
 
 @onready var _core_heading: Label = %CoreHeading
 @onready var _core_status_label: Label = %CoreStatusLabel
@@ -469,7 +469,7 @@ func _build_tile_swatch_card(color_key: String, show_symbol: bool) -> Control:
 	var sample_number := int(SAMPLE_TILE_NUMBERS.get(color_key, 1))
 
 	var tile_panel := PanelContainer.new()
-	tile_panel.custom_minimum_size = Vector2(72, 100)
+	tile_panel.custom_minimum_size = Vector2(68, 86)
 	tile_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tile_panel.add_theme_stylebox_override("panel", ThemeManager.create_tile_stylebox())
 
@@ -513,7 +513,7 @@ func _build_tile_swatch_card(color_key: String, show_symbol: bool) -> Control:
 
 func _build_surface_chip(label_text: String, hex_code: String, swatch_color: Color) -> Control:
 	var hbox := HBoxContainer.new()
-	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hbox.add_theme_constant_override("separation", 8)
 
 	var chip := Panel.new()
@@ -625,7 +625,7 @@ func _build_mini_tile_chip(tile_entry: Dictionary, show_symbol: bool) -> Control
 	var border_color := ThemeManager.COLOR_STATUS_OK if is_real_okey else ThemeManager.COLOR_TILE_BORDER
 
 	var tile_panel := PanelContainer.new()
-	tile_panel.custom_minimum_size = Vector2(44, 58)
+	tile_panel.custom_minimum_size = Vector2(38, 48)
 	tile_panel.add_theme_stylebox_override("panel", ThemeManager.create_tile_stylebox(border_color))
 
 	var label := Label.new()
