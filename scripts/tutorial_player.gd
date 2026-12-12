@@ -98,6 +98,8 @@ var _last_completion_summary_tr: String = ""
 var _last_completion_summary_en: String = ""
 var _override_spotlight: Dictionary = {}
 var _completion_celebration_shown: bool = false
+var _feedback_builder: Callable = Callable()
+var _feedback_tone: String = "info"
 
 
 func _ready() -> void:
@@ -201,6 +203,7 @@ func _connect_signals() -> void:
 	I18nManager.locale_changed.connect(func(_locale: String) -> void:
 		_sync_controls()
 		_refresh_localized_chrome()
+		_refresh_feedback_text()
 		_render_state()
 	)
 
@@ -267,7 +270,7 @@ func _start_tutorial(tutorial_id: String) -> void:
 	_hide_feedback()
 
 	if _bridge == null:
-		_show_feedback(tr("CORE_FALLBACK_HINT"), "warn")
+		_show_feedback_localized(func() -> String: return tr("CORE_FALLBACK_HINT"), "warn")
 		return
 
 	var raw := String(_bridge.call("start_tutorial_json", _tutorial_id))
@@ -787,11 +790,15 @@ func _submit_tutorial_action(action_dict: Dictionary) -> void:
 	match outcome_kind:
 		"wrong_move":
 			AudioManager.play_guard_warn()
-			var fb := String(outcome.get("feedback_tr", "")) if is_tr else String(outcome.get("feedback_en", ""))
+			var fb_tr := String(outcome.get("feedback_tr", ""))
+			var fb_en := String(outcome.get("feedback_en", ""))
 			var spot: Variant = outcome.get("spotlight", null)
 			if spot is Dictionary:
 				_override_spotlight = spot
-			_show_feedback("%s %s" % [tr("TUTORIAL_WRONG_MOVE_PREFIX"), fb], "warn")
+			_show_feedback_localized(func() -> String:
+				var fb_text := fb_tr if I18nManager.get_locale() == "tr" else fb_en
+				return "%s %s" % [tr("TUTORIAL_WRONG_MOVE_PREFIX"), fb_text]
+			, "warn")
 			_play_instruction_shake()
 			_render_state()
 		"advanced":
@@ -869,7 +876,7 @@ func _on_finish_classic_pressed() -> void:
 		tile_id = int(finish_ids[0])
 	if tile_id < 0:
 		AudioManager.play_guard_warn()
-		_show_feedback(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
+		_show_feedback_localized(func() -> String: return tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
 		return
 	_submit_tutorial_action({
 		"variant": "classic",
@@ -882,7 +889,7 @@ func _on_discard_focused_pressed() -> void:
 	var tile_id := _rack_view.get_focused_tile_id()
 	if tile_id < 0:
 		AudioManager.play_guard_warn()
-		_show_feedback(tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
+		_show_feedback_localized(func() -> String: return tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
 		return
 	_submit_tile_discard_or_finish(tile_id)
 
@@ -929,7 +936,7 @@ func _on_open_series_pressed() -> void:
 				return
 	if groups.is_empty():
 		AudioManager.play_guard_warn()
-		_show_feedback(tr("TABLE_101_GROUP_SERIES_HINT"), "warn")
+		_show_feedback_localized(func() -> String: return tr("TABLE_101_GROUP_SERIES_HINT"), "warn")
 		return
 	_submit_tutorial_action({
 		"variant": "okey101",
@@ -954,7 +961,7 @@ func _on_open_pairs_pressed() -> void:
 				return
 	if pairs.is_empty():
 		AudioManager.play_guard_warn()
-		_show_feedback(tr("TABLE_101_GROUP_PAIRS_HINT"), "warn")
+		_show_feedback_localized(func() -> String: return tr("TABLE_101_GROUP_PAIRS_HINT"), "warn")
 		return
 	_submit_tutorial_action({
 		"variant": "okey101",
@@ -984,7 +991,7 @@ func _on_lay_off_pressed() -> void:
 			return
 
 	AudioManager.play_guard_warn()
-	_show_feedback(tr("TUTORIAL_CLICK_SPOTLIGHT_HINT"), "warn")
+	_show_feedback_localized(func() -> String: return tr("TUTORIAL_CLICK_SPOTLIGHT_HINT"), "warn")
 
 
 func _on_table_meld_clicked(meld_id: int) -> void:
@@ -1015,7 +1022,7 @@ func _on_table_meld_clicked(meld_id: int) -> void:
 				return
 
 	AudioManager.play_guard_warn()
-	_show_feedback(tr("TUTORIAL_CLICK_SPOTLIGHT_HINT"), "warn")
+	_show_feedback_localized(func() -> String: return tr("TUTORIAL_CLICK_SPOTLIGHT_HINT"), "warn")
 
 
 func _submit_lay_off(tile_id: int, meld_id: int, placement: String) -> void:
@@ -1098,15 +1105,19 @@ func _on_tutorial_hint_pressed() -> void:
 			_rack_view.focus_tile_by_id(int(spot_tile_ids[0]))
 		call_deferred("_refresh_spotlight")
 
-	var is_tr := I18nManager.get_locale() == "tr"
-	var hint_text := String(hint.get("hint_tr", "")) if is_tr else String(hint.get("hint_en", ""))
+	var hint_tr := String(hint.get("hint_tr", ""))
+	var hint_en := String(hint.get("hint_en", ""))
 	var ai_hint: Variant = hint.get("ai_hint", null)
-	if ai_hint is Dictionary:
-		var ai_text := String(ai_hint.get("summary_tr", "")) if is_tr else String(ai_hint.get("summary_en", ""))
+	var ai_tr := String(ai_hint.get("summary_tr", "")) if ai_hint is Dictionary else ""
+	var ai_en := String(ai_hint.get("summary_en", "")) if ai_hint is Dictionary else ""
+	_show_feedback_localized(func() -> String:
+		var use_tr := I18nManager.get_locale() == "tr"
+		var body := hint_tr if use_tr else hint_en
+		var ai_text := ai_tr if use_tr else ai_en
 		if not ai_text.strip_edges().is_empty():
-			hint_text = "%s\n%s %s" % [hint_text, tr("TUTORIAL_AI_NOTE_PREFIX"), ai_text]
-
-	_show_feedback("%s %s" % [tr("TUTORIAL_HINT_PREFIX"), hint_text], "ok")
+			body = "%s\n%s %s" % [body, tr("TUTORIAL_AI_NOTE_PREFIX"), ai_text]
+		return "%s %s" % [tr("TUTORIAL_HINT_PREFIX"), body]
+	, "ok")
 
 
 func _on_reset_pressed() -> void:
@@ -1201,7 +1212,24 @@ func _get_canonical_tile_id() -> int:
 	return -1
 
 
+func _show_feedback_localized(builder: Callable, tone: String = "info") -> void:
+	_feedback_builder = builder
+	_feedback_tone = tone
+	_apply_feedback_visual(String(builder.call()), tone)
+
+
+func _refresh_feedback_text() -> void:
+	if _feedback_panel.visible and _feedback_builder.is_valid():
+		_apply_feedback_visual(String(_feedback_builder.call()), _feedback_tone)
+
+
 func _show_feedback(message: String, tone: String = "info") -> void:
+	_feedback_builder = Callable()
+	_feedback_tone = tone
+	_apply_feedback_visual(message, tone)
+
+
+func _apply_feedback_visual(message: String, tone: String = "info") -> void:
 	_feedback_label.text = message
 	_feedback_panel.visible = true
 	var border := ThemeManager.COLOR_UI_BORDER
@@ -1225,6 +1253,7 @@ func _show_feedback(message: String, tone: String = "info") -> void:
 
 
 func _hide_feedback() -> void:
+	_feedback_builder = Callable()
 	_feedback_panel.visible = false
 	_feedback_label.text = ""
 	call_deferred("_refresh_spotlight")
