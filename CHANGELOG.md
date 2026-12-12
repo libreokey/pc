@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/libreokey/pc/compare/v0.1.1...v0.1.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* show round-lost state instead of congrats when opponent wins ([7decff2](https://github.com/libreokey/pc/commit/7decff2b1cd9dbb949bd44f30e36a32f2670e3f7))
+* show round-lost state instead of congrats when opponent wins ([14b61c0](https://github.com/libreokey/pc/commit/14b61c047ed97b9c1710ea131edaa163800462e8))
+
 ## [0.1.1](https://github.com/libreokey/pc/compare/v0.1.0...v0.1.1) (2026-12-12)
 
 
