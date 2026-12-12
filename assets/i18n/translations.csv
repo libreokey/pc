@@ -238,6 +238,7 @@ AUDIO_MUTE_OFF,Ses Açık,Sound On
 AUDIO_TEST_BTN,Test Et,Test
 SETTING_REDUCED_MOTION,Azaltılmış Hareket,Reduced Motion
 WIN_CELEB_TITLE_WIN,Tebrikler! El Kazanıldı,Congratulations! Round Won
+WIN_CELEB_TITLE_LOSS,El Kaybedildi,Round Lost
 WIN_CELEB_TITLE_DRAW,El Berabere Bitti,Round Ended in a Draw
 WIN_CELEB_TITLE_TUTORIAL,Öğretici Tamamlandı!,Tutorial Completed!
 WIN_CELEB_SUBTITLE_WIN,%s (%s) eli kazandı!,%s (%s) won the round!
