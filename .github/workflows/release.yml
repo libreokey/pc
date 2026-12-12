@@ -4,6 +4,14 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/release.yml"
+      - "packaging/**"
+      - "tools/check_bundle_size.sh"
+      - "libreokey_core.gdextension"
   workflow_dispatch:
     inputs:
       version:
@@ -16,8 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 env:
   GODOT_VERSION: "4.4.1"
@@ -28,6 +35,9 @@ jobs:
   release-please:
     name: Release Please
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     outputs:
       should_build: ${{ steps.plan.outputs.should_build }}
       should_publish: ${{ steps.plan.outputs.should_publish }}
@@ -43,8 +53,8 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      - name: Checkout repository (manual dry-run version lookup)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Checkout repository (dry-run version lookup)
+        if: github.event_name != 'push'
         uses: actions/checkout@v4
 
       - name: Resolve release build plan
@@ -91,7 +101,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.release-please.outputs.tag_name || github.sha }}
+          ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Configure Git credentials for libreokey/core (if private)
         shell: bash
@@ -175,7 +185,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.release-please.outputs.tag_name || github.sha }}
+          ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Configure Git credentials for libreokey/core (if private)
         shell: bash
@@ -266,7 +276,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.release-please.outputs.tag_name || github.sha }}
+          ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Configure Git credentials for libreokey/core (if private)
         shell: bash
@@ -343,11 +353,13 @@ jobs:
     needs: [release-please, build-linux, build-windows, build-macos]
     if: needs.release-please.outputs.should_build == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.release-please.outputs.tag_name || github.sha }}
+          ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Download all platform installers
         uses: actions/download-artifact@v4
