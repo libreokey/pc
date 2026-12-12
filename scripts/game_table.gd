@@ -975,7 +975,7 @@ func _update_action_button_states() -> void:
 	if not is_101:
 		_declare_indicator_button.disabled = not (viewer_unlocked and bool(_snapshot.get("can_declare_indicator", false)))
 		var finish_ids: Array = _snapshot.get("legal_finish_tile_ids", [])
-		var can_finish := is_human_discard and focused_id >= 0 and finish_ids.has(focused_id)
+		var can_finish := is_human_discard and not finish_ids.is_empty()
 		_finish_classic_button.disabled = not can_finish
 
 	# 101-only controls
@@ -1267,6 +1267,16 @@ func _on_draw_discard_pressed() -> void:
 		_set_banner(String(parsed.get("error", "")), "warn")
 
 
+func _is_legal_finish_tile(tile_id: int) -> bool:
+	if tile_id < 0:
+		return false
+	var finish_ids: Array = _snapshot.get("legal_finish_tile_ids", [])
+	for id_val in finish_ids:
+		if int(id_val) == tile_id:
+			return true
+	return false
+
+
 func _on_discard_focused_pressed() -> void:
 	_discard_button.release_focus()
 	var focused_id := _rack_view.get_focused_tile_id()
@@ -1274,17 +1284,17 @@ func _on_discard_focused_pressed() -> void:
 		AudioManager.play_guard_warn()
 		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_SELECT_TILE_FIRST"), "warn")
 		return
-	# In Classic mode, if focused tile is a legal winning finish tile, finish the round cleanly!
-	if _variant_id == "classic":
-		var finish_ids: Array = _snapshot.get("legal_finish_tile_ids", [])
-		if finish_ids.has(focused_id):
-			_on_finish_classic_pressed()
-			return
 	_attempt_discard(focused_id)
 
 
 func _attempt_discard(tile_id: int, force_override: bool = false) -> void:
 	if _bridge == null or tile_id < 0:
+		return
+
+	# In Classic mode, throwing a legal winning finish tile (via Discard, Space, double-click,
+	# or drag-and-drop to the discard zone) finishes the round cleanly instead of passing the turn.
+	if _variant_id == "classic" and _is_legal_finish_tile(tile_id):
+		_finish_classic_tile(tile_id)
 		return
 
 	var guard_mode := ShortcutManager.get_guard_mode()
@@ -1420,17 +1430,32 @@ func _on_finish_classic_pressed() -> void:
 	_finish_classic_button.release_focus()
 	if _bridge == null:
 		return
-	var focused_id := _rack_view.get_focused_tile_id()
-	if focused_id < 0:
+	var tile_id := _rack_view.get_focused_tile_id()
+	if not _is_legal_finish_tile(tile_id):
+		var finish_ids: Array = _snapshot.get("legal_finish_tile_ids", [])
+		if finish_ids.is_empty():
+			return
+		tile_id = int(finish_ids[0])
+	_finish_classic_tile(tile_id)
+
+
+func _finish_classic_tile(tile_id: int) -> void:
+	if _bridge == null or tile_id < 0:
 		return
 	if _is_online_mode():
+		_highlighted_meld_ids.clear()
+		_recommended_tile_id = -1
+		_pending_guard_tile_id = -1
 		_clear_hint_banner()
 		_record_online_move_telemetry("finish_round")
-		OnlineClient.submit_game_action("classic", {"type": "finish_round", "discard_tile": focused_id})
+		OnlineClient.submit_game_action("classic", {"type": "finish_round", "discard_tile": tile_id})
 		return
-	var raw := String(_bridge.call("finish_classic_round_json", focused_id))
+	var raw := String(_bridge.call("finish_classic_round_json", tile_id))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
+		_highlighted_meld_ids.clear()
+		_recommended_tile_id = -1
+		_pending_guard_tile_id = -1
 		_clear_hint_banner()
 		_snapshot = parsed
 		_render_snapshot()
