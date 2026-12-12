@@ -1,6 +1,6 @@
 [package]
 name = "libreokey_gdext"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "GPL-3.0-or-later"
 description = "Godot 4 GDExtension bridge exposing libreokey-core, libreokey-classic, libreokey-101, libreokey-view, libreokey-ai, libreokey-tutorial, libreokey-protocol, libreokey-achievements, and libreokey-telemetry to the LibreOkey desktop client"
