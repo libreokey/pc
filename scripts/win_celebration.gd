@@ -75,16 +75,7 @@ func _ready() -> void:
 
 
 func _apply_static_styles() -> void:
-	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = ThemeManager.COLOR_UI_PANEL
-	card_style.border_color = ThemeManager.COLOR_STATUS_WARN
-	card_style.set_border_width_all(2)
-	card_style.set_corner_radius_all(14)
-	card_style.content_margin_left = 22.0
-	card_style.content_margin_top = 20.0
-	card_style.content_margin_right = 22.0
-	card_style.content_margin_bottom = 18.0
-	_banner_card.add_theme_stylebox_override("panel", card_style)
+	_apply_banner_card_border(ThemeManager.COLOR_UI_BORDER)
 
 	_score_section_panel.add_theme_stylebox_override(
 		"panel",
@@ -97,7 +88,77 @@ func _apply_static_styles() -> void:
 	_dismiss_hint_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 
 
-## Presents the celebration overlay for a completed Klasik or 101 Okey round.
+func _apply_banner_card_border(border_color: Color) -> void:
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = ThemeManager.COLOR_UI_PANEL
+	card_style.border_color = border_color
+	card_style.set_border_width_all(2)
+	card_style.set_corner_radius_all(14)
+	card_style.content_margin_left = 22.0
+	card_style.content_margin_top = 20.0
+	card_style.content_margin_right = 22.0
+	card_style.content_margin_bottom = 18.0
+	_banner_card.add_theme_stylebox_override("panel", card_style)
+
+
+## Returns true if the local viewer (or their team in 2v2 Partnership, or a human in Hotseat) won the round.
+func did_viewer_win(snapshot: Dictionary) -> bool:
+	var outcome_root: Variant = snapshot.get("outcome", null)
+	if not (outcome_root is Dictionary):
+		return false
+	var inner: Variant = outcome_root.get("outcome", null)
+	if not (inner is Dictionary):
+		return false
+	var kind := String(inner.get("outcome", "")).to_lower()
+	if kind != "won" and kind != "win":
+		return false
+
+	var winner_seat := String(inner.get("winner", "")).to_lower()
+	if winner_seat.is_empty():
+		return false
+
+	var play_mode := String(snapshot.get("play_mode", "solo")).to_lower()
+	var seats_list: Array = snapshot.get("seats", [])
+	var seat_map: Dictionary = {}
+	for entry in seats_list:
+		if entry is Dictionary:
+			seat_map[String(entry.get("seat", "")).to_lower()] = entry
+
+	if bool(snapshot.get("is_hotseat", false)):
+		var winner_entry: Dictionary = seat_map.get(winner_seat, {})
+		if bool(winner_entry.get("is_human", false)):
+			return true
+		if play_mode == "partnership":
+			var partner_seat := _partner_seat(winner_seat)
+			var partner_entry: Dictionary = seat_map.get(partner_seat, {})
+			return bool(partner_entry.get("is_human", false))
+		return false
+
+	var viewer_val: Variant = snapshot.get("viewer_seat", null)
+	var viewer_seat := String(viewer_val).to_lower() if viewer_val != null else ""
+	if viewer_seat.is_empty():
+		viewer_seat = "south"
+
+	if play_mode == "partnership":
+		return winner_seat == viewer_seat or winner_seat == _partner_seat(viewer_seat)
+	return winner_seat == viewer_seat
+
+
+func _partner_seat(seat: String) -> String:
+	match seat.to_lower():
+		"south":
+			return "north"
+		"north":
+			return "south"
+		"east":
+			return "west"
+		"west":
+			return "east"
+		_:
+			return ""
+
+
+## Presents the outcome overlay for a completed Klasik or 101 Okey round.
 func present_round_outcome(snapshot: Dictionary, seat_portraits: Dictionary, is_online: bool = false) -> void:
 	_mode = "round"
 	_is_online_round = is_online
@@ -107,7 +168,7 @@ func present_round_outcome(snapshot: Dictionary, seat_portraits: Dictionary, is_
 		"is_online": is_online,
 	}
 	_populate_round_view(snapshot, seat_portraits, is_online)
-	_show_animated(not _is_draw_outcome(snapshot))
+	_show_animated(did_viewer_win(snapshot))
 
 
 ## Presents the celebration overlay for a completed interactive tutorial scenario.
@@ -185,7 +246,7 @@ func _process(delta: float) -> void:
 
 
 func _on_confetti_draw() -> void:
-	if not visible or ThemeManager.is_reduced_motion():
+	if not visible or not _anim_active or ThemeManager.is_reduced_motion():
 		return
 
 	# Subtle warm gold shimmer halo behind the banner card
@@ -289,17 +350,6 @@ func _refresh_current_view() -> void:
 		)
 
 
-func _is_draw_outcome(snapshot: Dictionary) -> bool:
-	var outcome: Variant = snapshot.get("outcome", null)
-	if not (outcome is Dictionary):
-		return true
-	var inner: Variant = outcome.get("outcome", {})
-	if inner is Dictionary:
-		var kind := String(inner.get("outcome", ""))
-		return kind != "won" and kind != "win"
-	return true
-
-
 func _populate_round_view(snapshot: Dictionary, seat_portraits: Dictionary, is_online: bool = false) -> void:
 	_clear_children(_finish_badges_flow)
 	_clear_children(_score_rows_vbox)
@@ -325,14 +375,15 @@ func _populate_round_view(snapshot: Dictionary, seat_portraits: Dictionary, is_o
 			is_win = true
 			winner_seat = String(inner.get("winner", "south"))
 
+	var viewer_won := did_viewer_win(snapshot)
 	var winner_portrait_id := String(seat_portraits.get(winner_seat, PortraitCatalog.get_player_portrait_id()))
 	PortraitCatalog.style_portrait_frame(
 		_winner_portrait_frame,
 		_winner_portrait_texture,
 		winner_portrait_id,
 		68,
-		is_win,
-		ThemeManager.COLOR_STATUS_WARN if is_win else ThemeManager.COLOR_UI_BORDER
+		viewer_won,
+		ThemeManager.COLOR_STATUS_WARN if viewer_won else ThemeManager.COLOR_UI_BORDER
 	)
 
 	if is_win:
@@ -341,12 +392,20 @@ func _populate_round_view(snapshot: Dictionary, seat_portraits: Dictionary, is_o
 		var display_name := String(winner_entry.get("display_name", "")).strip_edges()
 		if display_name.is_empty():
 			display_name = seat_label
-		_title_label.text = tr("WIN_CELEB_TITLE_WIN")
-		_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+		if viewer_won:
+			_apply_banner_card_border(ThemeManager.COLOR_STATUS_WARN)
+			_title_label.text = tr("WIN_CELEB_TITLE_WIN")
+			_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+			_subtitle_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
+		else:
+			_apply_banner_card_border(ThemeManager.COLOR_UI_BORDER)
+			_title_label.text = tr("WIN_CELEB_TITLE_LOSS")
+			_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_DANGER)
+			_subtitle_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 		_subtitle_label.text = tr("WIN_CELEB_SUBTITLE_WIN") % [display_name, seat_label]
-		_subtitle_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
 		_add_finish_badges(variant_id, outcome_root as Dictionary, inner)
 	else:
+		_apply_banner_card_border(ThemeManager.COLOR_UI_BORDER)
 		_title_label.text = tr("WIN_CELEB_TITLE_DRAW")
 		_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
 		_subtitle_label.text = tr("WIN_CELEB_SUBTITLE_DRAW")
@@ -539,6 +598,7 @@ func _populate_tutorial_view(payload: Dictionary) -> void:
 		ThemeManager.COLOR_STATUS_OK
 	)
 
+	_apply_banner_card_border(ThemeManager.COLOR_STATUS_WARN)
 	_title_label.text = tr("WIN_CELEB_TITLE_TUTORIAL")
 	_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_OK)
 	_subtitle_label.text = scenario_title

@@ -620,7 +620,7 @@ func _render_snapshot() -> void:
 		_render_round_outcome_banner()
 		if not _round_celebration_shown:
 			_round_celebration_shown = true
-			if _snapshot_has_winner():
+			if _did_viewer_win_snapshot():
 				AudioManager.play_round_win()
 			_win_celebration.call("present_round_outcome", _snapshot, _seat_portraits, _is_online_mode())
 	elif _is_online_mode():
@@ -638,14 +638,9 @@ func _render_snapshot() -> void:
 			_opponent_step_timer.start()
 
 
-func _snapshot_has_winner() -> bool:
-	var outcome: Variant = _snapshot.get("outcome", null)
-	if not (outcome is Dictionary):
-		return false
-	var inner: Variant = outcome.get("outcome", {})
-	if inner is Dictionary:
-		var kind := String(inner.get("outcome", ""))
-		return kind == "won" or kind == "win"
+func _did_viewer_win_snapshot() -> bool:
+	if _win_celebration != null:
+		return bool(_win_celebration.call("did_viewer_win", _snapshot))
 	return false
 
 
@@ -1748,7 +1743,8 @@ func _render_round_outcome_banner() -> void:
 			var winner_name := String(seat_info.get("display_name", "")).strip_edges()
 			if winner_name.is_empty():
 				winner_name = tr(String(SEAT_LABEL_KEYS.get(winner, winner)))
-			_set_banner_localized(func() -> String: return tr("ROUND_FINISHED_WINNER") % winner_name, "ok")
+			var banner_tone := "ok" if _did_viewer_win_snapshot() else "warn"
+			_set_banner_localized(func() -> String: return tr("ROUND_FINISHED_WINNER") % winner_name, banner_tone)
 			return
 		if kind == "draw_stock_exhausted" or kind == "draw":
 			_set_banner_localized(func() -> String: return tr("ROUND_FINISHED_DRAW"), "warn")
