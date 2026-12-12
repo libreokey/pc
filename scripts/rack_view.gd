@@ -8,6 +8,8 @@ signal tile_move_requested(from_row: int, from_col: int, to_row: int, to_col: in
 signal tile_activated(tile_id: int)
 signal focus_changed(row: int, col: int, tile_id: int)
 
+@export var compact_slots: bool = false
+
 var _rows: int = 2
 var _cols: int = 14
 var _slots_data: Array = []
@@ -33,10 +35,10 @@ class RackSlotCell extends PanelContainer:
 	var is_spotlight: bool = false
 	var _drop_hover: bool = false
 
-	func _init(p_row: int, p_col: int) -> void:
+	func _init(p_row: int, p_col: int, p_compact: bool = false) -> void:
 		row_idx = p_row
 		col_idx = p_col
-		custom_minimum_size = Vector2(62, 88)
+		custom_minimum_size = Vector2(52, 70) if p_compact else Vector2(62, 88)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		_apply_style()
@@ -84,10 +86,20 @@ class RackSlotCell extends PanelContainer:
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", ThemeManager.create_rack_stylebox())
+	_apply_rack_style()
 	_rows_vbox = VBoxContainer.new()
-	_rows_vbox.add_theme_constant_override("separation", 6)
+	_rows_vbox.add_theme_constant_override("separation", 4 if compact_slots else 6)
 	add_child(_rows_vbox)
+
+
+func _apply_rack_style() -> void:
+	var style := ThemeManager.create_rack_stylebox()
+	if compact_slots:
+		style.content_margin_top = 5.0
+		style.content_margin_bottom = 5.0
+		style.content_margin_left = 8.0
+		style.content_margin_right = 8.0
+	add_theme_stylebox_override("panel", style)
 
 
 func update_from_snapshot(
@@ -289,7 +301,7 @@ func collect_contiguous_pairs() -> Array:
 
 
 func refresh_theme() -> void:
-	add_theme_stylebox_override("panel", ThemeManager.create_rack_stylebox())
+	_apply_rack_style()
 	_populate_cells()
 
 
@@ -307,7 +319,7 @@ func _rebuild_grid() -> void:
 
 		var cell_row: Array = []
 		for c in range(_cols):
-			var cell := RackSlotCell.new(r, c)
+			var cell := RackSlotCell.new(r, c, compact_slots)
 			cell.cell_clicked.connect(_on_cell_clicked)
 			cell.cell_drop_received.connect(_on_tile_drop)
 			row_hbox.add_child(cell)
@@ -336,7 +348,7 @@ func _populate_cells() -> void:
 				var widget := TileWidget.new()
 				widget.configure(
 					entry,
-					false,
+					compact_slots,
 					true,
 					r,
 					c,

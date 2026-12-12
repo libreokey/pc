@@ -196,8 +196,18 @@ TUTORIAL_AI_NOTE_PREFIX,Yapay Zeka Notu:,AI Note:
 TUTORIAL_COMPLETE_TITLE,Tebrikler! Öğretici Tamamlandı,Congratulations! Tutorial Completed
 TUTORIAL_COMPLETE_NEXT,Sonraki Öğretici →,Next Tutorial →
 TUTORIAL_COMPLETE_MENU,Öğretici Listesine Dön,Back to Tutorials
-TUTORIAL_PRESS_CTA_DEFAULT,Şimdi buna bas,Press this now
+TUTORIAL_PRESS_CTA_DEFAULT,Şimdi buna tıkla,Click this now
 TUTORIAL_CLICK_SPOTLIGHT_HINT,Vurgulanan hedefe veya aksiyona tıklayın.,Click the spotlighted target or action button.
+TUTORIAL_CTA_DOUBLE_CLICK_DISCARD,Atmak için çift tıkla,Double-click to discard
+TUTORIAL_CTA_DOUBLE_CLICK_FINISH,Bitirmek için çift tıkla,Double-click to finish
+TUTORIAL_CTA_CLICK_DRAW_STOCK,Çekmek için tıkla,Click to draw
+TUTORIAL_CTA_CLICK_DRAW_DISCARD,Yandan almak için tıkla,Click to take discard
+TUTORIAL_CTA_CLICK_OPEN_SERIES,Seri Aç'a tıkla,Click Open Series
+TUTORIAL_CTA_CLICK_OPEN_PAIRS,Çift Aç'a tıkla,Click Open Pairs
+TUTORIAL_CTA_CLICK_LAY_OFF,İşlemek için pere tıkla,Click meld to lay off
+TUTORIAL_CTA_CLICK_DECLARE_INDICATOR,Bildirmek için tıkla,Click to declare
+TUTORIAL_CTA_CLICK_FINISH,Bitirmek için tıkla,Click to finish
+TUTORIAL_CTA_CLICK_BUTTON,Bu düğmeye tıkla,Click this button
 CORE_STATUS_CONNECTED,Bağlı (Yerel Rust Çekirdeği),Connected (Native Rust Core)
 CORE_STATUS_FALLBACK,Yüklü Değil (Önizleme Modu),Not Loaded (Fallback Preview)
 CORE_VERSION_LABEL,Çekirdek Sürümü,Core Version

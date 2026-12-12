@@ -34,6 +34,7 @@ const AI_DIFF_KEYS: Dictionary = {
 	"hard": "AI_DIFFICULTY_HARD",
 }
 
+@onready var _top_bar_panel: PanelContainer = %TopBarPanel
 @onready var _back_to_menu_button: Button = %BackToMenuButton
 @onready var _table_mode_label: Label = %TableModeLabel
 @onready var _turn_status_label: Label = %TurnStatusLabel
@@ -228,7 +229,16 @@ func _process(delta: float) -> void:
 
 
 func _apply_static_styles() -> void:
-	_felt_table_panel.add_theme_stylebox_override("panel", ThemeManager.create_table_stylebox())
+	var top_style := ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_PANEL, ThemeManager.COLOR_UI_BORDER)
+	top_style.content_margin_left = 8.0
+	top_style.content_margin_right = 8.0
+	top_style.content_margin_top = 4.0
+	top_style.content_margin_bottom = 4.0
+	_top_bar_panel.add_theme_stylebox_override("panel", top_style)
+	var table_style := ThemeManager.create_table_stylebox()
+	table_style.content_margin_top = 8.0
+	table_style.content_margin_bottom = 8.0
+	_felt_table_panel.add_theme_stylebox_override("panel", table_style)
 	_north_partner_badge.add_theme_stylebox_override(
 		"panel",
 		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_PARTNER_BADGE, ThemeManager.COLOR_STATUS_OK)
@@ -681,7 +691,7 @@ func _render_indicator_and_stock() -> void:
 			"number": ind.get("number", 1),
 		}
 		var widget := TileWidget.new()
-		widget.configure(ind_tile, false, false)
+		widget.configure(ind_tile, true, false)
 		widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_indicator_tile_holder.add_child(widget)
 
@@ -725,28 +735,28 @@ func _render_seats(
 		_south_portrait_frame,
 		_south_portrait_texture,
 		String(_seat_portraits.get(bottom_key, PortraitCatalog.DEFAULT_PORTRAIT_ID)),
-		32,
+		28,
 		is_active_round and current_turn == bottom_key
 	)
 	PortraitCatalog.style_portrait_frame(
 		_east_portrait_frame,
 		_east_portrait_texture,
 		String(_seat_portraits.get(right_key, PortraitCatalog.DEFAULT_PORTRAIT_ID)),
-		42,
+		32,
 		is_active_round and current_turn == right_key
 	)
 	PortraitCatalog.style_portrait_frame(
 		_north_portrait_frame,
 		_north_portrait_texture,
 		String(_seat_portraits.get(top_key, PortraitCatalog.DEFAULT_PORTRAIT_ID)),
-		42,
+		32,
 		is_active_round and current_turn == top_key
 	)
 	PortraitCatalog.style_portrait_frame(
 		_west_portrait_frame,
 		_west_portrait_texture,
 		String(_seat_portraits.get(left_key, PortraitCatalog.DEFAULT_PORTRAIT_ID)),
-		42,
+		32,
 		is_active_round and current_turn == left_key
 	)
 

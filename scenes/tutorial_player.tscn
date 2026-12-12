@@ -34,15 +34,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 10
+theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_bottom = 8
 
 [node name="RootVBox" type="VBoxContainer" parent="RootMargin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="TopBarPanel" type="PanelContainer" parent="RootMargin/RootVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="TopBarHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBarPanel"]
@@ -113,12 +114,12 @@ theme_override_constants/separation = 12
 [node name="InstructionTextVBox" type="VBoxContainer" parent="RootMargin/RootVBox/InstructionPanel/InstructionHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="StepTitleLabel" type="Label" parent="RootMargin/RootVBox/InstructionPanel/InstructionHBox/InstructionTextVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "Adım Başlığı"
 
 [node name="StepInstructionLabel" type="Label" parent="RootMargin/RootVBox/InstructionPanel/InstructionHBox/InstructionTextVBox"]
@@ -130,7 +131,7 @@ text = "Öğretici talimatı burada görünür."
 
 [node name="TutorialHintButton" type="Button" parent="RootMargin/RootVBox/InstructionPanel/InstructionHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(132, 42)
+custom_minimum_size = Vector2(124, 36)
 layout_mode = 2
 size_flags_vertical = 4
 text = "İpucu Al"
@@ -138,6 +139,7 @@ text = "İpucu Al"
 [node name="FeedbackPanel" type="PanelContainer" parent="RootMargin/RootVBox"]
 unique_name_in_owner = true
 visible = false
+z_index = 2
 layout_mode = 2
 
 [node name="FeedbackLabel" type="Label" parent="RootMargin/RootVBox/FeedbackPanel"]
@@ -149,6 +151,7 @@ theme_override_font_sizes/font_size = 13
 text = ""
 
 [node name="TableStage" type="Control" parent="RootMargin/RootVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -158,8 +161,8 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 8
+grow_vertical = 1
+theme_override_constants/separation = 6
 
 [node name="FeltTablePanel" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox"]
 unique_name_in_owner = true
@@ -168,22 +171,22 @@ size_flags_vertical = 3
 
 [node name="TableVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="NorthStripHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="NorthPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 40)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 
 [node name="NorthPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthPortraitFrame"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(36, 36)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
@@ -201,7 +204,7 @@ theme_override_constants/separation = 8
 [node name="NorthSeatNameLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthTitleHBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Kuzey"
 
 [node name="NorthPartnerBadge" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/NorthStripHBox/NorthInfoVBox/NorthTitleHBox"]
@@ -219,13 +222,15 @@ text = "ORTAK (2v2)"
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "14 taş"
 
 [node name="NorthDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/NorthStripHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("3_discard_zone")
+compact_layout = true
+horizontal_layout = true
 
 [node name="MiddleHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox"]
 layout_mode = 2
@@ -233,36 +238,44 @@ size_flags_vertical = 3
 theme_override_constants/separation = 12
 
 [node name="WestSeatVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox"]
-custom_minimum_size = Vector2(138, 0)
+custom_minimum_size = Vector2(142, 0)
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 4
 
-[node name="WestPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 40)
+[node name="WestHeaderHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
 layout_mode = 2
-size_flags_horizontal = 4
+alignment = 1
+theme_override_constants/separation = 6
 
-[node name="WestPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestPortraitFrame"]
+[node name="WestPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="WestPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox/WestPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="WestSeatNameLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+[node name="WestInfoVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 1
+
+[node name="WestSeatNameLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox/WestInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Batı"
 
-[node name="WestMetaLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
+[node name="WestMetaLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox/WestHeaderHBox/WestInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "14 taş"
 
 [node name="WestDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/WestSeatVBox"]
@@ -271,33 +284,34 @@ layout_mode = 2
 size_flags_horizontal = 4
 script = ExtResource("3_discard_zone")
 clickable_for_draw = true
+compact_layout = true
 
 [node name="CenterArenaVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="CenterDeckHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="IndicatorVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="IndicatorCaptionLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox/IndicatorVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "Gösterge"
 
 [node name="IndicatorTileHolder" type="CenterContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox/IndicatorVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 84)
+custom_minimum_size = Vector2(48, 64)
 layout_mode = 2
 
 [node name="RealOkeyInfoLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox/IndicatorVBox"]
@@ -309,16 +323,19 @@ text = "Okey"
 
 [node name="StockButton" type="Button" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(132, 108)
+custom_minimum_size = Vector2(124, 86)
 layout_mode = 2
+size_flags_vertical = 4
 text = "Yığın"
 
 [node name="SouthDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/CenterDeckHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(124, 108)
+custom_minimum_size = Vector2(116, 86)
 layout_mode = 2
+size_flags_vertical = 4
 script = ExtResource("3_discard_zone")
 accept_drops = true
+compact_layout = true
 
 [node name="TableMeldsSection" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox"]
 unique_name_in_owner = true
@@ -328,7 +345,7 @@ size_flags_vertical = 3
 
 [node name="MeldsVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
 [node name="MeldsHeaderHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox"]
 layout_mode = 2
@@ -338,17 +355,17 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "Açılmış 101 Perleri"
 
 [node name="TableMeldsThresholdLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox/MeldsHeaderHBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "Eşik: ≥101 / ≥5 çift"
 
 [node name="MeldsScroll" type="ScrollContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox"]
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 74)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -358,45 +375,53 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 6
+theme_override_constants/v_separation = 4
 
 [node name="TableMeldsEmptyLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/CenterArenaVBox/TableMeldsSection/MeldsVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "Henüz açılmış per yok."
 
 [node name="EastSeatVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox"]
-custom_minimum_size = Vector2(138, 0)
+custom_minimum_size = Vector2(142, 0)
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 4
 
-[node name="EastPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 40)
+[node name="EastHeaderHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
 layout_mode = 2
-size_flags_horizontal = 4
+alignment = 1
+theme_override_constants/separation = 6
 
-[node name="EastPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastPortraitFrame"]
+[node name="EastPortraitFrame" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="EastPortraitTexture" type="TextureRect" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox/EastPortraitFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="EastSeatNameLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+[node name="EastInfoVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 1
+
+[node name="EastSeatNameLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox/EastInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Doğu"
 
-[node name="EastMetaLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
+[node name="EastMetaLabel" type="Label" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox/EastHeaderHBox/EastInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "14 taş"
 
 [node name="EastDiscardZone" type="PanelContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/FeltTablePanel/TableVBox/MiddleHBox/EastSeatVBox"]
@@ -404,10 +429,11 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 script = ExtResource("3_discard_zone")
+compact_layout = true
 
 [node name="PlayerZoneVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="ActionBarHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/PlayerZoneVBox"]
 layout_mode = 2
@@ -473,6 +499,7 @@ text = "Per Diz"
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("4_rack_view")
+compact_slots = true
 
 [node name="SpotlightOverlay" type="Control" parent="RootMargin/RootVBox/TableStage"]
 unique_name_in_owner = true
