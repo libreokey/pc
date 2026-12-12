@@ -116,6 +116,6 @@ privacy/camera_usage_description=""
 privacy/microphone_usage_description=""
 privacy/photolibrary_usage_description=""
 texture_format/s3tc_bptc=true
-texture_format/etc2_astc=false
+texture_format/etc2_astc=true
 shader_baker/enabled=false
 ssh_remote_deploy/enabled=false

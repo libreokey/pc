@@ -12,6 +12,7 @@ on:
       - "packaging/**"
       - "tools/check_bundle_size.sh"
       - "libreokey_core.gdextension"
+      - "project.godot"
   workflow_dispatch:
     inputs:
       version:
@@ -119,6 +120,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust -> target
+          cache-on-failure: true
 
       - name: Build stripped Linux GDExtension (.so)
         working-directory: rust
@@ -203,25 +205,46 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust -> target
+          cache-on-failure: true
 
       - name: Build stripped Windows GDExtension (.dll)
         working-directory: rust
         run: cargo build --release
 
       - name: Download Godot ${{ env.GODOT_VERSION }} and export templates
-        shell: bash
+        shell: pwsh
         run: |
-          TEMPLATE_ROOT="$(cygpath -u "$APPDATA")/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
-          mkdir -p .cache/godot "$TEMPLATE_ROOT"
-          curl -fSL -o .cache/godot/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_win64.exe.zip"
-          unzip -oq .cache/godot/godot.zip -d .cache/godot
+          $ErrorActionPreference = "Stop"
+          $templateRoot = Join-Path $env:APPDATA "Godot\export_templates\${env:GODOT_TEMPLATE_DIR}"
+          New-Item -ItemType Directory -Force -Path ".cache\godot", ".cache\godot\templates_tmp", $templateRoot | Out-Null
 
-          curl -fSL -o .cache/godot/templates.tpz \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
-          unzip -oq .cache/godot/templates.tpz -d .cache/godot/templates_tmp
-          cp -r .cache/godot/templates_tmp/templates/* "$TEMPLATE_ROOT/"
-          rm -rf .cache/godot/templates_tmp .cache/godot/templates.tpz .cache/godot/godot.zip
+          $sevenZip = (Get-Command 7z -ErrorAction SilentlyContinue).Source
+          if (-not $sevenZip -and (Test-Path "C:\Program Files\7-Zip\7z.exe")) {
+            $sevenZip = "C:\Program Files\7-Zip\7z.exe"
+          }
+
+          function Extract-ZipFile($archive, $dest) {
+            if ($sevenZip) {
+              & $sevenZip x -tzip -y $archive "-o$dest" | Out-Null
+              if ($LASTEXITCODE -ne 0) { throw "7z failed extracting $archive (exit $LASTEXITCODE)" }
+            } else {
+              & tar.exe -xf $archive -C $dest
+              if ($LASTEXITCODE -ne 0) { throw "tar.exe failed extracting $archive (exit $LASTEXITCODE)" }
+            }
+          }
+
+          & curl.exe -fSL -o ".cache\godot\godot.zip" `
+            "https://github.com/godotengine/godot/releases/download/${env:GODOT_TAG}/Godot_v${env:GODOT_TAG}_win64.exe.zip"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download Godot Windows binary" }
+          Extract-ZipFile ".cache\godot\godot.zip" ".cache\godot"
+
+          & curl.exe -fSL -o ".cache\godot\templates.tpz" `
+            "https://github.com/godotengine/godot/releases/download/${env:GODOT_TAG}/Godot_v${env:GODOT_TAG}_export_templates.tpz"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download Godot export templates" }
+          Extract-ZipFile ".cache\godot\templates.tpz" ".cache\godot\templates_tmp"
+
+          Copy-Item -Recurse -Force ".cache\godot\templates_tmp\templates\*" "$templateRoot\"
+          Remove-Item -Recurse -Force ".cache\godot\templates_tmp", ".cache\godot\templates.tpz", ".cache\godot\godot.zip"
 
       - name: Export Godot Windows Desktop release build
         shell: bash
@@ -243,6 +266,7 @@ jobs:
         env:
           RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
         run: |
+          $ErrorActionPreference = "Stop"
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) {
             $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
@@ -255,6 +279,7 @@ jobs:
           $exportDir = (Resolve-Path "build\windows").Path
           $outputDir = (Resolve-Path "dist\windows").Path
           & $iscc "/DMyAppVersion=$version" "/DExportDir=$exportDir" "/DOutputDir=$outputDir" "packaging\windows\libreokey.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
 
       - name: Enforce < 50 MiB budget on Windows installer
         shell: bash
@@ -296,6 +321,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust -> target
+          cache-on-failure: true
 
       - name: Build universal stripped macOS GDExtension (.dylib)
         working-directory: rust
