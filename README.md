@@ -35,3 +35,9 @@ python3 tools/verify_project.py
 ```
 
 Once the debug native library is built, run directly with `godot --path .` (or open `project.godot` in Godot 4.4+). Offline Single-Player AI, Hotseat Pass-and-Play, and Interactive Tutorials work immediately with zero network access; online play connects to a running [`libreokey/server`](https://github.com/libreokey/server) instance. If opened before compiling `rust/`, the landing scene runs in a graceful fallback preview mode.
+
+## License
+
+- **Source code:** Licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`). See [`LICENSE`](LICENSE) for the full license text.
+- **Visual & audio assets:** Dedicated to the public domain under **CC0 1.0 Universal** (`CC0-1.0`). See [`assets/CREDITS.md`](assets/CREDITS.md) for asset attribution details.
+- **Trademarks:** The "LibreOkey" name and branding are not covered by the code license.

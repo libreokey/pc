@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc="Modern open-source Turkish Okey (Classic & 101) desktop game"
 arch=('x86_64')
 url="https://github.com/libreokey/pc"
-license=('MIT' 'Apache-2.0')
+license=('GPL-3.0-or-later')
 depends=(
   'glibc'
   'libglvnd'
