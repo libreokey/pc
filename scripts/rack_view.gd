@@ -17,6 +17,9 @@ var _risky_ids: Dictionary = {}
 var _finish_ids: Dictionary = {}
 var _spotlight_ids: Dictionary = {}
 var _recommended_tile_id: int = -1
+var _newly_drawn_tile_id: int = -1
+var _okey_face: Dictionary = {}
+var _highlight_101_groups: bool = false
 
 var _focus_row: int = 0
 var _focus_col: int = 0
@@ -34,6 +37,7 @@ class RackSlotCell extends PanelContainer:
 	var is_focused: bool = false
 	var is_spotlight: bool = false
 	var _drop_hover: bool = false
+	var _mouse_hover: bool = false
 
 	func _init(p_row: int, p_col: int, p_compact: bool = false) -> void:
 		row_idx = p_row
@@ -41,6 +45,8 @@ class RackSlotCell extends PanelContainer:
 		custom_minimum_size = Vector2(52, 70) if p_compact else Vector2(62, 88)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_entered.connect(_on_mouse_entered)
+		mouse_exited.connect(_on_mouse_exited)
 		_apply_style()
 
 	func set_focused(focused: bool) -> void:
@@ -51,8 +57,26 @@ class RackSlotCell extends PanelContainer:
 		is_spotlight = active
 		_apply_style()
 
+	func _on_mouse_entered() -> void:
+		if not _mouse_hover:
+			_mouse_hover = true
+			_apply_style()
+
+	func _on_mouse_exited() -> void:
+		var changed := false
+		if _mouse_hover:
+			_mouse_hover = false
+			changed = true
+		if _drop_hover:
+			_drop_hover = false
+			changed = true
+		if changed:
+			_apply_style()
+
 	func _apply_style() -> void:
 		var style := ThemeManager.create_rack_slot_stylebox(is_focused, _drop_hover)
+		if _mouse_hover and not _drop_hover:
+			style.bg_color = ThemeManager.COLOR_RACK_SLOT_HOVER
 		if is_spotlight and not _drop_hover:
 			style.border_color = ThemeManager.COLOR_STATUS_WARN
 			style.set_border_width_all(3)
@@ -130,6 +154,9 @@ func update_from_snapshot(
 	_focus_row = clampi(_focus_row, 0, maxi(_rows - 1, 0))
 	_focus_col = clampi(_focus_col, 0, maxi(_cols - 1, 0))
 
+	if _newly_drawn_tile_id >= 0 and not _contains_tile_id(_newly_drawn_tile_id):
+		_newly_drawn_tile_id = -1
+
 	_populate_cells()
 	_ensure_focus_prefers_tile_if_empty_initial()
 	_emit_focus()
@@ -141,6 +168,7 @@ func clear_rack_display() -> void:
 	_finish_ids.clear()
 	_spotlight_ids.clear()
 	_recommended_tile_id = -1
+	_newly_drawn_tile_id = -1
 	_populate_cells()
 	_emit_focus()
 
@@ -148,6 +176,36 @@ func clear_rack_display() -> void:
 func set_recommended_tile(tile_id: int) -> void:
 	_recommended_tile_id = tile_id
 	_populate_cells()
+
+
+func set_newly_drawn_tile(tile_id: int) -> void:
+	_newly_drawn_tile_id = tile_id
+	if not _slot_cells.is_empty():
+		_populate_cells()
+
+
+func clear_newly_drawn_tile() -> void:
+	if _newly_drawn_tile_id < 0:
+		return
+	_newly_drawn_tile_id = -1
+	if not _slot_cells.is_empty():
+		_populate_cells()
+
+
+func set_okey_face(face: Dictionary) -> void:
+	if _okey_face == face:
+		return
+	_okey_face = face.duplicate(true)
+	if not _slot_cells.is_empty():
+		_populate_cells()
+
+
+func set_highlight_101_groups(enabled: bool) -> void:
+	if _highlight_101_groups == enabled:
+		return
+	_highlight_101_groups = enabled
+	if not _slot_cells.is_empty():
+		_populate_cells()
 
 
 func set_spotlight_tiles(tile_ids: Array) -> void:
@@ -226,9 +284,12 @@ func toggle_focus_row() -> void:
 
 
 func shift_focused_tile(delta: int) -> void:
-	if get_focused_tile_id() < 0:
+	var focused_id := get_focused_tile_id()
+	if focused_id < 0:
 		move_focus(delta)
 		return
+	if focused_id == _newly_drawn_tile_id:
+		_newly_drawn_tile_id = -1
 	var total := _rows * _cols
 	if total <= 0:
 		return
@@ -300,6 +361,198 @@ func collect_contiguous_pairs() -> Array:
 	return pairs
 
 
+## Scans the rack for 101 candidate contiguous series (len >= 3) and pairs (len == 2),
+## returning point totals, valid pair count, and grouped tile IDs for live previewing.
+func compute_101_opening_preview() -> Dictionary:
+	var series_group_count: int = 0
+	var series_points: int = 0
+	var series_tile_ids: Dictionary = {}
+	var valid_pairs_count: int = 0
+	var raw_pair_groups_count: int = 0
+	var grouped_ids_dict: Dictionary = {}
+
+	for r in range(_slots_data.size()):
+		var row_arr: Array = _slots_data[r]
+		var current_entries: Array = []
+		for c in range(row_arr.size()):
+			var entry: Variant = row_arr[c]
+			if entry is Dictionary:
+				current_entries.append(entry)
+			else:
+				var res := _accumulate_preview_run(
+					current_entries,
+					series_tile_ids,
+					grouped_ids_dict
+				)
+				series_group_count += int(res["series_groups"])
+				series_points += int(res["series_points"])
+				valid_pairs_count += int(res["valid_pairs"])
+				raw_pair_groups_count += int(res["raw_pairs"])
+				current_entries = []
+		if not current_entries.is_empty():
+			var tail_res := _accumulate_preview_run(
+				current_entries,
+				series_tile_ids,
+				grouped_ids_dict
+			)
+			series_group_count += int(tail_res["series_groups"])
+			series_points += int(tail_res["series_points"])
+			valid_pairs_count += int(tail_res["valid_pairs"])
+			raw_pair_groups_count += int(tail_res["raw_pairs"])
+
+	return {
+		"series_group_count": series_group_count,
+		"series_points": series_points,
+		"pairs_count": valid_pairs_count,
+		"raw_pair_groups": raw_pair_groups_count,
+		"grouped_tile_ids": grouped_ids_dict,
+		"series_tile_ids": series_tile_ids,
+	}
+
+
+func _accumulate_preview_run(
+	entries: Array,
+	series_tile_ids: Dictionary,
+	grouped_ids_dict: Dictionary
+) -> Dictionary:
+	var out := {
+		"series_groups": 0,
+		"series_points": 0,
+		"valid_pairs": 0,
+		"raw_pairs": 0,
+	}
+	if entries.size() >= 3:
+		out["series_groups"] = 1
+		out["series_points"] = _estimate_group_points(entries)
+		for entry in entries:
+			var tid := int(entry.get("id", -1))
+			if tid >= 0:
+				series_tile_ids[tid] = true
+				grouped_ids_dict[tid] = true
+	elif entries.size() == 2:
+		out["raw_pairs"] = 1
+		if _is_valid_pair(entries[0], entries[1]):
+			out["valid_pairs"] = 1
+			for entry in entries:
+				var tid := int(entry.get("id", -1))
+				if tid >= 0:
+					grouped_ids_dict[tid] = true
+	return out
+
+
+func _effective_tile_face(entry: Dictionary) -> Dictionary:
+	if bool(entry.get("is_real_okey", false)):
+		return {"is_wildcard": true, "color": "", "number": 0}
+	if bool(entry.get("is_false_okey", false)):
+		return {
+			"is_wildcard": false,
+			"color": String(_okey_face.get("color", "")),
+			"number": int(_okey_face.get("number", 0)),
+		}
+	return {
+		"is_wildcard": false,
+		"color": String(entry.get("color", "")),
+		"number": int(entry.get("number", 0)),
+	}
+
+
+func _estimate_group_points(entries: Array) -> int:
+	var okey_fallback := int(_okey_face.get("number", 0))
+	var faces: Array = []
+	var known_indices: Array[int] = []
+	for i in range(entries.size()):
+		var f := _effective_tile_face(entries[i])
+		faces.append(f)
+		if not bool(f["is_wildcard"]) and int(f["number"]) > 0:
+			known_indices.append(i)
+
+	# Detect whether known tiles share the same number (a set) or form a run.
+	var is_set := false
+	var set_number := 0
+	if known_indices.size() >= 1:
+		set_number = int(faces[known_indices[0]]["number"])
+		is_set = true
+		for idx in known_indices:
+			if int(faces[idx]["number"]) != set_number:
+				is_set = false
+				break
+
+	var run_step := 0
+	if not is_set and known_indices.size() >= 2:
+		var i0 := known_indices[0]
+		var i1 := known_indices[1]
+		var n0 := int(faces[i0]["number"])
+		var n1 := int(faces[i1]["number"])
+		if n1 - n0 == i1 - i0:
+			run_step = 1
+		elif n0 - n1 == i1 - i0:
+			run_step = -1
+
+	var total := 0
+	for i in range(faces.size()):
+		var f: Dictionary = faces[i]
+		if not bool(f["is_wildcard"]):
+			total += int(f["number"])
+			continue
+
+		var est := 0
+		if is_set and set_number > 0:
+			est = set_number
+		elif run_step != 0 and not known_indices.is_empty():
+			var ref_idx := known_indices[0]
+			var ref_num := int(faces[ref_idx]["number"])
+			var candidate := ref_num + (i - ref_idx) * run_step
+			if candidate >= 1 and candidate <= 13:
+				est = candidate
+		else:
+			# Flanked check (e.g. [5, OKEY, 7]) or immediate neighbor estimate
+			var left_num := int(faces[i - 1]["number"]) if i > 0 and not bool(faces[i - 1]["is_wildcard"]) else 0
+			var right_num := int(faces[i + 1]["number"]) if i + 1 < faces.size() and not bool(faces[i + 1]["is_wildcard"]) else 0
+			if left_num > 0 and right_num > 0 and absi(right_num - left_num) == 2:
+				est = (left_num + right_num) / 2
+			elif left_num > 0 and left_num < 13:
+				est = left_num + 1
+			elif right_num > 1:
+				est = right_num - 1
+
+		total += est if est > 0 else okey_fallback
+	return total
+
+
+func _is_valid_pair(a: Dictionary, b: Dictionary) -> bool:
+	if bool(a.get("is_real_okey", false)) or bool(b.get("is_real_okey", false)):
+		return true
+	if bool(a.get("is_false_okey", false)) and bool(b.get("is_false_okey", false)):
+		return true
+	var fa := _effective_tile_face(a)
+	var fb := _effective_tile_face(b)
+	var num_a := int(fa["number"])
+	var num_b := int(fb["number"])
+	var col_a := String(fa["color"])
+	var col_b := String(fb["color"])
+	return num_a > 0 and num_a == num_b and not col_a.is_empty() and col_a == col_b
+
+
+func _contains_tile_id(tile_id: int) -> bool:
+	for r in range(_slots_data.size()):
+		var row_arr: Array = _slots_data[r]
+		for c in range(row_arr.size()):
+			var entry: Variant = row_arr[c]
+			if entry is Dictionary and int(entry.get("id", -1)) == tile_id:
+				return true
+	return false
+
+
+func _tile_id_at(row: int, col: int) -> int:
+	if row < 0 or row >= _slots_data.size():
+		return -1
+	var row_arr: Array = _slots_data[row]
+	if col < 0 or col >= row_arr.size():
+		return -1
+	var entry: Variant = row_arr[col]
+	return int(entry.get("id", -1)) if entry is Dictionary else -1
+
+
 func refresh_theme() -> void:
 	_apply_rack_style()
 	_populate_cells()
@@ -328,6 +581,11 @@ func _rebuild_grid() -> void:
 
 
 func _populate_cells() -> void:
+	var grouped_ids: Dictionary = {}
+	if _highlight_101_groups:
+		var preview := compute_101_opening_preview()
+		grouped_ids = preview.get("grouped_tile_ids", {})
+
 	for r in range(_slot_cells.size()):
 		var cell_row: Array = _slot_cells[r]
 		var data_row: Array = _slots_data[r] if r < _slots_data.size() else []
@@ -355,7 +613,10 @@ func _populate_cells() -> void:
 					_risky_ids.has(tid),
 					focused,
 					_finish_ids.has(tid),
-					tid == _recommended_tile_id or is_spot
+					tid == _recommended_tile_id or is_spot,
+					tid >= 0 and tid == _newly_drawn_tile_id,
+					_okey_face,
+					_highlight_101_groups and grouped_ids.has(tid)
 				)
 				widget.tile_clicked.connect(_on_tile_clicked)
 				widget.tile_double_clicked.connect(_on_tile_double_clicked)
@@ -395,18 +656,33 @@ func _on_cell_clicked(row: int, col: int) -> void:
 	set_focus_slot(row, col)
 
 
-func _on_tile_clicked(row: int, col: int, _tile_id: int) -> void:
+func _on_tile_clicked(row: int, col: int, tile_id: int) -> void:
 	AudioManager.play_tile_select()
+	var cleared_new := false
+	if tile_id >= 0 and tile_id == _newly_drawn_tile_id:
+		_newly_drawn_tile_id = -1
+		cleared_new = true
 	set_focus_slot(row, col)
+	if cleared_new:
+		_populate_cells()
 
 
 func _on_tile_double_clicked(row: int, col: int, tile_id: int) -> void:
+	var cleared_new := false
+	if tile_id >= 0 and tile_id == _newly_drawn_tile_id:
+		_newly_drawn_tile_id = -1
+		cleared_new = true
 	set_focus_slot(row, col)
+	if cleared_new:
+		_populate_cells()
 	if tile_id >= 0:
 		tile_activated.emit(tile_id)
 
 
 func _on_tile_drop(from_row: int, from_col: int, to_row: int, to_col: int) -> void:
+	var moved_id := _tile_id_at(from_row, from_col)
+	if moved_id >= 0 and moved_id == _newly_drawn_tile_id:
+		_newly_drawn_tile_id = -1
 	_focus_row = to_row
 	_focus_col = to_col
 	AudioManager.play_tile_select()

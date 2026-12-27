@@ -154,3 +154,70 @@ size_flags_horizontal = 3
 theme_override_constants/h_separation = 14
 theme_override_constants/v_separation = 14
 columns = 2
+
+[node name="ResetConfirmOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResetConfirmBackdrop" type="ColorRect" parent="ResetConfirmOverlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0666667, 0.0823529, 0.78)
+
+[node name="ResetConfirmCenter" type="CenterContainer" parent="ResetConfirmOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ResetConfirmPanel" type="PanelContainer" parent="ResetConfirmOverlay/ResetConfirmCenter"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+mouse_filter = 0
+
+[node name="ResetConfirmVBox" type="VBoxContainer" parent="ResetConfirmOverlay/ResetConfirmCenter/ResetConfirmPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ResetConfirmTitleLabel" type="Label" parent="ResetConfirmOverlay/ResetConfirmCenter/ResetConfirmPanel/ResetConfirmVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Öğretici İlerlemesini Sıfırla?"
+
+[node name="ResetConfirmBodyLabel" type="Label" parent="ResetConfirmOverlay/ResetConfirmCenter/ResetConfirmPanel/ResetConfirmVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 14
+text = "Tamamlanan tüm öğretici rozetleri temizlenecek. Devam etmek istiyor musunuz?"
+
+[node name="ResetConfirmButtonsHBox" type="HBoxContainer" parent="ResetConfirmOverlay/ResetConfirmCenter/ResetConfirmPanel/ResetConfirmVBox"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 10
+
+[node name="ResetCancelButton" type="Button" parent="ResetConfirmOverlay/ResetConfirmCenter/ResetConfirmPanel/ResetConfirmVBox/ResetConfirmButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "İptal Et"
+
+[node name="ResetConfirmButton" type="Button" parent="ResetConfirmOverlay/ResetConfirmCenter/ResetConfirmPanel/ResetConfirmVBox/ResetConfirmButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Tümünü Sıfırla"

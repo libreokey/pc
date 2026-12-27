@@ -30,14 +30,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 1
 grow_vertical = 1
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 12
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 18
 
 [node name="RootVBox" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 
 [node name="HeaderPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
 layout_mode = 2
@@ -90,11 +90,12 @@ text = "Açık Kaynaklı Modern Okey İstemcisi"
 [node name="ControlsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox"]
 layout_mode = 2
 alignment = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="LangTrButton" type="Button" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/ControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 4
 toggle_mode = true
 button_pressed = true
 text = "TR"
@@ -102,13 +103,26 @@ text = "TR"
 [node name="LangEnButton" type="Button" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/ControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 4
 toggle_mode = true
 text = "EN"
 
-[node name="ColorblindToggle" type="CheckButton" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/ControlsHBox"]
+[node name="HeaderControlsSeparator" type="VSeparator" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/ControlsHBox"]
+custom_minimum_size = Vector2(4, 24)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="SettingsButton" type="Button" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/ControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Renk Körlüğü Modu"
+size_flags_vertical = 4
+text = "Ayarlar"
+
+[node name="DiagnosticsButton" type="Button" parent="MarginContainer/RootVBox/HeaderPanel/HeaderHBox/ControlsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Hakkında / Tanı"
 
 [node name="BodyScroll" type="ScrollContainer" parent="MarginContainer/RootVBox"]
 layout_mode = 2
@@ -119,24 +133,24 @@ horizontal_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 
 [node name="LauncherPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 
 [node name="LauncherHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 18
 
 [node name="LauncherInfoVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="LauncherHeading" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 18
 text = "Tek Oyunculu (Çevrimdışı Yapay Zeka)"
 
 [node name="LauncherControlsHBox" type="HFlowContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox/LauncherInfoVBox"]
@@ -212,9 +226,10 @@ text = "Zor"
 
 [node name="LaunchTableButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/LauncherPanel/LauncherHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 56)
+custom_minimum_size = Vector2(210, 56)
 layout_mode = 2
 size_flags_vertical = 4
+theme_type_variation = &"PrimaryButton"
 theme_override_font_sizes/font_size = 16
 text = "Masaya Otur →"
 
@@ -223,12 +238,12 @@ layout_mode = 2
 
 [node name="OnlineHubHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 18
 
 [node name="OnlineHubVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
 [node name="OnlineHubTitleRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox/OnlineHubVBox"]
 layout_mode = 2
@@ -237,7 +252,7 @@ theme_override_constants/separation = 8
 [node name="OnlineHubTitle" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox/OnlineHubVBox/OnlineHubTitleRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 18
 text = "Çevrimiçi Oyna"
 
 [node name="OnlineStatusBadge" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox/OnlineHubVBox/OnlineHubTitleRow"]
@@ -255,20 +270,21 @@ text = "Resmî veya Kendi Sunucun"
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 text = "E-postasız hesapla çevrimiçi lobiye girin, OKY-XXXX arkadaş masası kurun, kalıp sohbet ve nadir başarım rozetleriyle oynayın."
 
 [node name="OpenOnlineButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/OnlineHubPanel/OnlineHubHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 52)
+custom_minimum_size = Vector2(210, 52)
 layout_mode = 2
 size_flags_vertical = 4
+theme_type_variation = &"PrimaryButton"
 theme_override_font_sizes/font_size = 16
 text = "Çevrimiçi Oyna →"
 
 [node name="ModeHubHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
 [node name="HotseatHubPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox"]
 layout_mode = 2
@@ -276,29 +292,29 @@ size_flags_horizontal = 3
 
 [node name="HotseatHubHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
 
 [node name="HotseatHubVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel/HotseatHubHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
 [node name="HotseatHubTitle" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel/HotseatHubHBox/HotseatHubVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 17
 text = "Hotseat (Aynı Cihazda)"
 
 [node name="HotseatHubDesc" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel/HotseatHubHBox/HotseatHubVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 text = "1–4 oyuncu aynı cihazda oynayın; gizlilik perdesi, opsiyonel PIN kilidi ve yapay zeka dolgu desteği."
 
 [node name="OpenHotseatButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/HotseatHubPanel/HotseatHubHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 44)
+custom_minimum_size = Vector2(176, 46)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 14
@@ -310,12 +326,12 @@ size_flags_horizontal = 3
 
 [node name="TutorialHubHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
 
 [node name="TutorialHubVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
 [node name="TutorialHubTitleRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox/TutorialHubVBox"]
 layout_mode = 2
@@ -324,7 +340,7 @@ theme_override_constants/separation = 8
 [node name="TutorialHubTitle" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox/TutorialHubVBox/TutorialHubTitleRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 17
 text = "Etkileşimli Öğretici"
 
 [node name="TutorialProgressBadge" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox/TutorialHubVBox/TutorialHubTitleRow"]
@@ -342,58 +358,117 @@ text = "0 / 7 Tamamlandı"
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 text = "Temel (3) ve İleri Seviye (4) senaryolarla adım adım spot ışıklı pratik yapın."
 
 [node name="OpenTutorialButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ModeHubHBox/TutorialHubPanel/TutorialHubHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 44)
+custom_minimum_size = Vector2(176, 46)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 14
 text = "Öğreticileri Aç →"
 
-[node name="ProfileAudioPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
+[node name="SettingsModalOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.07, 0.09, 0.8)
+
+[node name="SettingsModalCenter" type="CenterContainer" parent="SettingsModalOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SettingsModalPanel" type="PanelContainer" parent="SettingsModalOverlay/SettingsModalCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(780, 0)
 layout_mode = 2
 
-[node name="ProfileAudioVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel"]
+[node name="SettingsModalVBox" type="VBoxContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
-[node name="ProfileAudioHeading" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
+[node name="SettingsModalHeader" type="HBoxContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SettingsModalTitle" type="Label" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "Ayarlar ve Erişilebilirlik"
+
+[node name="SettingsModalCloseButton" type="Button" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kapat"
+
+[node name="SettingsModalSep" type="HSeparator" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox"]
+layout_mode = 2
+
+[node name="SettingsModalScroll" type="ScrollContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox"]
+custom_minimum_size = Vector2(740, 490)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SettingsModalBodyVBox" type="VBoxContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="ProfileAudioPanel" type="PanelContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox"]
+layout_mode = 2
+
+[node name="ProfileAudioVBox" type="VBoxContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ProfileAudioHeading" type="Label" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Oyuncu Portresi ve Ses Ayarları"
 
-[node name="ProfileRowHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
+[node name="ProfileRowVBox" type="VBoxContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
-[node name="PortraitLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/ProfileRowHBox"]
+[node name="PortraitLabel" type="Label" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox/ProfileRowVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Portreniz (CC0):"
 
-[node name="PortraitSelectorRow" type="HFlowContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/ProfileRowHBox"]
+[node name="PortraitSelectorRow" type="HFlowContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox/ProfileRowVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 6
+theme_override_constants/v_separation = 8
 
-[node name="AudioRowHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
+[node name="AudioRowHBox" type="HBoxContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="SfxVolumeLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+[node name="SfxVolumeLabel" type="Label" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Ses Efektleri:"
 
-[node name="SfxVolumeSlider" type="HSlider" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+[node name="SfxVolumeSlider" type="HSlider" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 24)
 layout_mode = 2
@@ -402,148 +477,202 @@ max_value = 100.0
 step = 5.0
 value = 75.0
 
-[node name="SfxVolumeValueLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+[node name="SfxVolumeValueLabel" type="Label" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "%75"
 
-[node name="MuteSfxButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+[node name="MuteSfxButton" type="Button" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "Ses Açık"
 
-[node name="TestSfxButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+[node name="TestSfxButton" type="Button" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Test Et"
 
-[node name="AudioSpacer" type="Control" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+[node name="AccessibilityRowHBox" type="HFlowContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 6
 
-[node name="ReducedMotionToggle" type="CheckButton" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ProfileAudioPanel/ProfileAudioVBox/AudioRowHBox"]
+[node name="ColorblindToggle" type="CheckButton" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox/AccessibilityRowHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Renk Körlüğü Modu"
+
+[node name="ReducedMotionToggle" type="CheckButton" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/ProfileAudioPanel/ProfileAudioVBox/AccessibilityRowHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Azaltılmış Hareket"
 
-[node name="ContentHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 14
-
-[node name="TablePreviewPanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox"]
+[node name="TablePreviewPanel" type="PanelContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="PaletteVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel"]
+[node name="PaletteVBox" type="VBoxContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/TablePreviewPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="PaletteHeading" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="PaletteHeading" type="Label" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Göz Yormayan Palet ve Taş Önizlemesi"
 
-[node name="PaletteModeLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="PaletteModeLabel" type="Label" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Standart Yumuşatılmış Palet"
 
-[node name="TileSwatchRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="TileSwatchRow" type="HBoxContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
 alignment = 1
 theme_override_constants/separation = 12
 
-[node name="ColorblindHintLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="ColorblindHintLabel" type="Label" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 12
 text = "Yüksek kontrastlı palet ve geometrik şekil işaretleri"
 
-[node name="PaletteSeparator" type="HSeparator" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="PaletteSeparator" type="HSeparator" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/TablePreviewPanel/PaletteVBox"]
 layout_mode = 2
 
-[node name="SurfaceSwatchRow" type="HFlowContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/TablePreviewPanel/PaletteVBox"]
+[node name="SurfaceSwatchRow" type="HFlowContainer" parent="SettingsModalOverlay/SettingsModalCenter/SettingsModalPanel/SettingsModalVBox/SettingsModalScroll/SettingsModalBodyVBox/TablePreviewPanel/PaletteVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 4
 
-[node name="CoreBridgePanel" type="PanelContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox"]
+[node name="DiagnosticsModalOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.07, 0.09, 0.8)
+
+[node name="DiagnosticsModalCenter" type="CenterContainer" parent="DiagnosticsModalOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DiagnosticsModalPanel" type="PanelContainer" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(740, 0)
+layout_mode = 2
+
+[node name="DiagnosticsModalVBox" type="VBoxContainer" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DiagnosticsModalHeader" type="HBoxContainer" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DiagnosticsModalTitle" type="Label" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "Çekirdek Motor ve Palet Tanısı"
+
+[node name="DiagnosticsModalCloseButton" type="Button" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kapat"
+
+[node name="DiagnosticsModalSep" type="HSeparator" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox"]
+layout_mode = 2
+
+[node name="DiagnosticsModalScroll" type="ScrollContainer" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox"]
+custom_minimum_size = Vector2(700, 380)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="CoreBridgePanel" type="PanelContainer" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="CoreVBox" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel"]
+[node name="CoreVBox" type="VBoxContainer" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
-[node name="CoreHeading" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreHeading" type="Label" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "libreokey/core GDExtension Köprüsü"
 
-[node name="CoreStatusLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreStatusLabel" type="Label" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Bağlı"
 
-[node name="CoreMetaLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreMetaLabel" type="Label" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 12
 
-[node name="CoreSeparator" type="HSeparator" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreSeparator" type="HSeparator" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox"]
 layout_mode = 2
 
-[node name="VariantControlsHBox" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="VariantControlsHBox" type="HBoxContainer" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="VariantClassicButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
+[node name="VariantClassicButton" type="Button" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 button_pressed = true
 text = "Klasik Okey"
 
-[node name="Variant101Button" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
+[node name="Variant101Button" type="Button" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 toggle_mode = true
 text = "101 Okey"
 
-[node name="RedealButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
+[node name="RedealButton" type="Button" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox/VariantControlsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Yeni Örnek Dağıtım"
 
-[node name="CoreDealSummaryLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreDealSummaryLabel" type="Label" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 12
 
-[node name="CoreHandFlow" type="HFlowContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreHandFlow" type="HFlowContainer" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/h_separation = 5
 theme_override_constants/v_separation = 5
 
-[node name="CoreFallbackLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ContentHBox/CoreBridgePanel/CoreVBox"]
+[node name="CoreFallbackLabel" type="Label" parent="DiagnosticsModalOverlay/DiagnosticsModalCenter/DiagnosticsModalPanel/DiagnosticsModalVBox/DiagnosticsModalScroll/CoreBridgePanel/CoreVBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2

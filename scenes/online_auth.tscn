@@ -138,6 +138,7 @@ size_flags_horizontal = 3
 [node name="RemoveBookmarkButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox/PresetRow"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"DangerButton"
 text = "Sil"
 
 [node name="CustomServerRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox"]
@@ -165,6 +166,7 @@ text = "Kaydet"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 text = "Bağlan"
 
 [node name="ServerHelloLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/ServerPanel/ServerVBox"]
@@ -246,17 +248,30 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Parola"
 
-[node name="SignInPasswordInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm"]
+[node name="SignInPasswordRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SignInPasswordInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm/SignInPasswordRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 secret = true
 placeholder_text = "••••••••"
+
+[node name="SignInPasswordToggleButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm/SignInPasswordRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+toggle_mode = true
+text = "Göster"
 
 [node name="SignInSubmitButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/SignInForm"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 44)
 layout_mode = 2
 size_flags_horizontal = 0
+theme_type_variation = &"PrimaryButton"
 text = "Giriş Yap →"
 
 [node name="RegisterForm" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox"]
@@ -305,22 +320,46 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Parola (en az 8 karakter)"
 
-[node name="RegisterPasswordInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+[node name="RegisterPasswordRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RegisterPasswordInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm/RegisterPasswordRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 secret = true
 placeholder_text = "••••••••"
+
+[node name="RegisterPasswordToggleButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm/RegisterPasswordRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+toggle_mode = true
+text = "Göster"
 
 [node name="RegisterConfirmLabel" type="Label" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Parola (Tekrar)"
 
-[node name="RegisterConfirmInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+[node name="RegisterConfirmRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RegisterConfirmInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm/RegisterConfirmRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 secret = true
 placeholder_text = "••••••••"
+
+[node name="RegisterConfirmToggleButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm/RegisterConfirmRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+toggle_mode = true
+text = "Göster"
 
 [node name="PowStatusRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RegisterForm"]
 unique_name_in_owner = true
@@ -348,6 +387,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 44)
 layout_mode = 2
 size_flags_horizontal = 0
+theme_type_variation = &"PrimaryButton"
 text = "Hesap Oluştur →"
 
 [node name="RecoverForm" type="VBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox"]
@@ -381,17 +421,30 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Yeni Parola"
 
-[node name="RecoverNewPasswordInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
+[node name="RecoverNewPasswordRow" type="HBoxContainer" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RecoverNewPasswordInput" type="LineEdit" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm/RecoverNewPasswordRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 secret = true
 placeholder_text = "••••••••"
+
+[node name="RecoverNewPasswordToggleButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm/RecoverNewPasswordRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+toggle_mode = true
+text = "Göster"
 
 [node name="RecoverSubmitButton" type="Button" parent="MarginContainer/RootVBox/BodyScroll/BodyVBox/AuthPanel/AuthVBox/RecoverForm"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 44)
 layout_mode = 2
 size_flags_horizontal = 0
+theme_type_variation = &"PrimaryButton"
 text = "Parolayı Sıfırla ve Gir →"
 
 [node name="RecoveryModalOverlay" type="ColorRect" parent="."]
@@ -461,4 +514,5 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 disabled = true
+theme_type_variation = &"PrimaryButton"
 text = "Lobiye Devam Et →"

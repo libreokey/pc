@@ -435,10 +435,11 @@ compact_layout = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="ActionBarHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/PlayerZoneVBox"]
+[node name="ActionBarHBox" type="HFlowContainer" parent="RootMargin/RootVBox/TableStage/StageVBox/PlayerZoneVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 6
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
 
 [node name="DrawStockButton" type="Button" parent="RootMargin/RootVBox/TableStage/StageVBox/PlayerZoneVBox/ActionBarHBox"]
 unique_name_in_owner = true

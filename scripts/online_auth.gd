@@ -42,6 +42,7 @@ const TAB_RECOVER := "recover"
 @onready var _sign_in_username_input: LineEdit = %SignInUsernameInput
 @onready var _sign_in_password_label: Label = %SignInPasswordLabel
 @onready var _sign_in_password_input: LineEdit = %SignInPasswordInput
+@onready var _sign_in_password_toggle_button: Button = %SignInPasswordToggleButton
 @onready var _sign_in_submit_button: Button = %SignInSubmitButton
 
 @onready var _register_form: VBoxContainer = %RegisterForm
@@ -53,8 +54,10 @@ const TAB_RECOVER := "recover"
 @onready var _suggestions_flow: HFlowContainer = %SuggestionsFlow
 @onready var _register_password_label: Label = %RegisterPasswordLabel
 @onready var _register_password_input: LineEdit = %RegisterPasswordInput
+@onready var _register_password_toggle_button: Button = %RegisterPasswordToggleButton
 @onready var _register_confirm_label: Label = %RegisterConfirmLabel
 @onready var _register_confirm_input: LineEdit = %RegisterConfirmInput
+@onready var _register_confirm_toggle_button: Button = %RegisterConfirmToggleButton
 @onready var _pow_status_row: HBoxContainer = %PowStatusRow
 @onready var _pow_progress_bar: ProgressBar = %PowProgressBar
 @onready var _pow_status_label: Label = %PowStatusLabel
@@ -67,6 +70,7 @@ const TAB_RECOVER := "recover"
 @onready var _recover_code_input: LineEdit = %RecoverCodeInput
 @onready var _recover_new_password_label: Label = %RecoverNewPasswordLabel
 @onready var _recover_new_password_input: LineEdit = %RecoverNewPasswordInput
+@onready var _recover_new_password_toggle_button: Button = %RecoverNewPasswordToggleButton
 @onready var _recover_submit_button: Button = %RecoverSubmitButton
 
 @onready var _recovery_modal_overlay: ColorRect = %RecoveryModalOverlay
@@ -82,6 +86,7 @@ var _preset_urls: PackedStringArray = []
 var _awaiting_recovery_ack: bool = false
 var _pow_pulse_phase: float = 0.0
 var _recovery_copied: bool = false
+var _recovery_copy_token: int = 0
 
 
 func _ready() -> void:
@@ -132,6 +137,7 @@ func _connect_ui_signals() -> void:
 	_save_bookmark_button.pressed.connect(_on_save_bookmark_pressed)
 	_remove_bookmark_button.pressed.connect(_on_remove_bookmark_pressed)
 	_connect_server_button.pressed.connect(_on_connect_server_pressed)
+	_custom_server_url_input.text_submitted.connect(func(_t: String) -> void: _on_connect_server_pressed())
 
 	_sign_in_tab_button.pressed.connect(func() -> void: _select_tab(TAB_SIGN_IN))
 	_register_tab_button.pressed.connect(func() -> void: _select_tab(TAB_REGISTER))
@@ -141,6 +147,11 @@ func _connect_ui_signals() -> void:
 		_clear_feedback()
 		OnlineClient.resume_session()
 	)
+
+	_bind_password_toggle(_sign_in_password_input, _sign_in_password_toggle_button)
+	_bind_password_toggle(_register_password_input, _register_password_toggle_button)
+	_bind_password_toggle(_register_confirm_input, _register_confirm_toggle_button)
+	_bind_password_toggle(_recover_new_password_input, _recover_new_password_toggle_button)
 
 	_sign_in_submit_button.pressed.connect(_on_sign_in_submitted)
 	_sign_in_password_input.text_submitted.connect(func(_t: String) -> void: _on_sign_in_submitted())
@@ -219,6 +230,30 @@ func _refresh_all_texts() -> void:
 	_copy_recovery_code_button.text = tr("ONLINE_COPIED_BTN") if _recovery_copied else tr("ONLINE_COPY_BTN")
 	_recovery_confirm_check.text = tr("ONLINE_RECOVERY_CONFIRM_CHECK")
 	_recovery_continue_button.text = "%s →" % tr("ONLINE_CONTINUE_LOBBY")
+	_refresh_password_toggle_texts()
+
+
+func _bind_password_toggle(input: LineEdit, toggle_btn: Button) -> void:
+	toggle_btn.toggled.connect(func(shown: bool) -> void:
+		AudioManager.play_tile_select()
+		input.secret = not shown
+		toggle_btn.text = tr("ONLINE_PASSWORD_HIDE") if shown else tr("ONLINE_PASSWORD_SHOW")
+	)
+
+
+func _refresh_password_toggle_texts() -> void:
+	_sign_in_password_toggle_button.text = (
+		tr("ONLINE_PASSWORD_HIDE") if _sign_in_password_toggle_button.button_pressed else tr("ONLINE_PASSWORD_SHOW")
+	)
+	_register_password_toggle_button.text = (
+		tr("ONLINE_PASSWORD_HIDE") if _register_password_toggle_button.button_pressed else tr("ONLINE_PASSWORD_SHOW")
+	)
+	_register_confirm_toggle_button.text = (
+		tr("ONLINE_PASSWORD_HIDE") if _register_confirm_toggle_button.button_pressed else tr("ONLINE_PASSWORD_SHOW")
+	)
+	_recover_new_password_toggle_button.text = (
+		tr("ONLINE_PASSWORD_HIDE") if _recover_new_password_toggle_button.button_pressed else tr("ONLINE_PASSWORD_SHOW")
+	)
 
 
 func _rebuild_server_presets() -> void:
@@ -462,8 +497,16 @@ func _on_protocol_error(payload: Dictionary) -> void:
 func _on_copy_recovery_code() -> void:
 	DisplayServer.clipboard_set(_recovery_code_value.text)
 	_recovery_copied = true
+	_recovery_copy_token += 1
+	var token := _recovery_copy_token
 	_copy_recovery_code_button.text = tr("ONLINE_COPIED_BTN")
 	AudioManager.play_tile_select()
+	get_tree().create_timer(2.0).timeout.connect(func() -> void:
+		if not is_instance_valid(self) or _recovery_copy_token != token:
+			return
+		_recovery_copied = false
+		_copy_recovery_code_button.text = tr("ONLINE_COPY_BTN")
+	)
 
 
 func _on_recovery_continue_pressed() -> void:

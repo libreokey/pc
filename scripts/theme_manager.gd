@@ -39,6 +39,15 @@ const COLOR_STATUS_DANGER := Color("#C94A4A")
 const COLOR_FOCUS_RING := Color("#5FA8D3")
 const COLOR_PARTNER_BADGE := Color("#2E6F56")
 
+# Semantic button & modal surface tokens
+const COLOR_PRIMARY_NORMAL := Color("#1F5B42")
+const COLOR_PRIMARY_HOVER := Color("#277253")
+const COLOR_PRIMARY_PRESSED := Color("#194734")
+const COLOR_DANGER_NORMAL := Color("#5C2326")
+const COLOR_DANGER_HOVER := Color("#782C30")
+const COLOR_DANGER_PRESSED := Color("#45191B")
+const COLOR_MODAL_BACKDROP := Color(0.05, 0.07, 0.09, 0.80)
+
 # Standard softened tile ink palette
 const STANDARD_TILE_COLORS: Dictionary = {
 	"red": Color("#C94A4A"),
@@ -255,6 +264,48 @@ func create_swatch_stylebox(fill_color: Color, border_color: Color = COLOR_UI_BO
 	style.border_color = border_color
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(6)
+	return style
+
+
+func create_modal_panel_stylebox() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = COLOR_UI_PANEL
+	style.border_color = COLOR_UI_BORDER.lightened(0.14)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(14)
+	style.content_margin_left = 20.0
+	style.content_margin_top = 18.0
+	style.content_margin_right = 20.0
+	style.content_margin_bottom = 18.0
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	style.shadow_size = 16
+	return style
+
+
+func create_portrait_button_stylebox(selected: bool, hovered: bool = false) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	if selected:
+		style.bg_color = COLOR_TABLE_FELT_HIGHLIGHT if hovered else COLOR_TABLE_FELT_DEEP
+		style.border_color = COLOR_STATUS_WARN
+		style.set_border_width_all(2)
+	else:
+		style.bg_color = COLOR_UI_PANEL if hovered else COLOR_UI_BASE
+		style.border_color = COLOR_UI_BORDER.lightened(0.18) if hovered else COLOR_UI_BORDER
+		style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 6.0
+	style.content_margin_top = 4.0
+	style.content_margin_right = 10.0
+	style.content_margin_bottom = 4.0
+	return style
+
+
+func create_focus_ring_stylebox(corner_radius: int = 8) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.draw_center = false
+	style.border_color = COLOR_FOCUS_RING
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(corner_radius)
 	return style
 
 

@@ -3,6 +3,7 @@ extends PanelContainer
 ## visual anti-spam cooldown bar and per-seat mute toggles (`quick_chat_panel.tscn`).
 
 signal phrase_sent(phrase_id: String)
+signal closed()
 
 @onready var _chat_title_label: Label = %ChatTitleLabel
 @onready var _cooldown_label: Label = %CooldownLabel
@@ -32,6 +33,8 @@ func _ready() -> void:
 		_rebuild_mute_buttons()
 	)
 
+	_expanded = visible
+	_body_vbox.visible = true
 	_refresh_texts()
 	_rebuild_phrase_buttons()
 	_rebuild_mute_buttons()
@@ -48,19 +51,27 @@ func configure_seats(local_seat: String, seat_display_names: Dictionary) -> void
 
 
 func set_expanded(expanded: bool) -> void:
+	var was_visible := visible
 	_expanded = expanded
-	_body_vbox.visible = _expanded
+	_body_vbox.visible = true
+	visible = expanded
 	_refresh_texts()
+	if was_visible and not expanded:
+		closed.emit()
+
+
+func toggle_panel() -> void:
+	set_expanded(not visible)
 
 
 func _on_toggle_expand() -> void:
 	AudioManager.play_tile_select()
-	set_expanded(not _expanded)
+	set_expanded(false)
 
 
 func _refresh_texts() -> void:
 	_chat_title_label.text = tr("QUICK_CHAT_TITLE")
-	_toggle_expand_button.text = tr("QUICK_CHAT_HIDE") if _expanded else tr("QUICK_CHAT_OPEN")
+	_toggle_expand_button.text = tr("QUICK_CHAT_HIDE")
 	_mute_heading_label.text = tr("QUICK_CHAT_MUTE_HEADING")
 
 
@@ -87,6 +98,7 @@ func _rebuild_phrase_buttons() -> void:
 			if OnlineClient.send_quick_chat(phrase_id):
 				AudioManager.play_tile_select()
 				phrase_sent.emit(phrase_id)
+				set_expanded(false)
 		)
 		_phrases_grid.add_child(btn)
 		_phrase_buttons.append(btn)

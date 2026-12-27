@@ -1,10 +1,11 @@
 extends Control
 ## Offline-first Main Menu Hub for LibreOkey (zero account / login gate):
 ## 1) Single Player offline AI (Klasik / 101 Katlamasız / 101 Katlamalı × 4p / 2v2 × Easy/Medium/Hard)
-## 2) Hotseat local pass-and-play setup (1..=4 humans + AI fill + optional PIN privacy curtain)
-## 3) Interactive Spotlight Tutorials (3 Basic + 4 Advanced with local progress badges)
-## 4) CC0 Portrait selector, SFX volume/mute & reduced-motion settings
-## Plus eye-friendly palette preview & live libreokey/core GDExtension status.
+## 2) Online Hub (Official or Self-Hosted server, OKY-XXXX friend tables, Ranked & Leaderboards)
+## 3) Hotseat local pass-and-play setup (1..=4 humans + AI fill + optional PIN privacy curtain)
+## 4) Interactive Spotlight Tutorials (3 Basic + 4 Advanced with local progress badges)
+## Plus clean modal overlays for Settings & Accessibility (CC0 Portrait, SFX, Colorblind, Reduced Motion,
+## Eye-Friendly Palette Preview) and Core Engine Diagnostics (live libreokey/core GDExtension status).
 
 const BRIDGE_CLASS_NAME := &"LibreOkeyBridge"
 const GAME_TABLE_SCENE_PATH := "res://scenes/game_table.tscn"
@@ -32,7 +33,8 @@ const COLOR_LABEL_KEYS: Dictionary = {
 @onready var _subtitle_label: Label = %SubtitleLabel
 @onready var _lang_tr_button: Button = %LangTrButton
 @onready var _lang_en_button: Button = %LangEnButton
-@onready var _colorblind_toggle: CheckButton = %ColorblindToggle
+@onready var _settings_button: Button = %SettingsButton
+@onready var _diagnostics_button: Button = %DiagnosticsButton
 
 @onready var _launcher_heading: Label = %LauncherHeading
 @onready var _launch_classic_button: Button = %LaunchClassicButton
@@ -62,6 +64,11 @@ const COLOR_LABEL_KEYS: Dictionary = {
 @onready var _tutorial_hub_desc: Label = %TutorialHubDesc
 @onready var _open_tutorial_button: Button = %OpenTutorialButton
 
+@onready var _settings_modal_overlay: ColorRect = %SettingsModalOverlay
+@onready var _settings_modal_panel: PanelContainer = %SettingsModalPanel
+@onready var _settings_modal_title: Label = %SettingsModalTitle
+@onready var _settings_modal_close_button: Button = %SettingsModalCloseButton
+
 @onready var _profile_audio_heading: Label = %ProfileAudioHeading
 @onready var _portrait_label: Label = %PortraitLabel
 @onready var _portrait_selector_row: HFlowContainer = %PortraitSelectorRow
@@ -70,6 +77,7 @@ const COLOR_LABEL_KEYS: Dictionary = {
 @onready var _sfx_volume_value_label: Label = %SfxVolumeValueLabel
 @onready var _mute_sfx_button: Button = %MuteSfxButton
 @onready var _test_sfx_button: Button = %TestSfxButton
+@onready var _colorblind_toggle: CheckButton = %ColorblindToggle
 @onready var _reduced_motion_toggle: CheckButton = %ReducedMotionToggle
 
 @onready var _table_panel: PanelContainer = %TablePreviewPanel
@@ -78,6 +86,11 @@ const COLOR_LABEL_KEYS: Dictionary = {
 @onready var _colorblind_hint_label: Label = %ColorblindHintLabel
 @onready var _tile_swatch_row: HBoxContainer = %TileSwatchRow
 @onready var _surface_swatch_row: HFlowContainer = %SurfaceSwatchRow
+
+@onready var _diagnostics_modal_overlay: ColorRect = %DiagnosticsModalOverlay
+@onready var _diagnostics_modal_panel: PanelContainer = %DiagnosticsModalPanel
+@onready var _diagnostics_modal_title: Label = %DiagnosticsModalTitle
+@onready var _diagnostics_modal_close_button: Button = %DiagnosticsModalCloseButton
 
 @onready var _core_heading: Label = %CoreHeading
 @onready var _core_status_label: Label = %CoreStatusLabel
@@ -117,8 +130,23 @@ func _ready() -> void:
 	_refresh_all()
 
 
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if _settings_modal_overlay.visible:
+			_close_settings_modal()
+			get_viewport().set_input_as_handled()
+		elif _diagnostics_modal_overlay.visible:
+			_close_diagnostics_modal()
+			get_viewport().set_input_as_handled()
+
+
 func _apply_static_styles() -> void:
 	_table_panel.add_theme_stylebox_override("panel", ThemeManager.create_table_stylebox())
+	_settings_modal_panel.add_theme_stylebox_override("panel", ThemeManager.create_modal_panel_stylebox())
+	_diagnostics_modal_panel.add_theme_stylebox_override("panel", ThemeManager.create_modal_panel_stylebox())
+	_settings_modal_overlay.color = ThemeManager.COLOR_MODAL_BACKDROP
+	_diagnostics_modal_overlay.color = ThemeManager.COLOR_MODAL_BACKDROP
+
 	_offline_badge_panel.add_theme_stylebox_override(
 		"panel",
 		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_PARTNER_BADGE, ThemeManager.COLOR_STATUS_OK)
@@ -151,6 +179,13 @@ func _apply_static_styles() -> void:
 func _connect_signals() -> void:
 	_lang_tr_button.pressed.connect(func() -> void: I18nManager.set_locale("tr"))
 	_lang_en_button.pressed.connect(func() -> void: I18nManager.set_locale("en"))
+	_settings_button.pressed.connect(_open_settings_modal)
+	_diagnostics_button.pressed.connect(_open_diagnostics_modal)
+	_settings_modal_close_button.pressed.connect(_close_settings_modal)
+	_diagnostics_modal_close_button.pressed.connect(_close_diagnostics_modal)
+	_settings_modal_overlay.gui_input.connect(_on_settings_backdrop_gui_input)
+	_diagnostics_modal_overlay.gui_input.connect(_on_diagnostics_backdrop_gui_input)
+
 	_colorblind_toggle.toggled.connect(func(enabled: bool) -> void: ThemeManager.set_colorblind_mode(enabled))
 	_reduced_motion_toggle.toggled.connect(func(enabled: bool) -> void: ThemeManager.set_reduced_motion(enabled))
 
@@ -247,6 +282,50 @@ func _connect_signals() -> void:
 	)
 
 
+func _open_settings_modal() -> void:
+	AudioManager.play_tile_select()
+	_diagnostics_modal_overlay.visible = false
+	_settings_modal_overlay.visible = true
+	_sync_controls_from_managers()
+	_refresh_profile_audio_section()
+	_refresh_palette_section()
+	_settings_modal_close_button.grab_focus()
+
+
+func _close_settings_modal() -> void:
+	if not _settings_modal_overlay.visible:
+		return
+	AudioManager.play_tile_select()
+	_settings_modal_overlay.visible = false
+	_settings_button.grab_focus()
+
+
+func _open_diagnostics_modal() -> void:
+	AudioManager.play_tile_select()
+	_settings_modal_overlay.visible = false
+	_diagnostics_modal_overlay.visible = true
+	_refresh_core_section()
+	_diagnostics_modal_close_button.grab_focus()
+
+
+func _close_diagnostics_modal() -> void:
+	if not _diagnostics_modal_overlay.visible:
+		return
+	AudioManager.play_tile_select()
+	_diagnostics_modal_overlay.visible = false
+	_diagnostics_button.grab_focus()
+
+
+func _on_settings_backdrop_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_close_settings_modal()
+
+
+func _on_diagnostics_backdrop_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_close_diagnostics_modal()
+
+
 func _initialize_core_bridge() -> void:
 	if ClassDB.class_exists(BRIDGE_CLASS_NAME):
 		var instance: Variant = ClassDB.instantiate(BRIDGE_CLASS_NAME)
@@ -281,6 +360,7 @@ func _refresh_all() -> void:
 	_refresh_header()
 	_refresh_launcher_section()
 	_refresh_mode_hub_cards()
+	_refresh_modal_headers()
 	_refresh_profile_audio_section()
 	_refresh_palette_section()
 	_refresh_core_section()
@@ -292,7 +372,15 @@ func _refresh_header() -> void:
 	_subtitle_label.text = tr("APP_SUBTITLE")
 	_lang_tr_button.text = "TR"
 	_lang_en_button.text = "EN"
-	_colorblind_toggle.text = tr("SETTING_COLORBLIND")
+	_settings_button.text = tr("ACTION_SETTINGS")
+	_diagnostics_button.text = tr("ACTION_DIAGNOSTICS")
+
+
+func _refresh_modal_headers() -> void:
+	_settings_modal_title.text = tr("SETTINGS_MODAL_TITLE")
+	_settings_modal_close_button.text = tr("ACTION_CLOSE")
+	_diagnostics_modal_title.text = tr("DIAGNOSTICS_MODAL_TITLE")
+	_diagnostics_modal_close_button.text = tr("ACTION_CLOSE")
 
 
 func _refresh_launcher_section() -> void:
@@ -349,6 +437,7 @@ func _refresh_profile_audio_section() -> void:
 	_portrait_label.text = tr("PROFILE_PORTRAIT_LABEL")
 	_sfx_volume_label.text = tr("AUDIO_SFX_LABEL")
 	_test_sfx_button.text = tr("AUDIO_TEST_BTN")
+	_colorblind_toggle.text = tr("SETTING_COLORBLIND")
 	_reduced_motion_toggle.text = tr("SETTING_REDUCED_MOTION")
 	_refresh_audio_labels()
 	_rebuild_portrait_selector()
@@ -361,35 +450,56 @@ func _refresh_audio_labels() -> void:
 	_mute_sfx_button.text = tr("AUDIO_MUTE_ON") if muted else tr("AUDIO_MUTE_OFF")
 
 
-func _rebuild_portrait_selector() -> void:
+func _rebuild_portrait_selector(refocus_selected: bool = false) -> void:
 	_clear_children(_portrait_selector_row)
+	var selected_button: Button = null
+	var focus_style := ThemeManager.create_focus_ring_stylebox(8)
+
 	for entry in PortraitCatalog.get_all_portraits():
 		var pid := String(entry["id"])
 		var is_selected := (pid == _selected_portrait_id)
+		var portrait_name := PortraitCatalog.get_portrait_name(pid)
 
-		var chip := PanelContainer.new()
-		var border := ThemeManager.COLOR_STATUS_WARN if is_selected else ThemeManager.COLOR_UI_BORDER
-		var bg := ThemeManager.COLOR_TABLE_FELT_DEEP if is_selected else ThemeManager.COLOR_UI_BASE
-		var style := ThemeManager.create_badge_stylebox(bg, border)
-		style.set_border_width_all(2 if is_selected else 1)
-		chip.add_theme_stylebox_override("panel", style)
+		var chip := Button.new()
+		chip.toggle_mode = true
+		chip.button_pressed = is_selected
+		chip.focus_mode = Control.FOCUS_ALL
+		chip.custom_minimum_size = Vector2(114, 44)
 		chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		chip.tooltip_text = portrait_name
+		chip.add_theme_stylebox_override("normal", ThemeManager.create_portrait_button_stylebox(false, false))
+		chip.add_theme_stylebox_override("hover", ThemeManager.create_portrait_button_stylebox(false, true))
+		chip.add_theme_stylebox_override("pressed", ThemeManager.create_portrait_button_stylebox(true, false))
+		chip.add_theme_stylebox_override("hover_pressed", ThemeManager.create_portrait_button_stylebox(true, true))
+		chip.add_theme_stylebox_override("focus", focus_style)
+
+		var content_margin := MarginContainer.new()
+		content_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		content_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content_margin.add_theme_constant_override("margin_left", 6)
+		content_margin.add_theme_constant_override("margin_top", 4)
+		content_margin.add_theme_constant_override("margin_right", 8)
+		content_margin.add_theme_constant_override("margin_bottom", 4)
+		chip.add_child(content_margin)
 
 		var hbox := HBoxContainer.new()
 		hbox.add_theme_constant_override("separation", 6)
+		hbox.alignment = BoxContainer.ALIGNMENT_BEGIN
 		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.add_child(hbox)
+		content_margin.add_child(hbox)
 
 		var frame := PanelContainer.new()
+		frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tex := TextureRect.new()
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		frame.add_child(tex)
-		PortraitCatalog.style_portrait_frame(frame, tex, pid, 32, is_selected)
+		PortraitCatalog.style_portrait_frame(frame, tex, pid, 30, is_selected)
 		hbox.add_child(frame)
 
 		var name_lbl := Label.new()
-		name_lbl.text = PortraitCatalog.get_portrait_name(pid)
+		name_lbl.text = portrait_name
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_lbl.add_theme_font_size_override("font_size", 12)
@@ -399,17 +509,21 @@ func _rebuild_portrait_selector() -> void:
 		)
 		hbox.add_child(name_lbl)
 
-		chip.gui_input.connect(func(event: InputEvent) -> void:
-			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-				_on_portrait_selected(pid)
+		chip.pressed.connect(func() -> void:
+			_on_portrait_selected(pid)
 		)
 		_portrait_selector_row.add_child(chip)
+		if is_selected:
+			selected_button = chip
+
+	if refocus_selected and selected_button != null and _settings_modal_overlay.visible:
+		selected_button.grab_focus()
 
 
 func _on_portrait_selected(portrait_id: String) -> void:
 	_selected_portrait_id = PortraitCatalog.set_player_portrait_id(portrait_id)
 	AudioManager.play_tile_select()
-	_rebuild_portrait_selector()
+	_rebuild_portrait_selector(true)
 
 
 func _on_launch_table_pressed() -> void:

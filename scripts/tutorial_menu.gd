@@ -22,6 +22,13 @@ const TUTORIAL_PLAYER_SCENE_PATH := "res://scenes/tutorial_player.tscn"
 @onready var _advanced_tier_heading: Label = %AdvancedTierHeading
 @onready var _advanced_grid: GridContainer = %AdvancedGrid
 
+@onready var _reset_confirm_overlay: Control = %ResetConfirmOverlay
+@onready var _reset_confirm_backdrop: ColorRect = %ResetConfirmBackdrop
+@onready var _reset_confirm_title_label: Label = %ResetConfirmTitleLabel
+@onready var _reset_confirm_body_label: Label = %ResetConfirmBodyLabel
+@onready var _reset_cancel_button: Button = %ResetCancelButton
+@onready var _reset_confirm_button: Button = %ResetConfirmButton
+
 var _bridge: RefCounted = null
 var _basic_tutorials: Array = []
 var _advanced_tutorials: Array = []
@@ -47,6 +54,8 @@ func _apply_static_styles() -> void:
 		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_PANEL, ThemeManager.COLOR_STATUS_WARN)
 	)
 	_fallback_banner_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+	_reset_confirm_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+	_reset_confirm_body_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_PRIMARY)
 
 
 func _connect_signals() -> void:
@@ -60,6 +69,9 @@ func _connect_signals() -> void:
 	)
 	_colorblind_toggle.toggled.connect(func(enabled: bool) -> void: ThemeManager.set_colorblind_mode(enabled))
 	_reset_progress_button.pressed.connect(_on_reset_progress_pressed)
+	_reset_confirm_backdrop.gui_input.connect(_on_reset_backdrop_gui_input)
+	_reset_cancel_button.pressed.connect(_on_reset_cancel_pressed)
+	_reset_confirm_button.pressed.connect(_on_reset_confirm_pressed)
 
 	ThemeManager.theme_changed.connect(func(_enabled: bool) -> void:
 		_sync_controls()
@@ -122,6 +134,12 @@ func _refresh_all() -> void:
 	_overall_progress_label.text = tr("TUTORIAL_PROGRESS_BADGE") % [completed, total]
 	_overall_progress_bar.max_value = float(maxi(total, 1))
 	_overall_progress_bar.value = float(completed)
+	_reset_progress_button.disabled = completed == 0
+
+	_reset_confirm_title_label.text = tr("TUTORIAL_RESET_CONFIRM_TITLE")
+	_reset_confirm_body_label.text = tr("TUTORIAL_RESET_CONFIRM_BODY")
+	_reset_cancel_button.text = tr("ACTION_CANCEL")
+	_reset_confirm_button.text = tr("TUTORIAL_RESET_CONFIRM_ACTION")
 
 	if _fallback_banner_panel.visible:
 		_fallback_banner_label.text = tr("CORE_FALLBACK_HINT")
@@ -237,7 +255,36 @@ func _build_tutorial_card(desc: Dictionary, is_advanced: bool) -> Control:
 	return card
 
 
+func _input(event: InputEvent) -> void:
+	if not _reset_confirm_overlay.visible:
+		return
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
+		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
+			_on_reset_cancel_pressed()
+			get_viewport().set_input_as_handled()
+
+
 func _on_reset_progress_pressed() -> void:
+	if _reset_progress_button.disabled:
+		return
 	AudioManager.play_tile_select()
+	_reset_confirm_overlay.visible = true
+	_reset_cancel_button.grab_focus()
+
+
+func _on_reset_backdrop_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_on_reset_cancel_pressed()
+
+
+func _on_reset_cancel_pressed() -> void:
+	AudioManager.play_tile_select()
+	_reset_confirm_overlay.visible = false
+
+
+func _on_reset_confirm_pressed() -> void:
+	AudioManager.play_tile_select()
+	_reset_confirm_overlay.visible = false
 	TutorialProgressStore.reset_all()
 	_refresh_all()

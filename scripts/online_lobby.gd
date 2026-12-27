@@ -15,13 +15,6 @@ const RANKED_LADDERS_ORDER: PackedStringArray = [
 	"okey101_partnership",
 ]
 
-const SEAT_PORTRAIT_FALLBACKS := {
-	"south": "avatar_amber",
-	"east": "avatar_cobalt",
-	"north": "avatar_crimson",
-	"west": "avatar_emerald",
-}
-
 @onready var _back_main_button: Button = %BackMainButton
 @onready var _profile_portrait_frame: PanelContainer = %ProfilePortraitFrame
 @onready var _profile_portrait_tex: TextureRect = %ProfilePortraitTex
@@ -95,6 +88,7 @@ const SEAT_PORTRAIT_FALLBACKS := {
 @onready var _filter_variant_option: OptionButton = %FilterVariantOption
 @onready var _filter_mode_option: OptionButton = %FilterModeOption
 @onready var _filter_search_input: LineEdit = %FilterSearchInput
+@onready var _filter_search_clear_button: Button = %FilterSearchClearButton
 @onready var _filter_hide_full_check: CheckBox = %FilterHideFullCheck
 @onready var _filter_hide_password_check: CheckBox = %FilterHidePasswordCheck
 @onready var _tables_list_vbox: VBoxContainer = %TablesListVBox
@@ -150,6 +144,7 @@ var _active_lobby_tab: String = "ranked"
 var _selected_ranked_ladder: String = "classic_solo"
 var _selected_queue_duo: bool = false
 var _account_id_copied: bool = false
+var _account_id_copy_token: int = 0
 var _ranked_eligibility: Dictionary = {}
 var _ranked_ratings: Dictionary = {}
 var _ranked_queue_state: Dictionary = {"status": "idle"}
@@ -167,6 +162,8 @@ var _ach_filter: String = "all"
 var _cached_tables: Array = []
 var _pending_password_table_id: String = ""
 var _room_code_copied: bool = false
+var _room_code_copy_token: int = 0
+var _search_debounce_timer: Timer = null
 
 
 func _ready() -> void:
@@ -177,6 +174,12 @@ func _ready() -> void:
 	_ranked_eligibility = OnlineClient.get_ranked_eligibility()
 	_ranked_ratings = OnlineClient.get_ranked_ratings()
 	_ranked_queue_state = OnlineClient.get_ranked_queue_state()
+
+	_search_debounce_timer = Timer.new()
+	_search_debounce_timer.one_shot = true
+	_search_debounce_timer.wait_time = 0.30
+	_search_debounce_timer.timeout.connect(_request_table_list)
+	add_child(_search_debounce_timer)
 
 	_apply_static_styles()
 	_connect_ui_signals()
@@ -201,6 +204,16 @@ func _ready() -> void:
 		_set_lobby_tab("ranked")
 		_request_ranked_data()
 		_request_table_list()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if _password_overlay.visible:
+			_close_password_overlay()
+			get_viewport().set_input_as_handled()
+		elif _achievements_overlay.visible:
+			_close_achievements_overlay()
+			get_viewport().set_input_as_handled()
 
 
 func _apply_static_styles() -> void:
@@ -246,10 +259,8 @@ func _connect_ui_signals() -> void:
 	_lang_tr_button.pressed.connect(func() -> void: I18nManager.set_locale("tr"))
 	_lang_en_button.pressed.connect(func() -> void: I18nManager.set_locale("en"))
 	_achievements_drawer_button.pressed.connect(_open_achievements_drawer)
-	_close_achievements_button.pressed.connect(func() -> void:
-		AudioManager.play_tile_select()
-		_achievements_overlay.visible = false
-	)
+	_close_achievements_button.pressed.connect(_close_achievements_overlay)
+	_achievements_overlay.gui_input.connect(_on_achievements_overlay_gui_input)
 	_switch_server_button.pressed.connect(func() -> void:
 		AudioManager.play_tile_select()
 		OnlineClient.disconnect_from_server(true)
@@ -320,7 +331,24 @@ func _connect_ui_signals() -> void:
 	_filter_mode_option.item_selected.connect(func(_i: int) -> void: _request_table_list())
 	_filter_hide_full_check.toggled.connect(func(_b: bool) -> void: _request_table_list())
 	_filter_hide_password_check.toggled.connect(func(_b: bool) -> void: _request_table_list())
-	_filter_search_input.text_submitted.connect(func(_t: String) -> void: _request_table_list())
+	_filter_search_input.text_changed.connect(func(new_text: String) -> void:
+		_filter_search_clear_button.visible = not new_text.is_empty()
+		if _search_debounce_timer != null:
+			_search_debounce_timer.start()
+	)
+	_filter_search_input.text_submitted.connect(func(_t: String) -> void:
+		if _search_debounce_timer != null:
+			_search_debounce_timer.stop()
+		_request_table_list()
+	)
+	_filter_search_clear_button.pressed.connect(func() -> void:
+		AudioManager.play_tile_select()
+		_filter_search_input.text = ""
+		_filter_search_clear_button.visible = false
+		if _search_debounce_timer != null:
+			_search_debounce_timer.stop()
+		_request_table_list()
+	)
 
 	_join_by_code_button.pressed.connect(_on_join_by_code_pressed)
 	_join_room_code_input.text_submitted.connect(func(_t: String) -> void: _on_join_by_code_pressed())
@@ -382,10 +410,8 @@ func _connect_ui_signals() -> void:
 	_ach_filter_online_button.pressed.connect(func() -> void: _set_ach_filter("online"))
 	_ach_filter_local_button.pressed.connect(func() -> void: _set_ach_filter("local"))
 
-	_password_cancel_button.pressed.connect(func() -> void:
-		_pending_password_table_id = ""
-		_password_overlay.visible = false
-	)
+	_password_cancel_button.pressed.connect(_close_password_overlay)
+	_password_overlay.gui_input.connect(_on_password_overlay_gui_input)
 	_password_confirm_button.pressed.connect(_on_password_join_confirmed)
 	_password_modal_input.text_submitted.connect(func(_t: String) -> void: _on_password_join_confirmed())
 
@@ -498,6 +524,8 @@ func _refresh_all_texts() -> void:
 	_browser_title_label.text = tr("ONLINE_BROWSER_TITLE")
 	_refresh_tables_button.text = tr("ONLINE_REFRESH_BTN")
 	_filter_search_input.placeholder_text = tr("ONLINE_SEARCH_PH")
+	_filter_search_clear_button.tooltip_text = tr("ONLINE_SEARCH_CLEAR_TIP")
+	_filter_search_clear_button.visible = not _filter_search_input.text.is_empty()
 	_filter_hide_full_check.text = tr("ONLINE_FILTER_HIDE_FULL")
 	_filter_hide_password_check.text = tr("ONLINE_FILTER_HIDE_PW")
 
@@ -845,8 +873,16 @@ func _on_copy_account_id_pressed() -> void:
 		return
 	DisplayServer.clipboard_set(acc_id)
 	_account_id_copied = true
+	_account_id_copy_token += 1
+	var token := _account_id_copy_token
 	_copy_account_id_button.text = tr("ONLINE_COPIED_BTN")
 	AudioManager.play_tile_select()
+	get_tree().create_timer(2.0).timeout.connect(func() -> void:
+		if not is_instance_valid(self) or _account_id_copy_token != token:
+			return
+		_account_id_copied = false
+		_copy_account_id_button.text = tr("RANKED_COPY_ID_BTN")
+	)
 
 
 func _on_join_ranked_queue_pressed() -> void:
@@ -1281,14 +1317,32 @@ func _show_waiting_room(table_snap: Dictionary) -> void:
 	for child in _waiting_seats_grid.get_children():
 		child.queue_free()
 
+	var player_pid := PortraitCatalog.get_player_portrait_id()
+	var your_seat := OnlineClient.get_your_seat().to_lower()
+	var table_id := String(table_snap.get("table_id", table_snap.get("room_code", "")))
+	var seed_val := table_id.hash()
+	var seat_overrides: Dictionary = {}
+	if not your_seat.is_empty():
+		seat_overrides[your_seat] = player_pid
+	var preferred_south := (
+		player_pid
+		if (your_seat.is_empty() or your_seat == "south")
+		else PortraitCatalog.get_next_portrait_id(player_pid, 1 + (abs(seed_val) % 7))
+	)
+	var seat_portraits := PortraitCatalog.assign_seat_portraits(preferred_south, seat_overrides, seed_val)
+
 	var seats: Array = table_snap.get("seats", [])
 	for seat_entry in seats:
 		if not (seat_entry is Dictionary):
 			continue
-		_waiting_seats_grid.add_child(_build_waiting_seat_card(seat_entry, host_id))
+		_waiting_seats_grid.add_child(_build_waiting_seat_card(seat_entry, host_id, seat_portraits))
 
 
-func _build_waiting_seat_card(seat_entry: Dictionary, host_account_id: String) -> Control:
+func _build_waiting_seat_card(
+	seat_entry: Dictionary,
+	host_account_id: String,
+	seat_portraits: Dictionary
+) -> Control:
 	var seat_id := String(seat_entry.get("seat", "south")).to_lower()
 	var occupant: Dictionary = seat_entry.get("occupant", {})
 	var occ_type := String(occupant.get("type", "empty"))
@@ -1310,7 +1364,11 @@ func _build_waiting_seat_card(seat_entry: Dictionary, host_account_id: String) -
 	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var portrait_tex := TextureRect.new()
 	portrait_frame.add_child(portrait_tex)
-	var pid := PortraitCatalog.get_player_portrait_id() if is_me else String(SEAT_PORTRAIT_FALLBACKS.get(seat_id, "avatar_slate"))
+	var pid := PortraitCatalog.normalize_portrait_id(
+		PortraitCatalog.get_player_portrait_id()
+		if is_me
+		else String(seat_portraits.get(seat_id, PortraitCatalog.DEFAULT_PORTRAIT_ID))
+	)
 	PortraitCatalog.style_portrait_frame(portrait_frame, portrait_tex, pid, 46, is_me)
 	hbox.add_child(portrait_frame)
 
@@ -1380,14 +1438,43 @@ func _on_copy_room_code_pressed() -> void:
 		return
 	DisplayServer.clipboard_set(code)
 	_room_code_copied = true
+	_room_code_copy_token += 1
+	var token := _room_code_copy_token
 	_copy_room_code_button.text = tr("ONLINE_COPIED_BTN")
 	AudioManager.play_tile_select()
+	get_tree().create_timer(2.0).timeout.connect(func() -> void:
+		if not is_instance_valid(self) or _room_code_copy_token != token:
+			return
+		_room_code_copied = false
+		_copy_room_code_button.text = tr("ONLINE_COPY_BTN")
+	)
 
 
 func _open_achievements_drawer() -> void:
 	AudioManager.play_tile_select()
 	_achievements_overlay.visible = true
 	_rebuild_achievements_list()
+
+
+func _close_achievements_overlay() -> void:
+	AudioManager.play_tile_select()
+	_achievements_overlay.visible = false
+
+
+func _close_password_overlay() -> void:
+	AudioManager.play_tile_select()
+	_pending_password_table_id = ""
+	_password_overlay.visible = false
+
+
+func _on_achievements_overlay_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_close_achievements_overlay()
+
+
+func _on_password_overlay_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_close_password_overlay()
 
 
 func _set_ach_filter(filter_id: String) -> void:

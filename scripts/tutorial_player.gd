@@ -206,6 +206,7 @@ func _connect_signals() -> void:
 		_refresh_feedback_text()
 		_render_state()
 	)
+	ShortcutManager.shortcut_hints_changed.connect(_on_shortcut_hints_changed)
 
 
 func _initialize_bridge() -> void:
@@ -232,12 +233,17 @@ func _sync_controls() -> void:
 	_colorblind_toggle.set_pressed_no_signal(ThemeManager.is_colorblind_mode())
 
 
+func _on_shortcut_hints_changed(_visible: bool) -> void:
+	_refresh_localized_chrome()
+	_render_state()
+
+
 func _refresh_localized_chrome() -> void:
 	_back_to_list_button.text = "← %s" % tr("TUTORIAL_BACK_TO_LIST")
 	_colorblind_toggle.text = tr("SETTING_COLORBLIND_SHORT")
 	_lang_toggle_button.text = I18nManager.get_locale().to_upper()
 	_reset_button.text = tr("ACTION_RESET")
-	_tutorial_hint_button.text = tr("ACTION_HINT")
+	ShortcutManager.apply_shortcut_badge(_tutorial_hint_button, tr("ACTION_HINT"), "H")
 
 	_north_seat_name_label.text = tr("SEAT_NORTH")
 	_west_seat_name_label.text = tr("SEAT_WEST")
@@ -247,16 +253,16 @@ func _refresh_localized_chrome() -> void:
 	_table_melds_header_label.text = tr("TABLE_101_MELDS_HEADER")
 	_table_melds_empty_label.text = tr("TABLE_101_MELDS_EMPTY")
 
-	_draw_stock_button.text = tr("ACTION_DRAW_STOCK")
-	_draw_discard_button.text = tr("ACTION_DRAW_DISCARD")
-	_discard_button.text = tr("ACTION_DISCARD")
-	_declare_indicator_button.text = tr("ACTION_DECLARE_INDICATOR")
-	_finish_classic_button.text = tr("ACTION_FINISH_ROUND")
-	_open_series_button.text = tr("ACTION_OPEN_SERIES")
-	_open_pairs_button.text = tr("ACTION_OPEN_PAIRS")
-	_lay_off_button.text = tr("ACTION_LAY_OFF")
-	_sort_runs_button.text = tr("ACTION_SORT_RUNS")
-	_sort_sets_button.text = tr("ACTION_SORT_SETS")
+	ShortcutManager.apply_shortcut_badge(_draw_stock_button, tr("ACTION_DRAW_STOCK"), "D")
+	ShortcutManager.apply_shortcut_badge(_draw_discard_button, tr("ACTION_DRAW_DISCARD"), "Shift+D")
+	ShortcutManager.apply_shortcut_badge(_discard_button, tr("ACTION_DISCARD"), "Space")
+	ShortcutManager.apply_shortcut_badge(_declare_indicator_button, tr("ACTION_DECLARE_INDICATOR"), "G")
+	ShortcutManager.apply_shortcut_badge(_finish_classic_button, tr("ACTION_FINISH_ROUND"), "F")
+	ShortcutManager.apply_shortcut_badge(_open_series_button, tr("ACTION_OPEN_SERIES"), "O")
+	ShortcutManager.apply_shortcut_badge(_open_pairs_button, tr("ACTION_OPEN_PAIRS"), "P")
+	ShortcutManager.apply_shortcut_badge(_lay_off_button, tr("ACTION_LAY_OFF"), "L")
+	ShortcutManager.apply_shortcut_badge(_sort_runs_button, tr("ACTION_SORT_RUNS"), "S")
+	ShortcutManager.apply_shortcut_badge(_sort_sets_button, tr("ACTION_SORT_SETS"), "C")
 
 
 func _start_tutorial(tutorial_id: String) -> void:
@@ -333,6 +339,8 @@ func _render_state() -> void:
 	var slots_rows: Array = table.get("rack_slots", [])
 	var risky_ids: Array = table.get("risky_tile_ids", [])
 	var finish_ids: Array = table.get("legal_finish_tile_ids", [])
+	_rack_view.set_okey_face(table.get("okey_face", {}))
+	_rack_view.set_highlight_101_groups(is_101)
 	_rack_view.update_from_snapshot(dims, slots_rows, risky_ids, finish_ids, -1)
 
 	# Apply spotlight tile highlighting on the rack & focus target tile if applicable
@@ -377,7 +385,8 @@ func _render_indicator_and_stock(table: Dictionary) -> void:
 	_real_okey_info_label.text = "%s: %s" % [tr("CORE_DEAL_OKEY_LABEL"), _format_face(okey)]
 
 	var stock_remaining := int(table.get("stock_remaining", 0))
-	_stock_button.text = "%s\n%d %s" % [tr("TABLE_STOCK_LABEL"), stock_remaining, tr("CORE_TILES_UNIT")]
+	var base_stock := "%s\n%d %s" % [tr("TABLE_STOCK_LABEL"), stock_remaining, tr("CORE_TILES_UNIT")]
+	ShortcutManager.apply_shortcut_badge(_stock_button, base_stock, "D")
 	_stock_button.disabled = not bool(table.get("can_draw_from_stock", false))
 
 
@@ -439,8 +448,9 @@ func _render_seats(table: Dictionary, is_101: bool, is_partnership: bool) -> voi
 		(east.get("discard_pile", []) as Array).size(),
 		"—"
 	)
+	var west_title := ShortcutManager.format_button_label(tr("DISCARD_PILE_LABEL"), "Shift+D") if can_draw_discard else tr("DISCARD_PILE_LABEL")
 	_west_discard_zone.set_zone_state(
-		tr("DISCARD_PILE_LABEL"),
+		west_title,
 		west.get("top_discard", null),
 		(west.get("discard_pile", []) as Array).size(),
 		"—",
@@ -590,6 +600,86 @@ func _update_action_button_states() -> void:
 		_open_pairs_button.disabled = not is_discard_phase
 		var targets_map: Dictionary = table.get("playable_targets_by_tile", {})
 		_lay_off_button.disabled = not (is_discard_phase and not targets_map.is_empty())
+
+
+# -----------------------------------------------------------------------------
+# Keyboard shortcut handling (matching game_table.gd)
+# -----------------------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo:
+		return
+	if key_event.ctrl_pressed or key_event.alt_pressed or key_event.meta_pressed:
+		return
+
+	# Win celebration overlay active: let WinCelebration handle Esc / Space / buttons.
+	if _win_celebration.visible:
+		return
+
+	var completed := bool(_state.get("progress", {}).get("completed", false))
+
+	match key_event.keycode:
+		KEY_LEFT:
+			if key_event.shift_pressed:
+				_rack_view.shift_focused_tile(-1)
+			else:
+				_rack_view.move_focus(-1)
+			get_viewport().set_input_as_handled()
+		KEY_RIGHT:
+			if key_event.shift_pressed:
+				_rack_view.shift_focused_tile(1)
+			else:
+				_rack_view.move_focus(1)
+			get_viewport().set_input_as_handled()
+		KEY_UP, KEY_DOWN:
+			_rack_view.toggle_focus_row()
+			get_viewport().set_input_as_handled()
+		KEY_D:
+			if not completed:
+				if key_event.shift_pressed:
+					_on_draw_discard_pressed()
+				else:
+					_on_draw_stock_pressed()
+			get_viewport().set_input_as_handled()
+		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+			if not completed:
+				_on_discard_focused_pressed()
+			get_viewport().set_input_as_handled()
+		KEY_S:
+			if not _sort_runs_button.disabled:
+				_on_sort_runs_pressed()
+			get_viewport().set_input_as_handled()
+		KEY_C:
+			if not _sort_sets_button.disabled:
+				_on_sort_sets_pressed()
+			get_viewport().set_input_as_handled()
+		KEY_H:
+			if not _tutorial_hint_button.disabled:
+				_on_tutorial_hint_pressed()
+			get_viewport().set_input_as_handled()
+		KEY_G:
+			if _declare_indicator_button.visible and not _declare_indicator_button.disabled:
+				_on_declare_indicator_pressed()
+				get_viewport().set_input_as_handled()
+		KEY_F:
+			if _finish_classic_button.visible and not _finish_classic_button.disabled:
+				_on_finish_classic_pressed()
+				get_viewport().set_input_as_handled()
+		KEY_O:
+			if _open_series_button.visible and not _open_series_button.disabled:
+				_on_open_series_pressed()
+				get_viewport().set_input_as_handled()
+		KEY_P:
+			if _open_pairs_button.visible and not _open_pairs_button.disabled:
+				_on_open_pairs_pressed()
+				get_viewport().set_input_as_handled()
+		KEY_L:
+			if _lay_off_button.visible and not _lay_off_button.disabled:
+				_on_lay_off_pressed()
+				get_viewport().set_input_as_handled()
 
 
 # -----------------------------------------------------------------------------

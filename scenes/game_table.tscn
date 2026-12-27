@@ -59,18 +59,42 @@ text = "← Menü"
 
 [node name="TableModeLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.85
 theme_override_font_sizes/font_size = 14
 text = "Klasik Okey • Tekli"
+text_overrun_behavior = 3
 
 [node name="TurnStatusLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 0)
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.15
 theme_override_font_sizes/font_size = 13
 text = "Sıra: Güney"
 text_overrun_behavior = 3
+
+[node name="OnlineTimerBadge" type="PanelContainer" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="OnlineTimerLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox/OnlineTimerBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "⏱ 30s"
+
+[node name="OnlinePingLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "42 ms"
 
 [node name="HideHandButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
@@ -78,42 +102,15 @@ visible = false
 layout_mode = 2
 text = "Elimi Gizle"
 
-[node name="GuardModeLabel" type="Label" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-text = "101 Koruması:"
-
-[node name="GuardModeOption" type="OptionButton" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="AudioMuteButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-toggle_mode = true
-text = "Ses Açık"
-
-[node name="ShortcutHintsToggle" type="CheckButton" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-button_pressed = true
-text = "Tuş İpuçları"
-
-[node name="ColorblindToggle" type="CheckButton" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Renk Körlüğü"
-
-[node name="LangToggleButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "TR / EN"
-
 [node name="NewRoundButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Yeni El"
+
+[node name="TableSettingsButton" type="Button" parent="RootMargin/RootVBox/TopBarPanel/TopBarHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Ayarlar"
 
 [node name="ReconnectBannerPanel" type="PanelContainer" parent="RootMargin/RootVBox"]
 unique_name_in_owner = true
@@ -567,10 +564,11 @@ compact_layout = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="ActionBarHBox" type="HBoxContainer" parent="RootMargin/RootVBox/PlayerZoneVBox"]
+[node name="ActionBarHBox" type="HFlowContainer" parent="RootMargin/RootVBox/PlayerZoneVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 4
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
 
 [node name="DrawStockButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
 unique_name_in_owner = true
@@ -597,6 +595,7 @@ text = "Gösterge"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 text = "Bitir"
 
 [node name="OpenSeriesButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/ActionBarHBox"]
@@ -727,6 +726,191 @@ horizontal_alignment = 2
 theme_override_font_sizes/font_size = 13
 text = ""
 
+[node name="QuickChatToggleButton" type="Button" parent="RootMargin/RootVBox/PlayerZoneVBox/SouthFooterHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+toggle_mode = true
+text = "Kalıp Sohbet [T]"
+
+[node name="QuickChatPanel" parent="." instance=ExtResource("8_quick_chat_panel")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -344.0
+offset_top = -48.0
+offset_right = -16.0
+offset_bottom = -48.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="TableSettingsOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TableSettingsShade" type="ColorRect" parent="TableSettingsOverlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0666667, 0.0823529, 0.65)
+
+[node name="TableSettingsCenter" type="CenterContainer" parent="TableSettingsOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TableSettingsPanel" type="PanelContainer" parent="TableSettingsOverlay/TableSettingsCenter"]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+mouse_filter = 0
+
+[node name="TableSettingsVBox" type="VBoxContainer" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TableSettingsHeaderHBox" type="HBoxContainer" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TableSettingsTitleLabel" type="Label" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox/TableSettingsHeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Masa Ayarları"
+
+[node name="TableSettingsCloseButton" type="Button" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox/TableSettingsHeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kapat [Esc]"
+
+[node name="TableSettingsSep" type="HSeparator" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox"]
+layout_mode = 2
+
+[node name="GuardModeRow" type="HBoxContainer" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GuardModeLabel" type="Label" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox/GuardModeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "101 Koruması:"
+
+[node name="GuardModeOption" type="OptionButton" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox/GuardModeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AudioMuteButton" type="Button" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+text = "Ses Açık"
+
+[node name="ShortcutHintsToggle" type="CheckButton" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Tuş İpuçları"
+
+[node name="ColorblindToggle" type="CheckButton" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Renk Körlüğü"
+
+[node name="LangToggleButton" type="Button" parent="TableSettingsOverlay/TableSettingsCenter/TableSettingsPanel/TableSettingsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TR / EN"
+
+[node name="ConfirmModalBackdrop" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ConfirmModalShade" type="ColorRect" parent="ConfirmModalBackdrop"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0666667, 0.0823529, 0.78)
+
+[node name="ConfirmModalCenter" type="CenterContainer" parent="ConfirmModalBackdrop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ConfirmModalPanel" type="PanelContainer" parent="ConfirmModalBackdrop/ConfirmModalCenter"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+mouse_filter = 0
+
+[node name="ConfirmVBox" type="VBoxContainer" parent="ConfirmModalBackdrop/ConfirmModalCenter/ConfirmModalPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ConfirmModalTitleLabel" type="Label" parent="ConfirmModalBackdrop/ConfirmModalCenter/ConfirmModalPanel/ConfirmVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Masadan Ayrıl?"
+
+[node name="ConfirmModalBodyLabel" type="Label" parent="ConfirmModalBackdrop/ConfirmModalCenter/ConfirmModalPanel/ConfirmVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 14
+text = "Devam eden el sonlandırılacak ve ana menüye dönülecek."
+
+[node name="ConfirmButtonsHBox" type="HBoxContainer" parent="ConfirmModalBackdrop/ConfirmModalCenter/ConfirmModalPanel/ConfirmVBox"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 10
+
+[node name="ConfirmCancelButton" type="Button" parent="ConfirmModalBackdrop/ConfirmModalCenter/ConfirmModalPanel/ConfirmVBox/ConfirmButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "İptal Et"
+
+[node name="ConfirmActionButton" type="Button" parent="ConfirmModalBackdrop/ConfirmModalCenter/ConfirmModalPanel/ConfirmVBox/ConfirmButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Masadan Ayrıl"
+
 [node name="GuardModalBackdrop" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -794,6 +978,7 @@ text = "İptal Et"
 [node name="GuardForceDiscardButton" type="Button" parent="GuardModalBackdrop/ModalCenter/GuardModalPanel/GuardVBox/GuardButtonsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"DangerButton"
 text = "Yine de At (+101)"
 
 [node name="ShortcutsOverlay" parent="." instance=ExtResource("5_shortcuts_overlay")]
@@ -804,22 +989,6 @@ unique_name_in_owner = true
 
 [node name="WinCelebration" parent="." instance=ExtResource("7_win_celebration")]
 unique_name_in_owner = true
-
-[node name="QuickChatPanel" parent="." instance=ExtResource("8_quick_chat_panel")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -336.0
-offset_top = -360.0
-offset_right = -18.0
-offset_bottom = -58.0
-grow_horizontal = 0
-grow_vertical = 0
 
 [node name="AchievementToastPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
