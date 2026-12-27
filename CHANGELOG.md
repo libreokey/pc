@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.2](https://github.com/libreokey/pc/compare/v0.1.1...v0.1.2) (2026-12-27)
+
+
+### Features
+
+* **ui:** polish PC theme, main menu, game table, rack UX, tutorials, and online lobby ([1d24a98](https://github.com/libreokey/pc/commit/1d24a9839d9d937173884d0865258e1712f902b3))
+* **ui:** polish PC theme, main menu, game table, rack UX, tutorials, and online lobby ([6cbb987](https://github.com/libreokey/pc/commit/6cbb9877b9fcffb352315f2edb636b6c2d4e8d07))
+
+
+### Bug Fixes
+
+* allow finishing Classic Okey round via discard, drag, double-click, or Finish button ([619ffbd](https://github.com/libreokey/pc/commit/619ffbd7a65e80a4134a25dbfa262d97adc8cd81))
+* allow finishing Classic Okey round via discard, drag, double-click, or Finish button ([40bedde](https://github.com/libreokey/pc/commit/40beddef0e9f0e67bfa6c03aad60ca2d9ad1dc63))
+* show round-lost state instead of congrats when opponent wins ([7decff2](https://github.com/libreokey/pc/commit/7decff2b1cd9dbb949bd44f30e36a32f2670e3f7))
+* show round-lost state instead of congrats when opponent wins ([14b61c0](https://github.com/libreokey/pc/commit/14b61c047ed97b9c1710ea131edaa163800462e8))
+
 ## [0.1.1](https://github.com/libreokey/pc/compare/v0.1.0...v0.1.1) (2026-12-12)
 
 
