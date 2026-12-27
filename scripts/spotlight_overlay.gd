@@ -21,6 +21,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process(false)
 	_build_callout_badge()
+	ThemeManager.reduced_motion_changed.connect(_on_reduced_motion_changed)
+	resized.connect(_on_resized)
 
 
 func _build_callout_badge() -> void:
@@ -54,7 +56,7 @@ func set_spotlight(target_global_rect: Rect2, cta_text: String) -> void:
 	_target_global_rect = target_global_rect
 	_cta_text = cta_text.strip_edges()
 	visible = true
-	set_process(true)
+	set_process(not ThemeManager.is_reduced_motion())
 	_update_callout_badge()
 	queue_redraw()
 
@@ -70,8 +72,24 @@ func clear_spotlight() -> void:
 	queue_redraw()
 
 
-func _process(delta: float) -> void:
+func _on_reduced_motion_changed(enabled: bool) -> void:
 	if not _active:
+		set_process(false)
+		return
+	set_process(not enabled)
+	_update_callout_badge()
+	queue_redraw()
+
+
+func _on_resized() -> void:
+	if _active:
+		_update_callout_badge()
+		queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if not _active or ThemeManager.is_reduced_motion():
+		set_process(false)
 		return
 	_pulse_time += delta * 3.8
 	_update_callout_badge()
@@ -101,7 +119,7 @@ func _update_callout_badge() -> void:
 	_callout_panel.reset_size()
 
 	var badge_size := _callout_panel.get_combined_minimum_size()
-	var bob := sin(_pulse_time) * 3.0
+	var bob := 0.0 if ThemeManager.is_reduced_motion() else sin(_pulse_time) * 3.0
 	var target_x := cutout.position.x + (cutout.size.x - badge_size.x) * 0.5
 	target_x = clampf(target_x, 8.0, maxf(size.x - badge_size.x - 8.0, 8.0))
 
@@ -134,6 +152,12 @@ func _draw() -> void:
 		draw_rect(Rect2(0.0, cutout.position.y, cutout.position.x, cutout.size.y), DIM_COLOR, true)
 	if cutout.end.x < w:
 		draw_rect(Rect2(cutout.end.x, cutout.position.y, w - cutout.end.x, cutout.size.y), DIM_COLOR, true)
+
+	if ThemeManager.is_reduced_motion():
+		# Static, high-contrast crisp border ring without expanding/pulsing halo motion
+		draw_rect(cutout.grow(2.0), ThemeManager.COLOR_TILE_IVORY, false, 1.5)
+		draw_rect(cutout, RING_BASE_COLOR, false, 3.5)
+		return
 
 	# Animated pulsing halo + crisp ring around the target cutout
 	var pulse := 0.5 + 0.5 * sin(_pulse_time)

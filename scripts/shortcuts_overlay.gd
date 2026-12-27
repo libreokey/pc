@@ -3,6 +3,7 @@ extends Control
 
 signal closed()
 
+@onready var _backdrop: ColorRect = %Backdrop
 @onready var _title_label: Label = %ShortcutsTitleLabel
 @onready var _subtitle_label: Label = %ShortcutsSubtitleLabel
 @onready var _close_button: Button = %CloseShortcutsButton
@@ -12,6 +13,7 @@ signal closed()
 
 func _ready() -> void:
 	_subtitle_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
+	_backdrop.gui_input.connect(_on_backdrop_gui_input)
 	_close_button.pressed.connect(close_overlay)
 	_hints_toggle.toggled.connect(func(enabled: bool) -> void:
 		ShortcutManager.set_shortcut_hints_enabled(enabled)
@@ -54,6 +56,11 @@ func refresh_ui() -> void:
 
 	for entry in ShortcutManager.SHORTCUT_ENTRIES:
 		_list_vbox.add_child(_build_shortcut_row(String(entry["keys"]), tr(String(entry["desc_key"]))))
+
+
+func _on_backdrop_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		close_overlay()
 
 
 func _build_shortcut_row(key_text: String, desc_text: String) -> Control:

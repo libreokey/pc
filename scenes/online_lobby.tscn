@@ -116,6 +116,7 @@ text = "Sunucu Değiştir"
 [node name="SignOutButton" type="Button" parent="MarginContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderHBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"DangerButton"
 text = "Çıkış"
 
 [node name="LangTrButton" type="Button" parent="MarginContainer/RootVBox/ProfileHeaderPanel/ProfileHeaderHBox"]
@@ -385,6 +386,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
 text = "Dereceli Kuyruğa Katıl →"
 
 [node name="LeaveRankedQueueButton" type="Button" parent="MarginContainer/RootVBox/RankedViewHBox/RankedQueuePanel/RankedQueueScroll/RankedQueueVBox/QueueActionsRow"]
@@ -575,6 +577,13 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Masa veya kurucu ara..."
+
+[node name="FilterSearchClearButton" type="Button" parent="MarginContainer/RootVBox/LobbyColumnsHBox/BrowserPanel/BrowserVBox/FilterRow1"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+text = "✕"
 
 [node name="FilterRow2" type="HBoxContainer" parent="MarginContainer/RootVBox/LobbyColumnsHBox/BrowserPanel/BrowserVBox"]
 layout_mode = 2
@@ -775,6 +784,7 @@ placeholder_text = "Masa parolası (opsiyonel)"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 text = "Masa Kur →"
 
 [node name="WaitingRoomPanel" type="PanelContainer" parent="MarginContainer/RootVBox"]
@@ -852,12 +862,14 @@ text = ""
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 44)
 layout_mode = 2
+theme_type_variation = &"DangerButton"
 text = "Masadan Ayrıl"
 
 [node name="StartMatchButton" type="Button" parent="MarginContainer/RootVBox/WaitingRoomPanel/WaitingRoomVBox/WaitingFooterRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(190, 44)
 layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 text = "Maçı Başlat →"
 
 [node name="AchievementsOverlay" type="ColorRect" parent="."]
@@ -878,10 +890,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="AchievementsPanel" type="PanelContainer" parent="AchievementsOverlay/AchievementsCenter"]
 custom_minimum_size = Vector2(760, 560)
 layout_mode = 2
+mouse_filter = 0
 
 [node name="AchievementsVBox" type="VBoxContainer" parent="AchievementsOverlay/AchievementsCenter/AchievementsPanel"]
 layout_mode = 2
@@ -955,10 +969,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="PasswordPanel" type="PanelContainer" parent="PasswordOverlay/PasswordCenter"]
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
+mouse_filter = 0
 
 [node name="PasswordVBox" type="VBoxContainer" parent="PasswordOverlay/PasswordCenter/PasswordPanel"]
 layout_mode = 2
@@ -989,4 +1005,5 @@ text = "İptal"
 [node name="PasswordConfirmButton" type="Button" parent="PasswordOverlay/PasswordCenter/PasswordPanel/PasswordVBox/PasswordModalButtons"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 text = "Katıl"

@@ -482,3 +482,39 @@ LB_ROW_STATS_FMT,%d Galibiyet / %d Maç,%d Wins / %d Matches
 LB_NET_POINTS_LABEL,Net Puan,Net Pts
 LB_MMR_LABEL,MMR,MMR
 ONLINE_RANKED_BADGE,Çevrimiçi Dereceli,Online Ranked
+ACTION_SETTINGS,Ayarlar,Settings
+ACTION_DIAGNOSTICS,Hakkında / Tanı,About / Diagnostics
+SETTINGS_MODAL_TITLE,Ayarlar ve Erişilebilirlik,Settings & Accessibility
+DIAGNOSTICS_MODAL_TITLE,Çekirdek Motor ve Palet Tanısı,Core Engine & Palette Diagnostics
+TABLE_SETTINGS_TITLE,Masa Ayarları,Table Settings
+ONLINE_TURN_TIMER_FMT,⏱ %ds,⏱ %ds
+ONLINE_PING_FMT,%d ms,%d ms
+CONFIRM_LEAVE_TITLE,Masadan Ayrıl?,Leave Table?
+CONFIRM_LEAVE_BODY_OFFLINE,Devam eden el sonlandırılacak ve ana menüye dönülecek.,The current round will be ended and you will return to the main menu.
+CONFIRM_LEAVE_BODY_ONLINE,Aktif çevrimiçi masadan ayrılmak istediğinize emin misiniz?,Are you sure you want to leave the active online match?
+CONFIRM_LEAVE_ACTION,Masadan Ayrıl,Leave Table
+CONFIRM_NEW_ROUND_TITLE,Yeni El Başlat?,Start New Round?
+CONFIRM_NEW_ROUND_BODY,Mevcut el henüz bitmedi. Yeni taş dağıtmak istediğinize emin misiniz?,The current round is still in progress. Deal a fresh round anyway?
+CONFIRM_NEW_ROUND_ACTION,Yeni El Başlat,Deal New Round
+SHORTCUT_DESC_DECLARE_INDICATOR,Gösterge bildir (Klasik),Declare indicator (Classic)
+SHORTCUT_DESC_FINISH_ROUND,Eli bitir (Klasik),Finish round (Classic)
+SHORTCUT_DESC_OPEN_SERIES,101 Seri Aç,Open 101 Series
+SHORTCUT_DESC_OPEN_PAIRS,101 Çift Aç,Open 101 Pairs
+SHORTCUT_DESC_LAY_OFF,101 Masaya İşle,Lay off onto 101 meld
+SHORTCUT_DESC_QUICK_CHAT,Kalıp Sohbet aç / kapat (Çevrimiçi),Toggle Quick Chat (Online)
+TILE_NEW_BADGE,YENİ,NEW
+TILE_FALSE_OKEY_AS,Sahte Okey (= %s),False Okey (= %s)
+ACTION_OPEN_SERIES_PTS,Seri Aç (%d/%d),Open Series (%d/%d)
+ACTION_OPEN_SERIES_READY,Seri Aç (%d/%d ✓),Open Series (%d/%d ✓)
+ACTION_OPEN_PAIRS_COUNT,Çift Aç (%d/%d),Open Pairs (%d/%d)
+ACTION_OPEN_PAIRS_READY,Çift Aç (%d/%d ✓),Open Pairs (%d/%d ✓)
+OPPONENT_ACTION_DREW_STOCK,Yığından çekti,Drew from stock
+OPPONENT_ACTION_DREW_DISCARD,Yandan aldı,Picked discard
+OPPONENT_ACTION_OPENED_MELD,El açtı!,Opened melds!
+OPPONENT_ACTION_DISCARDED,Taş attı,Discarded
+TUTORIAL_RESET_CONFIRM_TITLE,Öğretici İlerlemesini Sıfırla?,Reset Tutorial Progress?
+TUTORIAL_RESET_CONFIRM_BODY,Tamamlanan tüm öğretici rozetleri temizlenecek. Devam etmek istiyor musunuz?,All completed tutorial badges will be cleared. Do you want to continue?
+TUTORIAL_RESET_CONFIRM_ACTION,Tümünü Sıfırla,Reset All
+ONLINE_PASSWORD_SHOW,Göster,Show
+ONLINE_PASSWORD_HIDE,Gizle,Hide
+ONLINE_SEARCH_CLEAR_TIP,Aramayı temizle,Clear search

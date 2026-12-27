@@ -38,14 +38,31 @@ const AI_DIFF_KEYS: Dictionary = {
 @onready var _back_to_menu_button: Button = %BackToMenuButton
 @onready var _table_mode_label: Label = %TableModeLabel
 @onready var _turn_status_label: Label = %TurnStatusLabel
+@onready var _online_timer_badge: PanelContainer = %OnlineTimerBadge
+@onready var _online_timer_label: Label = %OnlineTimerLabel
+@onready var _online_ping_label: Label = %OnlinePingLabel
 @onready var _hide_hand_button: Button = %HideHandButton
+@onready var _new_round_button: Button = %NewRoundButton
+@onready var _table_settings_button: Button = %TableSettingsButton
+
+@onready var _table_settings_overlay: Control = %TableSettingsOverlay
+@onready var _table_settings_shade: ColorRect = %TableSettingsShade
+@onready var _table_settings_title_label: Label = %TableSettingsTitleLabel
+@onready var _table_settings_close_button: Button = %TableSettingsCloseButton
+@onready var _guard_mode_row: HBoxContainer = %GuardModeRow
 @onready var _guard_mode_label: Label = %GuardModeLabel
 @onready var _guard_mode_option: OptionButton = %GuardModeOption
 @onready var _audio_mute_button: Button = %AudioMuteButton
 @onready var _shortcut_hints_toggle: CheckButton = %ShortcutHintsToggle
 @onready var _colorblind_toggle: CheckButton = %ColorblindToggle
 @onready var _lang_toggle_button: Button = %LangToggleButton
-@onready var _new_round_button: Button = %NewRoundButton
+
+@onready var _confirm_modal_backdrop: Control = %ConfirmModalBackdrop
+@onready var _confirm_modal_shade: ColorRect = %ConfirmModalShade
+@onready var _confirm_modal_title_label: Label = %ConfirmModalTitleLabel
+@onready var _confirm_modal_body_label: Label = %ConfirmModalBodyLabel
+@onready var _confirm_cancel_button: Button = %ConfirmCancelButton
+@onready var _confirm_action_button: Button = %ConfirmActionButton
 
 @onready var _felt_table_panel: PanelContainer = %FeltTablePanel
 @onready var _north_portrait_frame: PanelContainer = %NorthPortraitFrame
@@ -110,6 +127,7 @@ const AI_DIFF_KEYS: Dictionary = {
 @onready var _south_team_badge_label: Label = %SouthTeamBadgeLabel
 @onready var _south_stats_label: Label = %SouthStatsLabel
 @onready var _focused_tile_info_label: Label = %FocusedTileInfoLabel
+@onready var _quick_chat_toggle_button: Button = %QuickChatToggleButton
 
 @onready var _guard_modal_backdrop: Control = %GuardModalBackdrop
 @onready var _guard_modal_title_label: Label = %GuardModalTitleLabel
@@ -162,6 +180,61 @@ const AI_DIFF_KEYS: Dictionary = {
 var _bridge: RefCounted = null
 var _snapshot: Dictionary = {}
 var _session_kind: String = ShortcutManager.SESSION_KIND_SINGLE_PLAYER
+
+
+class MeldDropCard extends PanelContainer:
+	signal tile_dropped(tile_id: int, meld_id: int)
+
+	var meld_id: int = -1
+	var guard_highlighted: bool = false
+	var playable_target: bool = false
+	var _drop_hover: bool = false
+
+	func _init(p_meld_id: int, p_guard_highlighted: bool, p_playable_target: bool) -> void:
+		meld_id = p_meld_id
+		guard_highlighted = p_guard_highlighted
+		playable_target = p_playable_target
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_exited.connect(_on_mouse_exited)
+		_apply_style()
+
+	func _apply_style() -> void:
+		var highlight := _drop_hover or guard_highlighted or playable_target
+		var accent := ThemeManager.COLOR_STATUS_OK
+		if _drop_hover:
+			accent = ThemeManager.COLOR_STATUS_OK
+		elif guard_highlighted:
+			accent = ThemeManager.COLOR_STATUS_WARN
+		var style := ThemeManager.create_meld_card_stylebox(highlight, accent)
+		if _drop_hover:
+			style.set_border_width_all(3)
+		add_theme_stylebox_override("panel", style)
+
+	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+		var ok := data is Dictionary and String(data.get("type", "")) == "okey_tile"
+		if _drop_hover != ok:
+			_drop_hover = ok
+			_apply_style()
+		return ok
+
+	func _drop_data(_at_position: Vector2, data: Variant) -> void:
+		_drop_hover = false
+		_apply_style()
+		if not (data is Dictionary):
+			return
+		var dropped_id := int(data.get("tile_id", -1))
+		if dropped_id >= 0:
+			tile_dropped.emit(dropped_id, meld_id)
+
+	func _on_mouse_exited() -> void:
+		if _drop_hover:
+			_drop_hover = false
+			_apply_style()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_DRAG_END and _drop_hover:
+			_drop_hover = false
+			_apply_style()
 var _variant_id: String = "classic"
 var _play_mode: String = "solo"
 var _folding_mode: String = "non_folding"
@@ -172,6 +245,7 @@ var _seat_portraits: Dictionary = {}
 var _round_celebration_shown: bool = false
 
 var _pending_guard_tile_id: int = -1
+var _pending_confirm_action: String = ""
 var _highlighted_meld_ids: Dictionary = {}
 var _focused_guard_report: Dictionary = {}
 var _recommended_tile_id: int = -1
@@ -180,6 +254,10 @@ var _banner_tone: String = "info"
 var _banner_builder: Callable = Callable()
 var _chat_bubble_timers: Dictionary = {"top": 0.0, "left": 0.0, "right": 0.0, "bottom": 0.0}
 var _achievement_toast_timer: float = 0.0
+var _online_turn_deadline_ms: int = 0
+var _last_displayed_timer_sec: int = -1
+var _last_displayed_timer_tier: String = ""
+var _last_displayed_rtt_ms: int = -2
 var _telemetry_online_active: bool = false
 var _telemetry_configured_table_id: String = ""
 var _telemetry_turn_started_ms: int = 0
@@ -214,8 +292,6 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _is_online_mode():
-		return
 	for slot in ["top", "left", "right", "bottom"]:
 		var remaining := float(_chat_bubble_timers.get(slot, 0.0))
 		if remaining > 0.0:
@@ -223,6 +299,9 @@ func _process(delta: float) -> void:
 			_chat_bubble_timers[slot] = maxf(0.0, remaining)
 			if remaining <= 0.0:
 				_set_slot_chat_bubble_visible(slot, false)
+	if not _is_online_mode():
+		return
+	_update_online_timer_and_ping()
 	if _achievement_toast_timer > 0.0:
 		_achievement_toast_timer -= delta
 		if _achievement_toast_timer <= 0.0:
@@ -271,6 +350,14 @@ func _apply_static_styles() -> void:
 	_table_melds_empty_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_guard_modal_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
 	_guard_modal_penalty_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_DANGER)
+	_confirm_modal_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_STATUS_WARN)
+	_table_settings_title_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+	_online_timer_badge.add_theme_stylebox_override(
+		"panel",
+		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_UI_BORDER)
+	)
+	_online_timer_label.add_theme_color_override("font_color", ThemeManager.COLOR_TILE_IVORY)
+	_online_ping_label.add_theme_color_override("font_color", ThemeManager.COLOR_TEXT_MUTED)
 	_reconnect_banner_panel.add_theme_stylebox_override(
 		"panel",
 		ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, ThemeManager.COLOR_STATUS_WARN)
@@ -293,6 +380,14 @@ func _connect_signals() -> void:
 	_back_to_menu_button.pressed.connect(_on_back_to_menu_pressed)
 	_hide_hand_button.pressed.connect(_on_hide_hand_pressed)
 	_new_round_button.pressed.connect(_on_new_round_pressed)
+	_table_settings_button.pressed.connect(_on_table_settings_button_pressed)
+	_table_settings_close_button.pressed.connect(_close_table_settings_overlay)
+	_table_settings_shade.gui_input.connect(_on_table_settings_shade_gui_input)
+	_confirm_cancel_button.pressed.connect(_on_confirm_cancel_pressed)
+	_confirm_action_button.pressed.connect(_on_confirm_action_pressed)
+	_confirm_modal_shade.gui_input.connect(_on_confirm_modal_shade_gui_input)
+	_quick_chat_toggle_button.pressed.connect(_on_quick_chat_toggle_pressed)
+	_quick_chat_panel.connect("closed", _on_quick_chat_closed)
 	_audio_mute_button.toggled.connect(func(muted: bool) -> void:
 		AudioManager.set_muted(muted)
 		_audio_mute_button.release_focus()
@@ -340,8 +435,8 @@ func _connect_signals() -> void:
 	_guard_cancel_button.pressed.connect(_on_guard_cancel_pressed)
 	_guard_force_discard_button.pressed.connect(_on_guard_force_discard_pressed)
 	_hotseat_curtain.connect("unlock_requested", _on_hotseat_curtain_unlock_requested)
-	_win_celebration.connect("play_again_requested", _on_new_round_pressed)
-	_win_celebration.connect("main_menu_requested", _on_back_to_menu_pressed)
+	_win_celebration.connect("play_again_requested", _execute_new_round)
+	_win_celebration.connect("main_menu_requested", _execute_leave_table)
 	_opponent_step_timer.timeout.connect(_on_opponent_step_timeout)
 
 	ThemeManager.theme_changed.connect(func(_enabled: bool) -> void:
@@ -357,8 +452,10 @@ func _connect_signals() -> void:
 		_populate_guard_mode_options()
 		_sync_settings_controls()
 		_refresh_localized_labels()
+		_refresh_confirm_modal_texts()
 		_refresh_hint_banner_text()
 		_refresh_banner_text()
+		_update_online_timer_and_ping(true)
 		_render_snapshot()
 	)
 	ShortcutManager.shortcut_hints_changed.connect(func(_visible: bool) -> void:
@@ -376,6 +473,7 @@ func _connect_signals() -> void:
 		OnlineClient.table_updated.connect(_on_online_table_updated)
 		OnlineClient.player_connection_changed.connect(_on_online_player_connection_changed)
 		OnlineClient.quick_chat_received.connect(_on_online_quick_chat_received)
+		OnlineClient.chat_cooldown_updated.connect(_on_online_chat_cooldown_updated)
 		OnlineClient.achievements_unlocked.connect(_on_online_achievements_unlocked)
 		OnlineClient.connection_state_changed.connect(_on_online_connection_state_changed)
 		OnlineClient.protocol_error.connect(_on_online_protocol_error)
@@ -403,6 +501,7 @@ func _sync_settings_controls() -> void:
 	_shortcut_hints_toggle.set_pressed_no_signal(ShortcutManager.is_shortcut_hints_enabled())
 	_guard_mode_option.select(ShortcutManager.guard_mode_index())
 	var is_101 := _variant_id == "okey101"
+	_guard_mode_row.visible = is_101
 	_guard_mode_label.visible = is_101
 	_guard_mode_option.visible = is_101
 
@@ -420,6 +519,9 @@ func _refresh_localized_labels() -> void:
 	_colorblind_toggle.text = tr("SETTING_COLORBLIND_SHORT")
 	_lang_toggle_button.text = I18nManager.get_locale().to_upper()
 	_new_round_button.text = tr("ACTION_NEW_ROUND")
+	_table_settings_button.text = tr("ACTION_SETTINGS")
+	_table_settings_title_label.text = tr("TABLE_SETTINGS_TITLE")
+	ShortcutManager.apply_shortcut_badge(_table_settings_close_button, tr("ACTION_CLOSE"), "Esc")
 
 	_north_partner_badge_label.text = tr("BADGE_PARTNER_2V2")
 	_south_team_badge_label.text = tr("BADGE_TEAM_A")
@@ -431,20 +533,21 @@ func _refresh_localized_labels() -> void:
 	ShortcutManager.apply_shortcut_badge(_draw_stock_button, tr("ACTION_DRAW_STOCK"), "D")
 	ShortcutManager.apply_shortcut_badge(_draw_discard_button, tr("ACTION_DRAW_DISCARD"), "Shift+D")
 	ShortcutManager.apply_shortcut_badge(_discard_button, tr("ACTION_DISCARD"), "Space")
+	ShortcutManager.apply_shortcut_badge(_declare_indicator_button, tr("ACTION_DECLARE_INDICATOR"), "G")
+	ShortcutManager.apply_shortcut_badge(_finish_classic_button, tr("ACTION_FINISH_ROUND"), "F")
+	ShortcutManager.apply_shortcut_badge(_open_series_button, tr("ACTION_OPEN_SERIES"), "O")
+	ShortcutManager.apply_shortcut_badge(_open_pairs_button, tr("ACTION_OPEN_PAIRS"), "P")
+	ShortcutManager.apply_shortcut_badge(_lay_off_button, tr("ACTION_LAY_OFF"), "L")
 	ShortcutManager.apply_shortcut_badge(_sort_runs_button, tr("ACTION_SORT_RUNS"), "S")
 	ShortcutManager.apply_shortcut_badge(_sort_sets_button, tr("ACTION_SORT_SETS"), "C")
 	ShortcutManager.apply_shortcut_badge(_hint_button, tr("ACTION_HINT"), "H")
 	ShortcutManager.apply_shortcut_badge(_shortcuts_help_button, tr("ACTION_SHORTCUTS"), "?")
-
-	_declare_indicator_button.text = tr("ACTION_DECLARE_INDICATOR")
-	_finish_classic_button.text = tr("ACTION_FINISH_ROUND")
-	_open_series_button.text = tr("ACTION_OPEN_SERIES")
-	_open_pairs_button.text = tr("ACTION_OPEN_PAIRS")
-	_lay_off_button.text = tr("ACTION_LAY_OFF")
+	_refresh_quick_chat_toggle_label()
 
 	_guard_modal_title_label.text = tr("GUARD_MODAL_TITLE")
 	_guard_cancel_button.text = tr("ACTION_CANCEL")
 	_guard_force_discard_button.text = tr("ACTION_DISCARD_ANYWAY")
+	_confirm_cancel_button.text = tr("ACTION_CANCEL")
 
 
 func _resolve_seat_portraits() -> Dictionary:
@@ -474,8 +577,19 @@ func _start_new_session() -> void:
 	_highlighted_meld_ids.clear()
 	_recommended_tile_id = -1
 	_pending_guard_tile_id = -1
+	_pending_confirm_action = ""
 	_round_celebration_shown = false
+	_online_turn_deadline_ms = 0
+	_last_displayed_timer_sec = -1
+	_last_displayed_timer_tier = ""
+	_last_displayed_rtt_ms = -2
 	_guard_modal_backdrop.visible = false
+	_confirm_modal_backdrop.visible = false
+	_table_settings_overlay.visible = false
+	_rack_view.clear_newly_drawn_tile()
+	for slot in ["top", "left", "right", "bottom"]:
+		_chat_bubble_timers[slot] = 0.0
+		_set_slot_chat_bubble_visible(slot, false)
 	_clear_hint_banner()
 	_hotseat_curtain.call("hide_curtain")
 	_win_celebration.call("hide_silent")
@@ -487,15 +601,22 @@ func _start_new_session() -> void:
 		return
 
 	if _is_online_mode():
-		_quick_chat_panel.visible = true
+		_quick_chat_toggle_button.visible = true
+		_quick_chat_toggle_button.set_pressed_no_signal(false)
+		_quick_chat_panel.call("set_expanded", false)
+		_refresh_quick_chat_toggle_label()
 		_new_round_button.visible = false
 		_sync_from_online_client()
 		_update_online_reconnect_banner()
+		_update_online_timer_and_ping(true)
 		return
 
 	# Offline single-player & hotseat MUST stay strictly in TelemetryMode::Offline (zero telemetry).
 	_reset_telemetry_offline(false)
+	_quick_chat_toggle_button.visible = false
 	_quick_chat_panel.visible = false
+	_online_timer_badge.visible = false
+	_online_ping_label.visible = false
 	_new_round_button.visible = true
 	var raw := ""
 	if _session_kind == ShortcutManager.SESSION_KIND_HOTSEAT and not _hotseat_config.is_empty():
@@ -595,6 +716,8 @@ func _render_snapshot() -> void:
 		_set_banner_localized(func() -> String: return tr("HOTSEAT_CURTAIN_LOCKED_BANNER"), "warn")
 	else:
 		_hotseat_curtain.call("hide_curtain")
+		_rack_view.set_okey_face(_snapshot.get("okey_face", {}))
+		_rack_view.set_highlight_101_groups(is_101)
 		var dims: Dictionary = _snapshot.get("rack_dimensions", {"rows": 2, "cols": 14})
 		var slots_rows: Array = _snapshot.get("south_rack_slots", [])
 		var risky_ids: Array = _snapshot.get("risky_tile_ids", [])
@@ -603,6 +726,8 @@ func _render_snapshot() -> void:
 
 	_update_action_button_states()
 	_refresh_focused_tile_info()
+	if _is_online_mode():
+		_update_online_timer_and_ping()
 
 	if _is_online_mode() and _telemetry_online_active:
 		if phase == "finished":
@@ -881,19 +1006,19 @@ func _build_meld_card(meld: Dictionary, guard_highlighted: bool, playable_target
 	var points := int(meld.get("points", 0))
 	var slots: Array = meld.get("slots", [])
 
-	var card := PanelContainer.new()
+	var card := MeldDropCard.new(meld_id, guard_highlighted, playable_target)
 	var highlight := guard_highlighted or playable_target
-	var accent := ThemeManager.COLOR_STATUS_WARN if guard_highlighted else ThemeManager.COLOR_STATUS_OK
-	card.add_theme_stylebox_override("panel", ThemeManager.create_meld_card_stylebox(highlight, accent))
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if highlight else Control.CURSOR_ARROW
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 4)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(vbox)
 
 	var header := Label.new()
 	var owner_name := tr(String(SEAT_LABEL_KEYS.get(owner, owner)))
 	header.text = "#%d • %s (%d)" % [meld_id, owner_name, points]
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_theme_font_size_override("font_size", 11)
 	header.add_theme_color_override(
 		"font_color",
@@ -903,19 +1028,24 @@ func _build_meld_card(meld: Dictionary, guard_highlighted: bool, playable_target
 
 	var tiles_row := HBoxContainer.new()
 	tiles_row.add_theme_constant_override("separation", 2)
+	tiles_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(tiles_row)
 
+	var okey_face: Dictionary = _snapshot.get("okey_face", {})
 	for slot_entry in slots:
 		if slot_entry is Dictionary:
 			var tile_dict: Dictionary = slot_entry.get("tile", {})
 			var widget := TileWidget.new()
-			widget.configure(tile_dict, true, false)
+			widget.configure(tile_dict, true, false, -1, -1, false, false, false, false, false, okey_face)
 			widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tiles_row.add_child(widget)
 
 	card.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			_on_table_meld_clicked(meld_id)
+	)
+	card.tile_dropped.connect(func(dropped_tile_id: int, target_meld_id: int) -> void:
+		_perform_lay_off(dropped_tile_id, target_meld_id, "auto")
 	)
 	return card
 
@@ -985,6 +1115,26 @@ func _update_action_button_states() -> void:
 	if is_101:
 		_open_series_button.disabled = not is_human_discard
 		_open_pairs_button.disabled = not is_human_discard
+		var preview := _rack_view.compute_101_opening_preview()
+		var req_pts := int(_snapshot.get("required_series_open_points", 101))
+		var req_pairs := int(_snapshot.get("required_pairs_open_count", 5))
+		var series_pts := int(preview.get("series_points", 0))
+		var pairs_count := int(preview.get("pairs_count", 0))
+
+		var series_label := tr("ACTION_OPEN_SERIES")
+		if series_pts > 0:
+			var series_fmt := tr("ACTION_OPEN_SERIES_READY") if series_pts >= req_pts else tr("ACTION_OPEN_SERIES_PTS")
+			series_label = series_fmt % [series_pts, req_pts]
+		ShortcutManager.apply_shortcut_badge(_open_series_button, series_label, "O")
+		_open_series_button.theme_type_variation = &"PrimaryButton" if (is_human_discard and series_pts >= req_pts) else &""
+
+		var pairs_label := tr("ACTION_OPEN_PAIRS")
+		if pairs_count > 0:
+			var pairs_fmt := tr("ACTION_OPEN_PAIRS_READY") if pairs_count >= req_pairs else tr("ACTION_OPEN_PAIRS_COUNT")
+			pairs_label = pairs_fmt % [pairs_count, req_pairs]
+		ShortcutManager.apply_shortcut_badge(_open_pairs_button, pairs_label, "P")
+		_open_pairs_button.theme_type_variation = &"PrimaryButton" if (is_human_discard and pairs_count >= req_pairs) else &""
+
 		var has_layoff_target := false
 		if is_human_discard and not _focused_guard_report.is_empty():
 			var viewer_opened := _is_viewer_opened()
@@ -1034,7 +1184,7 @@ func _refresh_focused_tile_info() -> void:
 
 
 # -----------------------------------------------------------------------------
-# Keyboard shortcut handling (←/→, ↑/↓, Shift+←/→, D, Shift+D, Space/Enter, S, C, H, ?)
+# Keyboard shortcut handling (←/→, ↑/↓, Shift+←/→, D, Shift+D, Space/Enter, G, F, O, P, L, T, S, C, H, ?, Esc)
 # -----------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
@@ -1053,6 +1203,13 @@ func _input(event: InputEvent) -> void:
 	if _hotseat_curtain.visible:
 		return
 
+	# Confirm modal active: only Esc cancels; default focused Cancel handles Enter/Space.
+	if _confirm_modal_backdrop.visible:
+		if key_event.keycode == KEY_ESCAPE:
+			_on_confirm_cancel_pressed()
+			get_viewport().set_input_as_handled()
+		return
+
 	# Guard confirmation modal active: only Esc cancels; default focused Cancel handles Enter/Space.
 	if _guard_modal_backdrop.visible:
 		if key_event.keycode == KEY_ESCAPE:
@@ -1067,8 +1224,26 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
+	# Table settings overlay active: let GuardModeOption popup handle keys if open; Esc closes overlay.
+	if _table_settings_overlay.visible:
+		if _guard_mode_option.get_popup().visible:
+			return
+		if key_event.keycode == KEY_ESCAPE:
+			_close_table_settings_overlay()
+			get_viewport().set_input_as_handled()
+		return
+
 	# Don't steal navigation keys while GuardModeOption dropdown popup is open.
 	if _guard_mode_option.get_popup().visible:
+		return
+
+	# Esc closes open QuickChatPanel.
+	if key_event.keycode == KEY_ESCAPE and _quick_chat_panel.visible:
+		_quick_chat_panel.call("set_expanded", false)
+		get_viewport().set_input_as_handled()
+		return
+
+	if key_event.ctrl_pressed or key_event.alt_pressed or key_event.meta_pressed:
 		return
 
 	if _is_question_mark_key(key_event):
@@ -1102,6 +1277,30 @@ func _input(event: InputEvent) -> void:
 		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 			_on_discard_focused_pressed()
 			get_viewport().set_input_as_handled()
+		KEY_G:
+			if _declare_indicator_button.visible and not _declare_indicator_button.disabled:
+				_on_declare_indicator_pressed()
+				get_viewport().set_input_as_handled()
+		KEY_F:
+			if _finish_classic_button.visible and not _finish_classic_button.disabled:
+				_on_finish_classic_pressed()
+				get_viewport().set_input_as_handled()
+		KEY_O:
+			if _open_series_button.visible and not _open_series_button.disabled:
+				_on_open_series_pressed()
+				get_viewport().set_input_as_handled()
+		KEY_P:
+			if _open_pairs_button.visible and not _open_pairs_button.disabled:
+				_on_open_pairs_pressed()
+				get_viewport().set_input_as_handled()
+		KEY_L:
+			if _lay_off_button.visible and not _lay_off_button.disabled:
+				_on_lay_off_focused_pressed()
+				get_viewport().set_input_as_handled()
+		KEY_T:
+			if _is_online_mode():
+				_on_quick_chat_toggle_pressed()
+				get_viewport().set_input_as_handled()
 		KEY_S:
 			_on_sort_runs_pressed()
 			get_viewport().set_input_as_handled()
@@ -1165,6 +1364,15 @@ func _on_hide_hand_pressed() -> void:
 # -----------------------------------------------------------------------------
 
 func _on_back_to_menu_pressed() -> void:
+	_back_to_menu_button.release_focus()
+	var is_active_round := not _snapshot.is_empty() and String(_snapshot.get("turn_phase", "")) != "finished"
+	if is_active_round:
+		_open_confirm_modal("leave")
+		return
+	_execute_leave_table()
+
+
+func _execute_leave_table() -> void:
 	AudioManager.play_tile_select()
 	_opponent_step_timer.stop()
 	if _is_online_mode():
@@ -1179,11 +1387,135 @@ func _on_new_round_pressed() -> void:
 	if _is_online_mode():
 		_on_back_to_menu_pressed()
 		return
-	AudioManager.play_tile_select()
 	_new_round_button.release_focus()
+	var phase := String(_snapshot.get("turn_phase", ""))
+	var turn_num := int(_snapshot.get("turn_number", 1))
+	var is_mid_round := (
+		not _snapshot.is_empty()
+		and phase != "finished"
+		and (turn_num > 1 or _has_any_discard_or_meld())
+	)
+	if is_mid_round:
+		_open_confirm_modal("new_round")
+		return
+	_execute_new_round()
+
+
+func _execute_new_round() -> void:
+	if _is_online_mode():
+		_execute_leave_table()
+		return
+	AudioManager.play_tile_select()
 	_seed += 1
 	ShortcutManager.pending_seed = _seed
 	_start_new_session()
+
+
+func _has_any_discard_or_meld() -> bool:
+	var melds: Array = _snapshot.get("table_melds", [])
+	var pairs: Array = _snapshot.get("table_pairs", [])
+	if not melds.is_empty() or not pairs.is_empty():
+		return true
+	var seats: Array = _snapshot.get("seats", [])
+	for entry in seats:
+		if entry is Dictionary:
+			var pile: Array = entry.get("discard_pile", [])
+			if not pile.is_empty():
+				return true
+	return false
+
+
+func _open_confirm_modal(action_kind: String) -> void:
+	AudioManager.play_tile_select()
+	_pending_confirm_action = action_kind
+	_refresh_confirm_modal_texts()
+	_confirm_modal_backdrop.visible = true
+	_confirm_cancel_button.grab_focus()
+
+
+func _refresh_confirm_modal_texts() -> void:
+	_confirm_cancel_button.text = tr("ACTION_CANCEL")
+	if _pending_confirm_action == "leave":
+		_confirm_modal_title_label.text = tr("CONFIRM_LEAVE_TITLE")
+		_confirm_modal_body_label.text = tr("CONFIRM_LEAVE_BODY_ONLINE") if _is_online_mode() else tr("CONFIRM_LEAVE_BODY_OFFLINE")
+		_confirm_action_button.text = tr("CONFIRM_LEAVE_ACTION")
+	elif _pending_confirm_action == "new_round":
+		_confirm_modal_title_label.text = tr("CONFIRM_NEW_ROUND_TITLE")
+		_confirm_modal_body_label.text = tr("CONFIRM_NEW_ROUND_BODY")
+		_confirm_action_button.text = tr("CONFIRM_NEW_ROUND_ACTION")
+
+
+func _on_confirm_cancel_pressed() -> void:
+	AudioManager.play_tile_select()
+	_confirm_modal_backdrop.visible = false
+	_pending_confirm_action = ""
+
+
+func _on_confirm_action_pressed() -> void:
+	var action_kind := _pending_confirm_action
+	_confirm_modal_backdrop.visible = false
+	_pending_confirm_action = ""
+	if action_kind == "leave":
+		_execute_leave_table()
+	elif action_kind == "new_round":
+		_execute_new_round()
+
+
+func _on_confirm_modal_shade_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_on_confirm_cancel_pressed()
+
+
+func _on_table_settings_button_pressed() -> void:
+	AudioManager.play_tile_select()
+	_table_settings_button.release_focus()
+	if _table_settings_overlay.visible:
+		_close_table_settings_overlay()
+	else:
+		_sync_settings_controls()
+		_table_settings_overlay.visible = true
+		_table_settings_close_button.grab_focus()
+
+
+func _close_table_settings_overlay() -> void:
+	if not _table_settings_overlay.visible:
+		return
+	AudioManager.play_tile_select()
+	_table_settings_overlay.visible = false
+
+
+func _on_table_settings_shade_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_close_table_settings_overlay()
+
+
+func _on_quick_chat_toggle_pressed() -> void:
+	if not _is_online_mode():
+		return
+	AudioManager.play_tile_select()
+	_quick_chat_toggle_button.release_focus()
+	_quick_chat_panel.call("toggle_panel")
+	_quick_chat_toggle_button.set_pressed_no_signal(_quick_chat_panel.visible)
+
+
+func _on_quick_chat_closed() -> void:
+	_quick_chat_toggle_button.set_pressed_no_signal(false)
+
+
+func _on_online_chat_cooldown_updated(remaining_ms: int, _total_ms: int) -> void:
+	_refresh_quick_chat_toggle_label(remaining_ms)
+
+
+func _refresh_quick_chat_toggle_label(remaining_ms: int = -1) -> void:
+	if _quick_chat_toggle_button == null:
+		return
+	var cd_ms := remaining_ms
+	if cd_ms < 0:
+		cd_ms = OnlineClient.get_chat_cooldown_remaining_ms() if _is_online_mode() else 0
+	var base_label := tr("QUICK_CHAT_TITLE")
+	if cd_ms > 0:
+		base_label = "%s (%.1fs)" % [base_label, float(cd_ms) / 1000.0]
+	ShortcutManager.apply_shortcut_badge(_quick_chat_toggle_button, base_label, "T")
 
 
 func _on_rack_tile_move_requested(from_row: int, from_col: int, to_row: int, to_col: int) -> void:
@@ -1225,6 +1557,7 @@ func _on_draw_stock_pressed() -> void:
 		_record_online_move_telemetry("draw_from_stock")
 		OnlineClient.submit_game_action(_variant_id, {"type": "draw_from_stock"})
 		return
+	var prev_ids := _collect_rack_tile_ids(_snapshot)
 	var raw := String(_bridge.call("draw_from_stock_json"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
@@ -1233,6 +1566,7 @@ func _on_draw_stock_pressed() -> void:
 		_recommended_tile_id = -1
 		_clear_hint_banner()
 		_snapshot = parsed
+		_rack_view.set_newly_drawn_tile(_find_added_tile_id(prev_ids, _snapshot))
 		_render_snapshot()
 		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_DRAWN_STOCK"), "info")
 	else:
@@ -1252,6 +1586,7 @@ func _on_draw_discard_pressed() -> void:
 		_record_online_move_telemetry("draw_from_discard")
 		OnlineClient.submit_game_action(_variant_id, {"type": "draw_from_discard"})
 		return
+	var prev_ids := _collect_rack_tile_ids(_snapshot)
 	var raw := String(_bridge.call("draw_from_discard_json"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
@@ -1260,6 +1595,7 @@ func _on_draw_discard_pressed() -> void:
 		_recommended_tile_id = -1
 		_clear_hint_banner()
 		_snapshot = parsed
+		_rack_view.set_newly_drawn_tile(_find_added_tile_id(prev_ids, _snapshot))
 		_render_snapshot()
 		_set_banner_localized(func() -> String: return tr("TABLE_BANNER_DRAWN_DISCARD"), "info")
 	else:
@@ -1664,18 +2000,32 @@ func _on_opponent_step_timeout() -> void:
 	if current_turn_is_human or phase == "finished":
 		return
 
+	var actor_seat := String(_snapshot.get("current_turn", ""))
+	var prev_stock := int(_snapshot.get("stock_remaining", 0))
 	var prev_melds := (_snapshot.get("table_melds", []) as Array).size() + (_snapshot.get("table_pairs", []) as Array).size()
 	var raw := String(_bridge.call("step_ai_turn_json"))
 	var parsed := _parse_json_dict(raw)
 	if bool(parsed.get("ok", false)):
 		_snapshot = parsed.get("snapshot", _snapshot)
 		var next_phase := String(_snapshot.get("turn_phase", ""))
+		var next_stock := int(_snapshot.get("stock_remaining", 0))
 		var next_melds := (_snapshot.get("table_melds", []) as Array).size() + (_snapshot.get("table_pairs", []) as Array).size()
 		if next_phase != "finished":
 			if next_melds > prev_melds:
 				AudioManager.play_meld_open()
 			else:
 				AudioManager.play_tile_discard()
+			var action_note := tr("OPPONENT_ACTION_DISCARDED")
+			if next_melds > prev_melds:
+				action_note = tr("OPPONENT_ACTION_OPENED_MELD")
+			elif next_stock < prev_stock:
+				action_note = tr("OPPONENT_ACTION_DREW_STOCK")
+			else:
+				action_note = tr("OPPONENT_ACTION_DREW_DISCARD")
+			if not actor_seat.is_empty() and actor_seat != _resolve_viewer_seat():
+				var slot := _seat_to_visual_slot(actor_seat)
+				_show_slot_chat_bubble(slot, action_note)
+				_chat_bubble_timers[slot] = 2.2
 		_render_snapshot()
 
 
@@ -1722,11 +2072,38 @@ func _format_face(face: Dictionary) -> String:
 
 func _format_tile_data(tile_data: Dictionary) -> String:
 	if bool(tile_data.get("is_false_okey", false)):
+		var okey_face: Dictionary = _snapshot.get("okey_face", {})
+		if not okey_face.is_empty():
+			return tr("TILE_FALSE_OKEY_AS") % _format_face(okey_face)
 		return tr("TILE_FALSE_OKEY")
 	var base := _format_face(tile_data)
 	if bool(tile_data.get("is_real_okey", false)):
 		return "%s (%s)" % [base, tr("TILE_REAL_OKEY")]
 	return base
+
+
+func _collect_rack_tile_ids(snap: Dictionary) -> Dictionary:
+	var ids: Dictionary = {}
+	var rows: Array = snap.get("south_rack_slots", [])
+	for row_arr in rows:
+		if row_arr is Array:
+			for entry in row_arr:
+				if entry is Dictionary:
+					var tid := int(entry.get("id", -1))
+					if tid >= 0:
+						ids[tid] = true
+	return ids
+
+
+func _find_added_tile_id(prev_ids: Dictionary, next_snap: Dictionary) -> int:
+	var added_id := -1
+	var added_count := 0
+	var next_ids := _collect_rack_tile_ids(next_snap)
+	for tid in next_ids.keys():
+		if not prev_ids.has(tid):
+			added_id = int(tid)
+			added_count += 1
+	return added_id if added_count == 1 else -1
 
 
 func _render_round_outcome_banner() -> void:
@@ -1816,10 +2193,73 @@ func _sync_from_online_client() -> void:
 		_set_banner(String(parsed.get("error", tr("TABLE_SESSION_ERROR"))), "danger")
 		return
 
+	var prev_ids := _collect_rack_tile_ids(_snapshot)
 	_snapshot = parsed
+	if not prev_ids.is_empty():
+		var newly_drawn := _find_added_tile_id(prev_ids, _snapshot)
+		if newly_drawn >= 0:
+			_rack_view.set_newly_drawn_tile(newly_drawn)
+	_online_turn_deadline_ms = OnlineClient.get_last_turn_deadline_ms()
 	_configure_online_quick_chat(table_snap)
 	_configure_online_telemetry_from_table(table_snap)
 	_render_snapshot()
+	_update_online_timer_and_ping(true)
+
+
+func _update_online_timer_and_ping(force_refresh: bool = false) -> void:
+	if not _is_online_mode():
+		_online_timer_badge.visible = false
+		_online_ping_label.visible = false
+		return
+
+	var phase := String(_snapshot.get("turn_phase", ""))
+	if phase == "finished" or _online_turn_deadline_ms <= 0:
+		_online_timer_badge.visible = false
+		_last_displayed_timer_sec = -1
+		_last_displayed_timer_tier = ""
+	else:
+		var now_unix_ms := int(Time.get_unix_time_from_system() * 1000.0)
+		var remaining_ms := maxi(0, _online_turn_deadline_ms - now_unix_ms)
+		var remaining_sec := int(ceil(float(remaining_ms) / 1000.0))
+		var tier := "normal"
+		if remaining_sec <= 5:
+			tier = "danger"
+		elif remaining_sec <= 10:
+			tier = "warn"
+		_online_timer_badge.visible = true
+		if force_refresh or remaining_sec != _last_displayed_timer_sec or tier != _last_displayed_timer_tier:
+			_last_displayed_timer_sec = remaining_sec
+			_last_displayed_timer_tier = tier
+			_online_timer_label.text = tr("ONLINE_TURN_TIMER_FMT") % remaining_sec
+			var accent := ThemeManager.COLOR_TILE_IVORY
+			var border := ThemeManager.COLOR_UI_BORDER
+			if tier == "danger":
+				accent = ThemeManager.COLOR_STATUS_DANGER
+				border = ThemeManager.COLOR_STATUS_DANGER
+			elif tier == "warn":
+				accent = ThemeManager.COLOR_STATUS_WARN
+				border = ThemeManager.COLOR_STATUS_WARN
+			_online_timer_label.add_theme_color_override("font_color", accent)
+			_online_timer_badge.add_theme_stylebox_override(
+				"panel",
+				ThemeManager.create_badge_stylebox(ThemeManager.COLOR_UI_BASE, border)
+			)
+
+	var rtt_ms := OnlineClient.get_last_rtt_ms()
+	if rtt_ms < 0:
+		_online_ping_label.visible = false
+		_last_displayed_rtt_ms = -1
+	else:
+		_online_ping_label.visible = true
+		if force_refresh or rtt_ms != _last_displayed_rtt_ms:
+			_last_displayed_rtt_ms = rtt_ms
+			_online_ping_label.text = tr("ONLINE_PING_FMT") % rtt_ms
+			var ping_color := ThemeManager.COLOR_STATUS_OK
+			if rtt_ms >= 250:
+				ping_color = ThemeManager.COLOR_STATUS_DANGER
+			elif rtt_ms >= 100:
+				ping_color = ThemeManager.COLOR_STATUS_WARN
+			_online_ping_label.add_theme_color_override("font_color", ping_color)
 
 
 func _configure_online_quick_chat(table_snap: Dictionary) -> void:
@@ -1932,12 +2372,14 @@ func _update_online_reconnect_banner() -> void:
 		_reconnect_banner_panel.visible = false
 
 
-func _on_online_match_state_synced(_table_id: String, _turn_seq: int, _view: Dictionary, _deadline_ms: int) -> void:
+func _on_online_match_state_synced(_table_id: String, _turn_seq: int, _view: Dictionary, deadline_ms: int) -> void:
+	_online_turn_deadline_ms = deadline_ms
 	_sync_from_online_client()
 
 
-func _on_online_reconnected(_table_snap: Dictionary, _your_seat: String, _turn_seq: int, _view: Dictionary, _deadline_ms: int) -> void:
+func _on_online_reconnected(_table_snap: Dictionary, _your_seat: String, _turn_seq: int, _view: Dictionary, deadline_ms: int) -> void:
 	_reconnect_banner_panel.visible = false
+	_online_turn_deadline_ms = deadline_ms
 	_sync_from_online_client()
 	_set_banner_localized(func() -> String: return tr("ONLINE_RECONNECTED_BANNER"), "ok")
 	AudioManager.play_meld_open()

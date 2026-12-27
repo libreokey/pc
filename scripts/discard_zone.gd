@@ -22,10 +22,12 @@ var _top_tile_data: Dictionary = {}
 var _pile_count: int = 0
 var _draw_available: bool = false
 var _drop_active: bool = false
+var _drop_hover: bool = false
 
 
 func _init() -> void:
 	custom_minimum_size = Vector2(92, 114)
+	mouse_exited.connect(_on_mouse_exited)
 	_build_ui()
 
 
@@ -180,7 +182,12 @@ func _render_tile() -> void:
 
 func _update_stylebox() -> void:
 	var style: StyleBoxFlat
-	if _draw_available:
+	if _drop_hover:
+		style = ThemeManager.create_discard_zone_stylebox(true, ThemeManager.COLOR_STATUS_OK)
+		style.bg_color = ThemeManager.COLOR_TABLE_FELT_HIGHLIGHT
+		style.border_color = ThemeManager.COLOR_STATUS_OK
+		style.set_border_width_all(3)
+	elif _draw_available:
 		style = ThemeManager.create_discard_zone_stylebox(true, ThemeManager.COLOR_FOCUS_RING)
 	elif _drop_active:
 		style = ThemeManager.create_discard_zone_stylebox(true, ThemeManager.COLOR_STATUS_OK)
@@ -194,20 +201,37 @@ func _update_stylebox() -> void:
 	add_theme_stylebox_override("panel", style)
 
 
+func _on_mouse_exited() -> void:
+	if _drop_hover:
+		_drop_hover = false
+		_update_stylebox()
+
+
 func _gui_input(event: InputEvent) -> void:
 	if _draw_available and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		discard_draw_clicked.emit()
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	if not accept_drops:
-		return false
-	return data is Dictionary and String(data.get("type", "")) == "okey_tile"
+	var ok := accept_drops and data is Dictionary and String(data.get("type", "")) == "okey_tile"
+	if _drop_hover != ok:
+		_drop_hover = ok
+		_update_stylebox()
+	return ok
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	if _drop_hover:
+		_drop_hover = false
+		_update_stylebox()
 	if not accept_drops or not (data is Dictionary):
 		return
 	var dropped_id := int(data.get("tile_id", -1))
 	if dropped_id >= 0:
 		tile_dropped.emit(dropped_id)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and _drop_hover:
+		_drop_hover = false
+		_update_stylebox()
